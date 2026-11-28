@@ -485,6 +485,23 @@ def render_news_intelligence(micro_sectors=None) -> None:
 
     with st.spinner("Checking parent-sector and microsector relative strength…"):
         micro_strength, parent_strength, strength_error = get_sector_strength(micro_sectors or {})
+
+    # The Main Dashboard rotation maps are the single authority for displayed zones.
+    # News may calculate supplementary RS figures, but must never create a competing zone.
+    canonical_micro_zones = st.session_state.get("master_microsector_rotation_zones", {})
+    canonical_sector_zones = st.session_state.get("master_sector_rotation_zones", {})
+    if not strength_error and (not canonical_micro_zones or not canonical_sector_zones):
+        strength_error = "The canonical dashboard rotation zones are not available yet. News filtering is withheld rather than using an independent classification."
+    if not strength_error:
+        for name, item in micro_strength.items():
+            zone = canonical_micro_zones.get(name)
+            item["Zone"] = zone if zone else "Insufficient data"
+            item["Positive"] = item["Zone"] == "Leading"
+        for name, item in parent_strength.items():
+            zone = canonical_sector_zones.get(name)
+            item["Zone"] = zone if zone else "Insufficient data"
+            item["Positive"] = item["Zone"] == "Leading"
+
     if strength_error:
         st.error(strength_error)
         st.warning("News candidates are withheld because positive sector and microsector strength could not be verified.")
