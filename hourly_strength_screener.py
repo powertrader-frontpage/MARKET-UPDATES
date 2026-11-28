@@ -29,8 +29,15 @@ def _weekly_stage_and_rs_lookup(fyers_app_id: str, fyers_access_token: str):
 
 @st.cache_data(ttl=86400, show_spinner=False)
 def _nse500_universe():
-    from nse500_screener import _constituents
-    return _constituents()
+    """Use the dashboard's final canonical master for every hourly stock label."""
+    from canonical_microsector import load_canonical_microsectors
+    _, _, master = load_canonical_microsectors()
+    required = ["Symbol", "Company", "Sector", "Microsector", "Industry", "Yahoo_Symbol"]
+    missing = [column for column in required if column not in master.columns]
+    if missing:
+        raise ValueError("Canonical master is missing hourly screener columns: " + ", ".join(missing))
+    universe = master[required].copy()
+    return universe.rename(columns={"Yahoo_Symbol": "Ticker"}).reset_index(drop=True)
 
 
 def _download_hourly_batch(batch: tuple[str, ...]):
