@@ -11,7 +11,6 @@ import requests
 import streamlit as st
 import yfinance as yf
 
-from stock_classification import build_classified_universe
 from canonical_microsector import load_canonical_microsectors, canonical_microsector_lookup, canonical_sector_lookup, canonical_classification_lookup
 
 
