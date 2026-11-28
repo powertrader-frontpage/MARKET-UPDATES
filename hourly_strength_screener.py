@@ -452,7 +452,10 @@ def _sector_strength_columns(result: pd.DataFrame, sector_tickers: dict, micro_s
         (name, tuple(sorted(symbols)))
         for name, symbols in sorted(sector_symbols.items())
     )
-    sector_zones, micro_zones = _rotation_zone_lookup(sector_members, micro_members)
+    # Zones are sourced exclusively from the Main Dashboard's canonical
+    # rotation maps. This page must not calculate a competing set of zones.
+    sector_zones = st.session_state.get("master_sector_rotation_zones", {})
+    micro_zones = st.session_state.get("master_microsector_rotation_zones", {})
 
     symbol_to_micro = {
         symbol.replace(".NS", "").upper(): (name, parent)
