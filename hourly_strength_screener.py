@@ -472,9 +472,9 @@ def _sector_strength_columns(result: pd.DataFrame, sector_tickers: dict, micro_s
         micro_name, sector_name = canonical
         rows.append((
             sector_name,
-            sector_zones.get(sector_name, "Insufficient Data"),
+            sector_zones.get(sector_name, "Insufficient data"),
             micro_name,
-            micro_zones.get(micro_name, "Insufficient Data"),
+            micro_zones.get(micro_name, "Insufficient data"),
         ))
 
     out = result.copy()
@@ -608,7 +608,7 @@ def render_hourly_strength_screener(sector_tickers: dict, micro_sectors: dict):
                 "Weakening": "background-color: #92400e; color: #fde68a; font-weight: 700;",
                 "Lagging": "background-color: #7f1d1d; color: #fecaca; font-weight: 700;",
                 "Unavailable": "background-color: #374151; color: #9ca3af;",
-                "Insufficient Data": "background-color: #374151; color: #d1d5db;",
+                "Insufficient data": "background-color: #374151; color: #d1d5db;",
                 "Unmapped": "background-color: #4b5563; color: #e5e7eb;",
             }
             return colors.get(str(value), "")
