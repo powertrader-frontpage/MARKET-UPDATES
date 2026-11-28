@@ -383,6 +383,14 @@ def render_weakness_breakdown_radar(sector_stocks, sector_tickers, fyers_session
         return {n:(float(series.iloc[-1])/float(series.iloc[-n-1])-1)*100 if len(series)>n and float(series.iloc[-n-1]) else np.nan for n in (5,21,63)}
     nr, n5r = _returns(nifty), _returns(nifty500)
     micro_df, micro_membership = _build_microsector_weakness(price_map, micro_sectors, nifty500)
+    canonical_micro_zones = st.session_state.get("master_microsector_rotation_zones", {})
+    canonical_sector_zones = st.session_state.get("master_sector_rotation_zones", {})
+    if not canonical_micro_zones or not canonical_sector_zones:
+        st.error("Canonical dashboard rotation zones are unavailable. Weakness confirmation is withheld rather than calculating competing sector/microsector zones.")
+        return
+    if not micro_df.empty:
+        micro_df["Zone"] = micro_df["Microsector"].map(canonical_micro_zones).fillna("Insufficient data")
+        micro_df["Microsector weak"] = micro_df["Zone"].isin(["Weakening", "Lagging"])
     micro_zone_lookup = dict(zip(micro_df["Microsector"], micro_df["Zone"])) if not micro_df.empty else {}
     def _stock_micro_status(symbol):
         names = micro_membership.get(symbol, [])
@@ -447,7 +455,7 @@ def render_weakness_breakdown_radar(sector_stocks, sector_tickers, fyers_session
     sectors=sectors.sort_values("Weakness score",ascending=False).reset_index(drop=True)
     sectors.insert(0,"Rank",np.arange(1,len(sectors)+1))
     st.markdown("### 1. Weak Sector Ranking")
-    st.caption("All available constituents of each official Nifty sector index contribute, regardless of F&O eligibility. Overlapping index membership is intentional.")
+    st.caption("Sector membership comes only from the final canonical 500-stock master. The ranking metrics are a separate bearish-risk score; the Sector weak confirmation below follows the Main Dashboard canonical rotation zone.")
     st.dataframe(_style_sector_table(sectors).format({c:"{:.1f}" for c in sectors.select_dtypes(include="number").columns if c not in {"Rank","Stocks measured","Fresh bearish crosses"}}),use_container_width=True,hide_index=True)
     st.download_button("⬇ Download weak sector ranking",sectors.to_csv(index=False).encode("utf-8-sig"),"weak_sector_ranking.csv","text/csv",key="weak_sector_csv")
     st.markdown("### 2. Microsector Weakness Confirmation")
@@ -478,8 +486,10 @@ def render_weakness_breakdown_radar(sector_stocks, sector_tickers, fyers_session
 
     fo_stocks=stocks[stocks["F&O eligible"]].copy()
     st.caption(f"F&O coverage: {fo_stocks['Stock'].nunique()} verified F&O stocks with usable price history across {fo_stocks['Sector'].nunique()} mapped sector baskets.")
-    sector_weak_cutoff = float(sectors["Weakness score"].median()) if not sectors.empty else np.nan
-    sector_weak_lookup = dict(zip(sectors["Sector"], sectors["Weakness score"] >= sector_weak_cutoff)) if pd.notna(sector_weak_cutoff) else {}
+    sector_weak_lookup = {
+        sector: zone in {"Weakening", "Lagging"}
+        for sector, zone in canonical_sector_zones.items()
+    }
     fo_stocks["Sector weak"] = fo_stocks["Sector"].map(sector_weak_lookup).fillna(False)
     if fo_stocks.empty:
         st.warning("No verified F&O stocks overlap the loaded sector universe, or the NSE F&O list is unavailable. Shortlists are withheld.")
