@@ -3214,7 +3214,7 @@ if active_page == "Main Dashboard":
                         f"TRIAL TAXONOMY · {CANONICAL_MICROSECTOR_METADATA.get('master_stocks', 0)} stocks · "
                         f"{CANONICAL_MICROSECTOR_METADATA.get('sectors', 0)} sectors · "
                         f"{CANONICAL_MICROSECTOR_METADATA.get('canonical_microsectors', 0)} microsectors. "
-                        f"{CANONICAL_MICROSECTOR_METADATA.get('detail_master_matches', 0)} stocks joined to the detailed research master by exact NSE symbol; "
+                        "All stock classifications come directly from the final uploaded master. "
                         f"{CANONICAL_MICROSECTOR_METADATA.get('draft_assignments', 0)} rotation assignments are marked Draft - verify. "
                         "Price-history availability is validated separately at runtime. Single-stock microsectors are stock-level proxies."
                     )
