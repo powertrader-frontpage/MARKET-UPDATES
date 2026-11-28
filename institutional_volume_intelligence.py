@@ -155,11 +155,8 @@ def render_institutional_volume_intelligence(app_id: str | None, access_token: s
             # Reuse the exact broad-group mapping already used by the Main Dashboard.
             # Leave groups without a direct sector-index equivalent explicitly unmapped.
             group_to_main_sector = {
-                "Pharma": "Pharma", "Technology": "IT", "Industrials": "Infrastructure",
-                "Media & Services": "Media", "Financials": "Financial Services",
-                "Consumer": "Consumption", "Consumer Durables": "Consumption",
-                "Power": "Energy", "Auto": "Auto", "Construction": "Infrastructure",
-                "Real Estate": "Realty",
+                str(parent_sector): str(parent_sector)
+                for parent_sector, _symbols in micro_sectors.values()
             }
             display_result = result.copy()
             # Stack multiple memberships on separate lines to keep the mobile table readable.
