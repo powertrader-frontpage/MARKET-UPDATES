@@ -3109,6 +3109,96 @@ if active_page == "Main Dashboard":
                 if sector_rows:
                     sec = pd.DataFrame(sector_rows).sort_values("Relative return vs NIFTY (pp)", ascending=False)
                     st.dataframe(sec, use_container_width=True, hide_index=True)
+
+                    # Secondary confirmation: official NSE sector-index performance.
+                    # This layer is independent of canonical constituent returns and never
+                    # feeds canonical zones, scores, or rankings.
+                    with st.expander("Official sector-index performance · secondary comparison", expanded=False):
+                        st.caption(
+                            "Official sector indices are shown as an independent market benchmark. "
+                            "Returns use the same selected session window and NIFTY 50 price series, "
+                            "but are not blended into canonical constituent rotation scores or zones."
+                        )
+                        @st.cache_data(ttl=900, show_spinner=False)
+                        def _official_sector_index_download(tickers):
+                            try:
+                                return yf.download(
+                                    list(tickers), period="6mo", interval="1d", group_by="ticker",
+                                    auto_adjust=True, progress=False, threads=False
+                                )
+                            except Exception:
+                                return pd.DataFrame()
+                        official_tickers = tuple(sorted(set(SECTOR_TICKERS.values())))
+                        if st.button("↻ Refresh official sector-index data", key="refresh_official_sector_index_data"):
+                            _official_sector_index_download.clear()
+                        with st.spinner("Loading official sector-index history…"):
+                            official_sector_raw = _official_sector_index_download(official_tickers)
+
+                        def _official_index_close(ticker):
+                            try:
+                                if isinstance(official_sector_raw.columns, pd.MultiIndex):
+                                    if (ticker, "Close") in official_sector_raw.columns:
+                                        return pd.to_numeric(official_sector_raw[(ticker, "Close")], errors="coerce").dropna()
+                                    if ("Close", ticker) in official_sector_raw.columns:
+                                        return pd.to_numeric(official_sector_raw[("Close", ticker)], errors="coerce").dropna()
+                                elif "Close" in official_sector_raw.columns and len(official_tickers) == 1:
+                                    return pd.to_numeric(official_sector_raw["Close"], errors="coerce").dropna()
+                            except Exception:
+                                pass
+                            return pd.Series(dtype=float)
+
+                        official_window = {"1D": 2, "1W": 6, "3W": 16, "6W": 31}[sector_period]
+                        official_rows = []
+                        if not official_sector_raw.empty and not canonical_benchmark.empty:
+                            for official_name, official_ticker in SECTOR_TICKERS.items():
+                                official_close = _official_index_close(official_ticker)
+                                if official_close.empty:
+                                    continue
+                                official_close = official_close.copy()
+                                official_close.index = pd.to_datetime(official_close.index).date
+                                official_aligned = pd.concat(
+                                    [official_close.rename("sector_index"), canonical_benchmark.rename("nifty50")],
+                                    axis=1
+                                ).dropna().sort_index()
+                                if len(official_aligned) < official_window:
+                                    continue
+                                official_sample = official_aligned.iloc[-official_window:]
+                                if len(official_sample) < 2:
+                                    continue
+                                index_return = (official_sample["sector_index"].iloc[-1] / official_sample["sector_index"].iloc[0] - 1) * 100
+                                nifty_return = (official_sample["nifty50"].iloc[-1] / official_sample["nifty50"].iloc[0] - 1) * 100
+                                official_rows.append({
+                                    "Official sector index": official_name,
+                                    "Index ticker": official_ticker,
+                                    "Index return %": index_return,
+                                    "NIFTY 50 return %": nifty_return,
+                                    "Relative return vs NIFTY 50 (pp)": index_return - nifty_return,
+                                    "Last common session": pd.to_datetime(official_aligned.index[-1]).strftime("%d %b %Y"),
+                                })
+                        if official_rows:
+                            official_index_board = pd.DataFrame(official_rows).sort_values(
+                                "Relative return vs NIFTY 50 (pp)", ascending=False
+                            )
+                            st.caption(
+                                f"Official index price performance · {sector_period} window · "
+                                "relative return is a percentage-point difference, not a rotation zone."
+                            )
+                            st.dataframe(
+                                _style_rotation_table(official_index_board),
+                                use_container_width=True, hide_index=True
+                            )
+                            st.info(
+                                "Interpretation: use this table to assess recognised sector-index leadership. "
+                                "Use the canonical table above to assess broad stock participation. "
+                                "IT index vs Information Technology and Pharma index vs Healthcare are "
+                                "related comparisons, not identical universes."
+                            )
+                        else:
+                            st.warning(
+                                "Official sector-index history is unavailable for this refresh. "
+                                "Canonical constituent rotation remains available and unchanged."
+                            )
+
                     sector_export = sec.copy()
                     st.download_button(
                         "⬇ Download Sector Rotation CSV",
