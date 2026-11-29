@@ -152,6 +152,7 @@ def render_institutional_volume_intelligence(app_id: str | None, access_token: s
             sector_zones = st.session_state.get("master_sector_rotation_zones", {})
             sector_weekly_strength = st.session_state.get("master_sector_rotation_weekly_strength", {})
             micro_zones = st.session_state.get("master_microsector_rotation_zones", {})
+            micro_weekly_strength = st.session_state.get("master_microsector_rotation_weekly_strength", {})
             # Reuse the exact broad-group mapping already used by the Main Dashboard.
             # Leave groups without a direct sector-index equivalent explicitly unmapped.
             group_to_main_sector = {
@@ -185,6 +186,12 @@ def render_institutional_volume_intelligence(app_id: str | None, access_token: s
             display_result["Microsector Zone"] = result["Microsector"].map(
                 lambda value: "\\n".join(
                     f"{name.strip()}: {micro_zones.get(name.strip(), 'Unavailable')}"
+                    + (
+                        f" ({micro_weekly_strength[name.strip()]:+.2f} pp · 1W vs NIFTY 500)"
+                        if name.strip() in micro_weekly_strength
+                        and pd.notna(micro_weekly_strength[name.strip()])
+                        else ""
+                    )
                     for name in dict.fromkeys(str(value).split(";")) if name.strip()
                 )
             )
