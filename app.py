@@ -2908,6 +2908,145 @@ if active_page == "Main Dashboard":
                 st.session_state["master_sector_rotation_asof"] = max(
                     [str(item.get("Last source bar", "")) for item in rotation_rows] or [""]
                 )
+            # Official sector-index rotation is a separate classification layer.
+            # It never feeds canonical constituent or microsector scores/zones.
+            with st.expander("Official sector-index rotation · PRIMARY sector-strength model", expanded=True):
+                st.caption(
+                    "Sector zones are calculated from official sector-index relative strength "
+                    "versus NIFTY 50: 1-month and 3-month relative performance. "
+                    "Microsector zones remain exclusively canonical constituent-based."
+                )
+                @st.cache_data(ttl=900, show_spinner=False)
+                def _official_sector_index_download(tickers):
+                    try:
+                        return yf.download(
+                            list(tickers), period="6mo", interval="1d", group_by="ticker",
+                            auto_adjust=True, progress=False, threads=False
+                        )
+                    except Exception:
+                        return pd.DataFrame()
+                official_tickers = tuple(sorted(set(SECTOR_TICKERS.values())))
+                if st.button("↻ Refresh official sector-index data", key="refresh_official_sector_index_data"):
+                    _official_sector_index_download.clear()
+                with st.spinner("Loading official sector-index history…"):
+                    official_sector_raw = _official_sector_index_download(official_tickers)
+
+                def _official_index_close(ticker):
+                    try:
+                        if isinstance(official_sector_raw.columns, pd.MultiIndex):
+                            if (ticker, "Close") in official_sector_raw.columns:
+                                return pd.to_numeric(official_sector_raw[(ticker, "Close")], errors="coerce").dropna()
+                            if ("Close", ticker) in official_sector_raw.columns:
+                                return pd.to_numeric(official_sector_raw[("Close", ticker)], errors="coerce").dropna()
+                        elif "Close" in official_sector_raw.columns and len(official_tickers) == 1:
+                            return pd.to_numeric(official_sector_raw["Close"], errors="coerce").dropna()
+                    except Exception:
+                        pass
+                    return pd.Series(dtype=float)
+
+                official_rows = []
+                if not official_sector_raw.empty and not canonical_benchmark.empty:
+                    for official_name, official_ticker in SECTOR_TICKERS.items():
+                        official_close = _official_index_close(official_ticker)
+                        if official_close.empty:
+                            continue
+                        official_close = official_close.copy()
+                        official_close.index = pd.to_datetime(official_close.index).date
+                        official_aligned = pd.concat(
+                            [official_close.rename("sector_index"), canonical_benchmark.rename("nifty50")],
+                            axis=1
+                        ).dropna().sort_index()
+                        if len(official_aligned) < 64:
+                            continue
+                        rel_1m = (
+                            official_aligned["sector_index"] / official_aligned["sector_index"].shift(21) - 1
+                        ) - (
+                            official_aligned["nifty50"] / official_aligned["nifty50"].shift(21) - 1
+                        )
+                        rel_3m = (
+                            official_aligned["sector_index"] / official_aligned["sector_index"].shift(63) - 1
+                        ) - (
+                            official_aligned["nifty50"] / official_aligned["nifty50"].shift(63) - 1
+                        )
+                        if pd.isna(rel_1m.iloc[-1]) or pd.isna(rel_3m.iloc[-1]):
+                            continue
+                        official_zone = rotation_zone_from_relative_strength(
+                            float(rel_1m.iloc[-1]), float(rel_3m.iloc[-1])
+                        )
+                        official_rows.append({
+                            "Sector": official_name,
+                            "Official index": official_ticker,
+                            "1M relative strength vs NIFTY 50 (pp)": float(rel_1m.iloc[-1] * 100),
+                            "3M relative strength vs NIFTY 50 (pp)": float(rel_3m.iloc[-1] * 100),
+                            "Official index zone": official_zone,
+                            "Last common session": pd.to_datetime(official_aligned.index[-1]).strftime("%d %b %Y"),
+                        })
+                if official_rows:
+                    official_index_board = pd.DataFrame(official_rows)
+                    # Shared parent-sector classifications must come from official indices only.
+                    # Keep this map separate from canonical constituent/microsector calculations.
+                    _official_sector_zone_map = {
+                        str(item["Sector"]): str(item["Official index zone"])
+                        for item in official_rows
+                        if item.get("Sector") and item.get("Official index zone")
+                    }
+                    _official_sector_strength_map = {
+                        str(item["Sector"]): float(item["1M relative strength vs NIFTY 50 (pp)"])
+                        for item in official_rows
+                        if item.get("Sector") and pd.notna(item.get("1M relative strength vs NIFTY 50 (pp)"))
+                    }
+                    st.session_state["master_sector_rotation_zones"] = _official_sector_zone_map
+                    st.session_state["master_sector_rotation_weekly_strength"] = _official_sector_strength_map
+                    st.session_state["master_sector_rotation_asof"] = max(
+                        [str(item.get("Last common session", "")) for item in official_rows] or [""]
+                    )
+                    official_zone_order = ["Leading", "Improving", "Weakening", "Lagging"]
+                    official_zone_cols = st.columns(4)
+                    official_zone_colors = {
+                        "Leading": "#198754", "Improving": "#2864c5",
+                        "Weakening": "#b45309", "Lagging": "#dc3545"
+                    }
+                    for zone_col, zone_name in zip(official_zone_cols, official_zone_order):
+                        zone_data = official_index_board[
+                            official_index_board["Official index zone"] == zone_name
+                        ].sort_values("1M relative strength vs NIFTY 50 (pp)", ascending=False)
+                        with zone_col:
+                            st.markdown(
+                                f'<div style="font-weight:800;color:{official_zone_colors[zone_name]};">'
+                                f'{zone_name.upper()} · {len(zone_data)}</div>',
+                                unsafe_allow_html=True
+                            )
+                            if zone_data.empty:
+                                st.caption("—")
+                            else:
+                                for _, zone_item in zone_data.iterrows():
+                                    st.markdown(
+                                        f'**{html.escape(str(zone_item["Sector"]))}**  '
+                                        f'<span style="font-size:12px;">'
+                                        f'{zone_item["1M relative strength vs NIFTY 50 (pp)"]:+.2f} pp</span>',
+                                        unsafe_allow_html=True
+                                    )
+                    st.dataframe(
+                        _style_rotation_table(
+                            official_index_board.sort_values(
+                                ["Official index zone", "1M relative strength vs NIFTY 50 (pp)"],
+                                ascending=[True, False]
+                            )
+                        ),
+                        use_container_width=True, hide_index=True
+                    )
+                    st.caption(
+                        "Zone rule: 1M and 3M relative strength above zero = Leading; "
+                        "1M below zero with 3M above zero = Improving; "
+                        "1M above zero with 3M below zero = Weakening; "
+                        "both below zero = Lagging. These official-index classifications "
+                        "are independent of canonical stock-derived microsector classifications."
+                    )
+                else:
+                    st.warning(
+                        "Official sector-index history is unavailable or insufficient for 1M/3M classification. "
+                        "No official-index zones are inferred; canonical microsector rotation remains unchanged."
+
                 if sector_rows:
                     sector_board = pd.DataFrame(sector_rows)
                     sector_period = st.segmented_control(
@@ -3106,144 +3245,6 @@ if active_page == "Main Dashboard":
                     sec = pd.DataFrame(sector_rows).sort_values("Relative return vs NIFTY (pp)", ascending=False)
                     st.dataframe(sec, use_container_width=True, hide_index=True)
 
-                    # Official sector-index rotation is a separate classification layer.
-                    # It never feeds canonical constituent or microsector scores/zones.
-                    with st.expander("Official sector-index rotation · PRIMARY sector-strength model", expanded=True):
-                        st.caption(
-                            "Sector zones are calculated from official sector-index relative strength "
-                            "versus NIFTY 50: 1-month and 3-month relative performance. "
-                            "Microsector zones remain exclusively canonical constituent-based."
-                        )
-                        @st.cache_data(ttl=900, show_spinner=False)
-                        def _official_sector_index_download(tickers):
-                            try:
-                                return yf.download(
-                                    list(tickers), period="6mo", interval="1d", group_by="ticker",
-                                    auto_adjust=True, progress=False, threads=False
-                                )
-                            except Exception:
-                                return pd.DataFrame()
-                        official_tickers = tuple(sorted(set(SECTOR_TICKERS.values())))
-                        if st.button("↻ Refresh official sector-index data", key="refresh_official_sector_index_data"):
-                            _official_sector_index_download.clear()
-                        with st.spinner("Loading official sector-index history…"):
-                            official_sector_raw = _official_sector_index_download(official_tickers)
-
-                        def _official_index_close(ticker):
-                            try:
-                                if isinstance(official_sector_raw.columns, pd.MultiIndex):
-                                    if (ticker, "Close") in official_sector_raw.columns:
-                                        return pd.to_numeric(official_sector_raw[(ticker, "Close")], errors="coerce").dropna()
-                                    if ("Close", ticker) in official_sector_raw.columns:
-                                        return pd.to_numeric(official_sector_raw[("Close", ticker)], errors="coerce").dropna()
-                                elif "Close" in official_sector_raw.columns and len(official_tickers) == 1:
-                                    return pd.to_numeric(official_sector_raw["Close"], errors="coerce").dropna()
-                            except Exception:
-                                pass
-                            return pd.Series(dtype=float)
-
-                        official_rows = []
-                        if not official_sector_raw.empty and not canonical_benchmark.empty:
-                            for official_name, official_ticker in SECTOR_TICKERS.items():
-                                official_close = _official_index_close(official_ticker)
-                                if official_close.empty:
-                                    continue
-                                official_close = official_close.copy()
-                                official_close.index = pd.to_datetime(official_close.index).date
-                                official_aligned = pd.concat(
-                                    [official_close.rename("sector_index"), canonical_benchmark.rename("nifty50")],
-                                    axis=1
-                                ).dropna().sort_index()
-                                if len(official_aligned) < 64:
-                                    continue
-                                rel_1m = (
-                                    official_aligned["sector_index"] / official_aligned["sector_index"].shift(21) - 1
-                                ) - (
-                                    official_aligned["nifty50"] / official_aligned["nifty50"].shift(21) - 1
-                                )
-                                rel_3m = (
-                                    official_aligned["sector_index"] / official_aligned["sector_index"].shift(63) - 1
-                                ) - (
-                                    official_aligned["nifty50"] / official_aligned["nifty50"].shift(63) - 1
-                                )
-                                if pd.isna(rel_1m.iloc[-1]) or pd.isna(rel_3m.iloc[-1]):
-                                    continue
-                                official_zone = rotation_zone_from_relative_strength(
-                                    float(rel_1m.iloc[-1]), float(rel_3m.iloc[-1])
-                                )
-                                official_rows.append({
-                                    "Sector": official_name,
-                                    "Official index": official_ticker,
-                                    "1M relative strength vs NIFTY 50 (pp)": float(rel_1m.iloc[-1] * 100),
-                                    "3M relative strength vs NIFTY 50 (pp)": float(rel_3m.iloc[-1] * 100),
-                                    "Official index zone": official_zone,
-                                    "Last common session": pd.to_datetime(official_aligned.index[-1]).strftime("%d %b %Y"),
-                                })
-                        if official_rows:
-                            official_index_board = pd.DataFrame(official_rows)
-                            # Shared parent-sector classifications must come from official indices only.
-                            # Keep this map separate from canonical constituent/microsector calculations.
-                            _official_sector_zone_map = {
-                                str(item["Sector"]): str(item["Official index zone"])
-                                for item in official_rows
-                                if item.get("Sector") and item.get("Official index zone")
-                            }
-                            _official_sector_strength_map = {
-                                str(item["Sector"]): float(item["1M relative strength vs NIFTY 50 (pp)"])
-                                for item in official_rows
-                                if item.get("Sector") and pd.notna(item.get("1M relative strength vs NIFTY 50 (pp)"))
-                            }
-                            st.session_state["master_sector_rotation_zones"] = _official_sector_zone_map
-                            st.session_state["master_sector_rotation_weekly_strength"] = _official_sector_strength_map
-                            st.session_state["master_sector_rotation_asof"] = max(
-                                [str(item.get("Last common session", "")) for item in official_rows] or [""]
-                            )
-                            official_zone_order = ["Leading", "Improving", "Weakening", "Lagging"]
-                            official_zone_cols = st.columns(4)
-                            official_zone_colors = {
-                                "Leading": "#198754", "Improving": "#2864c5",
-                                "Weakening": "#b45309", "Lagging": "#dc3545"
-                            }
-                            for zone_col, zone_name in zip(official_zone_cols, official_zone_order):
-                                zone_data = official_index_board[
-                                    official_index_board["Official index zone"] == zone_name
-                                ].sort_values("1M relative strength vs NIFTY 50 (pp)", ascending=False)
-                                with zone_col:
-                                    st.markdown(
-                                        f'<div style="font-weight:800;color:{official_zone_colors[zone_name]};">'
-                                        f'{zone_name.upper()} · {len(zone_data)}</div>',
-                                        unsafe_allow_html=True
-                                    )
-                                    if zone_data.empty:
-                                        st.caption("—")
-                                    else:
-                                        for _, zone_item in zone_data.iterrows():
-                                            st.markdown(
-                                                f'**{html.escape(str(zone_item["Sector"]))}**  '
-                                                f'<span style="font-size:12px;">'
-                                                f'{zone_item["1M relative strength vs NIFTY 50 (pp)"]:+.2f} pp</span>',
-                                                unsafe_allow_html=True
-                                            )
-                            st.dataframe(
-                                _style_rotation_table(
-                                    official_index_board.sort_values(
-                                        ["Official index zone", "1M relative strength vs NIFTY 50 (pp)"],
-                                        ascending=[True, False]
-                                    )
-                                ),
-                                use_container_width=True, hide_index=True
-                            )
-                            st.caption(
-                                "Zone rule: 1M and 3M relative strength above zero = Leading; "
-                                "1M below zero with 3M above zero = Improving; "
-                                "1M above zero with 3M below zero = Weakening; "
-                                "both below zero = Lagging. These official-index classifications "
-                                "are independent of canonical stock-derived microsector classifications."
-                            )
-                        else:
-                            st.warning(
-                                "Official sector-index history is unavailable or insufficient for 1M/3M classification. "
-                                "No official-index zones are inferred; canonical microsector rotation remains unchanged."
                             )
 
                     sector_export = sec.copy()
