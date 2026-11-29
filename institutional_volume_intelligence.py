@@ -173,7 +173,7 @@ def render_institutional_volume_intelligence(app_id: str | None, access_token: s
                         f"{name.strip()} → {group_to_main_sector[name.strip()]}: "
                         f"{sector_zones.get(group_to_main_sector[name.strip()], 'Unavailable')}"
                         + (
-                            f" ({sector_weekly_strength[group_to_main_sector[name.strip()]]:+.2f} pp · 1W vs NIFTY)"
+                            f" ({sector_weekly_strength[group_to_main_sector[name.strip()]]:+.2f} pp · 1W vs NIFTY 500)"
                             if group_to_main_sector.get(name.strip()) in sector_weekly_strength
                             and pd.notna(sector_weekly_strength[group_to_main_sector[name.strip()]])
                             else ""
