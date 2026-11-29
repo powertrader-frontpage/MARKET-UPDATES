@@ -3569,6 +3569,8 @@ if active_page == "Main Dashboard":
                         _matrix_required = {"Official Index Sector", "Microsector"}
                         if not _matrix_required.issubset(_matrix_map.columns):
                             raise ValueError("Canonical crosswalk columns are incomplete.")
+                        if len(_matrix_map) != 63 or _matrix_map["Microsector"].nunique() != 63:
+                            raise ValueError("Canonical crosswalk must contain exactly 63 unique microsectors.")
                         _matrix_sector_lookup = {
                             str(row.get("Sector")): row for row in official_rows
                             if row.get("Sector")
