@@ -3812,6 +3812,74 @@ if active_page == "Main Dashboard":
                     else:
                         st.info("Daily sector index data is unavailable for this session. No sector rankings have been fabricated.")
 
+                    # Weekly official-index resilience board: same official indices and NIFTY 50 benchmark.
+                    st.markdown("---")
+                    st.markdown("## Weekly Sector Strength & Resilience")
+                    st.caption("Ranks the latest completed trading week using official sector indices versus NIFTY 50. Weekly relative strength = sector weekly return minus NIFTY 50 weekly return, in percentage points (pp). This is independent of the daily board and the canonical microsector model.")
+                    weekly_resilience_rows = []
+                    weekly_benchmark = resilience_nifty.copy()
+                    if not weekly_benchmark.empty and {"_session", "Close"}.issubset(weekly_benchmark.columns):
+                        weekly_benchmark["_session"] = pd.to_datetime(weekly_benchmark["_session"], errors="coerce")
+                        weekly_benchmark = weekly_benchmark.dropna(subset=["_session", "Close"]).sort_values("_session")
+                    else:
+                        weekly_benchmark = pd.DataFrame()
+                    if not weekly_benchmark.empty and "official_sector_raw" in locals() and callable(locals().get("_official_index_close")):
+                        weekly_today = datetime.now(ZoneInfo("Asia/Kolkata"))
+                        current_week_friday = pd.Timestamp(weekly_today.date()) + pd.Timedelta(days=(4 - weekly_today.weekday()) % 7)
+                        for official_name, official_ticker in SECTOR_TICKERS.items():
+                            try:
+                                weekly_sector = _official_index_close(official_ticker)
+                                if weekly_sector.empty:
+                                    continue
+                                weekly_sector = weekly_sector.copy()
+                                weekly_sector.index = pd.to_datetime(weekly_sector.index, errors="coerce")
+                                weekly_sector = weekly_sector[~weekly_sector.index.isna()]
+                                aligned_weekly = pd.concat([
+                                    pd.to_numeric(weekly_sector, errors="coerce").rename("Sector close"),
+                                    weekly_benchmark.set_index("_session")["Close"].rename("NIFTY close")
+                                ], axis=1).dropna().sort_index()
+                                if len(aligned_weekly) < 10:
+                                    continue
+                                weekly_closes = aligned_weekly.resample("W-FRI").last().dropna()
+                                # Exclude the in-progress week until Friday's session has closed.
+                                if (weekly_today.weekday() < 4 or
+                                    (weekly_today.weekday() == 4 and weekly_today.hour * 60 + weekly_today.minute < 15 * 60 + 30)):
+                                    if not weekly_closes.empty and weekly_closes.index[-1].date() == current_week_friday.date():
+                                        weekly_closes = weekly_closes.iloc[:-1]
+                                if len(weekly_closes) < 2:
+                                    continue
+                                sector_week_return = (float(weekly_closes["Sector close"].iloc[-1]) / float(weekly_closes["Sector close"].iloc[-2]) - 1) * 100
+                                nifty_week_return = (float(weekly_closes["NIFTY close"].iloc[-1]) / float(weekly_closes["NIFTY close"].iloc[-2]) - 1) * 100
+                                canonical_sector = OFFICIAL_INDEX_TO_CANONICAL_SECTOR.get(official_name, "Not separately indexed")
+                                weekly_resilience_rows.append({
+                                    "Sector": canonical_sector,
+                                    "Official index": official_ticker,
+                                    "Weekly return %": sector_week_return,
+                                    "NIFTY 50 weekly return %": nifty_week_return,
+                                    "Relative strength vs NIFTY 50 (pp)": sector_week_return - nifty_week_return,
+                                    "Official sector zone": st.session_state.get("master_sector_rotation_zones", {}).get(canonical_sector, "Not separately indexed"),
+                                    "Week ending": weekly_closes.index[-1].strftime("%d %b %Y"),
+                                })
+                            except Exception:
+                                continue
+                    weekly_resilience_df = pd.DataFrame(weekly_resilience_rows)
+                    if not weekly_resilience_df.empty:
+                        weekly_resilience_df = weekly_resilience_df.sort_values(
+                            ["Relative strength vs NIFTY 50 (pp)", "Weekly return %"],
+                            ascending=[False, False], na_position="last"
+                        ).reset_index(drop=True)
+                        weekly_resilience_df.insert(0, "Rank", np.arange(1, len(weekly_resilience_df) + 1))
+                        st.markdown("**Weekly sector ranking · strongest relative performance first**")
+                        st.dataframe(_style_rotation_table(weekly_resilience_df, zone_columns=("Official sector zone",)), use_container_width=True, hide_index=True)
+                        st.download_button(
+                            "⬇ Download weekly sector resilience CSV",
+                            weekly_resilience_df.to_csv(index=False).encode("utf-8-sig"),
+                            file_name="weekly_sector_strength_resilience.csv", mime="text/csv",
+                            key="download_weekly_sector_resilience"
+                        )
+                    else:
+                        st.info("Completed weekly official sector-index history is unavailable. No weekly sector rankings have been fabricated.")
+
                     # Microsector daily confirmation uses the existing constituent-weighted daily returns.
                     if isinstance(micro_df, pd.DataFrame) and not micro_df.empty and "1D %" in micro_df.columns:
                         micro_daily = micro_df[["Micro sector", "Group", "1D %", "Zone", "Stocks available", "Stocks listed"]].copy()
