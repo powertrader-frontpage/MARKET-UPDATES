@@ -3370,10 +3370,21 @@ if active_page == "Main Dashboard":
                         rising = pd.notna(row["1M vs NIFTY 500 (pp)"]) and row["1M vs NIFTY 500 (pp)"] >= 0
                         return rotation_zone_from_relative_strength(row["1M vs NIFTY 500 (pp)"], row["3M vs NIFTY 500 (pp)"])
                     micro_df["Zone"] = micro_df.apply(_micro_zone, axis=1)
-                    # Share the exact Main Dashboard microsector rotation zones with HVQ.
+                    # Canonical 1W relative strength: same equal-weight microsector basket
+                    # and NIFTY 500 benchmark used by this Main Dashboard rotation table.
+                    bench1w = (bench.iloc[-1] / bench.iloc[-6] - 1) * 100 if len(bench) >= 6 and bench.iloc[-6] else np.nan
+                    micro_df["1W vs NIFTY 500 (pp)"] = micro_df["1W %"] - bench1w
+                    # Share the exact Main Dashboard microsector zones and strength with every tab.
                     st.session_state["master_microsector_rotation_zones"] = dict(zip(
                         micro_df["Micro sector"].astype(str), micro_df["Zone"].astype(str)
                     ))
+                    st.session_state["master_microsector_rotation_weekly_strength"] = {
+                        str(item["Micro sector"]): (
+                            float(item["1W vs NIFTY 500 (pp)"])
+                            if pd.notna(item.get("1W vs NIFTY 500 (pp)")) else np.nan
+                        )
+                        for _, item in micro_df.iterrows()
+                    }
                     st.session_state["master_microsector_rotation_asof"] = str(
                         pd.to_datetime(micro_df.get("Data date", pd.Series(dtype=object)), errors="coerce").max()
                     ) if "Data date" in micro_df.columns else st.session_state.get("ivi_sector_rotation_asof", "")
