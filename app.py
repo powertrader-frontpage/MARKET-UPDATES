@@ -2775,9 +2775,9 @@ if active_page == "Main Dashboard":
             st.caption("NSE 500 Weinstein stages, Stage 2 quality, and confirmed daily breakout watch.")
             render_nse500_screener()
 
-            with st.expander("Sector rotation", expanded=False):
-                st.markdown("""<div style="font-size:clamp(24px,3vw,34px);font-weight:850;background:linear-gradient(90deg,#38bdf8,#818cf8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Sector rotation</div>""", unsafe_allow_html=True)
-                st.caption("All 20 canonical parent sectors are calculated from their assigned NIFTY 50 constituent stocks using equal-weight daily returns. Sector and microsector zones use the same NIFTY 50 benchmark and 1M/3M relative-strength quadrant rules. These are price/participation measures, not institutional money-flow data.")
+            with st.expander("Official sector-index strength + constituent diagnostics", expanded=True):
+                st.markdown("""<div style="font-size:clamp(24px,3vw,34px);font-weight:850;background:linear-gradient(90deg,#38bdf8,#818cf8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Official sector-index strength</div>""", unsafe_allow_html=True)
+                st.caption("PRIMARY SECTOR MODEL: official NSE sector-index performance versus NIFTY 50 determines sectoral Leading / Improving / Weakening / Lagging strength. Canonical 500-stock constituent calculations below are separate diagnostics and breadth confirmation only; they do not determine official sector zones. Microsector strength is calculated independently from the canonical 500-stock, 63-microsector master.")
                 sector_rows = []
                 rotation_rows = []
                 base_df = market_data["NIFTY 50"].copy()
@@ -2924,8 +2924,8 @@ if active_page == "Main Dashboard":
                     sector_board = sector_board.dropna(subset=[sector_metric]).sort_values(sector_metric, ascending=False)
                     rising_sectors = sector_board.head(5)
                     falling_sectors = sector_board.tail(5).sort_values(sector_metric)
-                    st.markdown("### What changed · Where sector strength is moving")
-                    st.caption(f"Equal-weight constituent returns versus NIFTY 50 · {sector_period} window · latest available source bar")
+                    st.markdown("### Canonical constituent diagnostics · Where stock baskets are moving")
+                    st.caption(f"Equal-weight canonical constituent returns versus NIFTY 50 · {sector_period} window · diagnostic only; not the official sector-index strength ranking")
                     climb_col, fall_col = st.columns(2, gap="medium")
                     for board_col, board_title, board_data, board_color in [
                         (climb_col, "CLIMBERS", rising_sectors, "#329b72"),
@@ -2954,8 +2954,8 @@ if active_page == "Main Dashboard":
                             -float(x.get("Relative return vs NIFTY 50 (pp)", -999))
                         )
                     )[:6]
-                    st.markdown("### Top 6 sector rotation signals")
-                    st.caption("Zone transitions are prioritised; remaining cards show the strongest current setups as holding signals.")
+                    st.markdown("### Canonical constituent-sector transitions · diagnostic")
+                    st.caption("These transitions describe canonical stock-derived parent-sector diagnostics only. Official sector-index zones are shown in the primary model below.")
                     pills = []
                     for item in top_rotation_signals:
                         sector_name = item["Sector"]
@@ -3112,7 +3112,7 @@ if active_page == "Main Dashboard":
 
                     # Official sector-index rotation is a separate classification layer.
                     # It never feeds canonical constituent or microsector scores/zones.
-                    with st.expander("Official sector-index rotation · secondary model", expanded=False):
+                    with st.expander("Official sector-index rotation · PRIMARY sector-strength model", expanded=True):
                         st.caption(
                             "Sector zones are calculated from official sector-index relative strength "
                             "versus NIFTY 50: 1-month and 3-month relative performance. "
