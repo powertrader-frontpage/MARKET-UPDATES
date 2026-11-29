@@ -315,6 +315,18 @@ SECTOR_TICKERS = {
     "Consumption": "^CNXCONSUM",
 }
 
+# Strict one-to-one crosswalk only; broad and sub-sector indices are not forced
+# onto a different canonical parent sector.
+OFFICIAL_INDEX_TO_CANONICAL_SECTOR = {
+    "IT": "Information Technology",
+    "Auto": "Automobile and Auto Components",
+    "Metal": "Metals & Mining",
+    "FMCG": "Fast Moving Consumer Goods",
+    "Realty": "Realty",
+    "Financial Services": "Financial Services",
+    "Media": "Media Entertainment & Publication",
+}
+
 
 
 @st.cache_data(ttl=21600, show_spinner=False)
@@ -2775,9 +2787,9 @@ if active_page == "Main Dashboard":
             st.caption("NSE 500 Weinstein stages, Stage 2 quality, and confirmed daily breakout watch.")
             render_nse500_screener()
 
-            with st.expander("Official sector-index strength + constituent diagnostics", expanded=True):
-                st.markdown("""<div style="font-size:clamp(24px,3vw,34px);font-weight:850;background:linear-gradient(90deg,#38bdf8,#818cf8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Official sector-index strength</div>""", unsafe_allow_html=True)
-                st.caption("PRIMARY SECTOR MODEL: official NSE sector-index performance versus NIFTY 50 determines sectoral Leading / Improving / Weakening / Lagging strength. Canonical 500-stock constituent calculations below are separate diagnostics and breadth confirmation only; they do not determine official sector zones. Microsector strength is calculated independently from the canonical 500-stock, 63-microsector master.")
+            with st.expander("Canonical constituent diagnostics · parent-sector stock baskets", expanded=True):
+                st.markdown("""<div style="font-size:clamp(24px,3vw,34px);font-weight:850;background:linear-gradient(90deg,#38bdf8,#818cf8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Canonical constituent diagnostics</div>""", unsafe_allow_html=True)
+                st.caption("Equal-weight parent-sector stock baskets from the canonical 500-stock master. These returns, transitions and breadth measures are diagnostic confirmation only; they do not determine official parent-sector zones. Official sector-index classifications are displayed separately below. Microsector strength remains independently calculated from the canonical 500-stock, 63-microsector master.")
                 sector_rows = []
                 rotation_rows = []
                 base_df = market_data["NIFTY 50"].copy()
@@ -2905,9 +2917,7 @@ if active_page == "Main Dashboard":
                 # Canonical stock-derived sector diagnostics must never populate official sector state.
                 st.session_state["master_sector_rotation_zones"] = {}
                 st.session_state["master_sector_rotation_weekly_strength"] = {}
-                st.session_state["master_sector_rotation_asof"] = max(
-                    [str(item.get("Last source bar", "")) for item in rotation_rows] or [""]
-                )
+                st.session_state["master_sector_rotation_asof"] = ""
             # Official sector-index rotation is a separate classification layer.
             # It never feeds canonical constituent or microsector scores/zones.
             with st.expander("Official sector-index rotation · PRIMARY sector-strength model", expanded=True):
@@ -2975,6 +2985,7 @@ if active_page == "Main Dashboard":
                         )
                         official_rows.append({
                             "Sector": official_name,
+                            "Canonical parent sector": OFFICIAL_INDEX_TO_CANONICAL_SECTOR.get(official_name, "Not separately indexed"),
                             "Official index": official_ticker,
                             "1M relative strength vs NIFTY 50 (pp)": float(rel_1m.iloc[-1] * 100),
                             "3M relative strength vs NIFTY 50 (pp)": float(rel_3m.iloc[-1] * 100),
@@ -2986,14 +2997,14 @@ if active_page == "Main Dashboard":
                     # Shared parent-sector classifications must come from official indices only.
                     # Keep this map separate from canonical constituent/microsector calculations.
                     _official_sector_zone_map = {
-                        str(item["Sector"]): str(item["Official index zone"])
+                        str(item["Canonical parent sector"]): str(item["Official index zone"])
                         for item in official_rows
-                        if item.get("Sector") and item.get("Official index zone")
+                        if item.get("Canonical parent sector") and item.get("Official index zone")
                     }
                     _official_sector_strength_map = {
-                        str(item["Sector"]): float(item["1M relative strength vs NIFTY 50 (pp)"])
+                        str(item["Canonical parent sector"]): float(item["1M relative strength vs NIFTY 50 (pp)"])
                         for item in official_rows
-                        if item.get("Sector") and pd.notna(item.get("1M relative strength vs NIFTY 50 (pp)"))
+                        if item.get("Canonical parent sector") and pd.notna(item.get("1M relative strength vs NIFTY 50 (pp)"))
                     }
                     st.session_state["master_sector_rotation_zones"] = _official_sector_zone_map
                     st.session_state["master_sector_rotation_weekly_strength"] = _official_sector_strength_map
