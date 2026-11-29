@@ -3394,6 +3394,8 @@ if active_page == "Main Dashboard":
                         _matrix_required = {"Fyers_Microsector", "Assigned_Official_Sector_Index"}
                         if not _matrix_required.issubset(_matrix_map.columns):
                             raise ValueError("Crosswalk columns are incomplete.")
+                        if len(_matrix_map) != 103 or _matrix_map["Fyers_Microsector"].nunique() != 103:
+                            raise ValueError("Fyers crosswalk must contain exactly 103 unique microsectors.")
                         _matrix_sector_lookup = {
                             str(row.get("Sector")): row for row in sector_rows
                             if row.get("Sector")
@@ -3419,6 +3421,9 @@ if active_page == "Main Dashboard":
                             "Sector", "Sector Zone", "Entered Zone", "Linked Microsector",
                             "Microsector Zone", "Entered Zone "
                         ])
+                        _sector_order = {name: index for index, name in enumerate(SECTOR_TICKERS)}
+                        _matrix_df["_sector_order"] = _matrix_df["Sector"].map(_sector_order)
+                        _matrix_df = _matrix_df.sort_values(["_sector_order", "Linked Microsector"]).drop(columns="_sector_order").reset_index(drop=True)
                         _matrix_sector_filter = st.selectbox(
                             "Filter parent sector", ["All sectors"] + sorted(_matrix_df["Sector"].unique().tolist()),
                             key="fyers_matrix_sector_filter"
