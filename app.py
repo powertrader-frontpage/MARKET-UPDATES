@@ -2777,7 +2777,7 @@ if active_page == "Main Dashboard":
 
             with st.expander("Sector rotation", expanded=False):
                 st.markdown("""<div style="font-size:clamp(24px,3vw,34px);font-weight:850;background:linear-gradient(90deg,#38bdf8,#818cf8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Sector rotation</div>""", unsafe_allow_html=True)
-                st.caption("All 20 canonical parent sectors are calculated from their assigned NIFTY 500 constituent stocks using equal-weight daily returns. Sector and microsector zones use the same NIFTY 500 benchmark and 1M/3M relative-strength quadrant rules. These are price/participation measures, not institutional money-flow data.")
+                st.caption("All 20 canonical parent sectors are calculated from their assigned NIFTY 50 constituent stocks using equal-weight daily returns. Sector and microsector zones use the same NIFTY 50 benchmark and 1M/3M relative-strength quadrant rules. These are price/participation measures, not institutional money-flow data.")
                 sector_rows = []
                 rotation_rows = []
                 base_df = market_data["NIFTY 50"].copy()
@@ -2816,7 +2816,7 @@ if active_page == "Main Dashboard":
                     except Exception:
                         pass
                     return pd.Series(dtype=float)
-                benchmark_frame, benchmark_error = get_history("^CRSLDX", "6mo", "1d")
+                benchmark_frame, benchmark_error = get_history("^NSEI", "6mo", "1d")
                 if not benchmark_frame.empty:
                     benchmark_frame = benchmark_frame.dropna(subset=["Date", "Close"]).sort_values("Date").drop_duplicates("Date", keep="last").copy()
                     benchmark_frame["_day"] = pd.to_datetime(benchmark_frame["Date"]).dt.date
@@ -2824,7 +2824,7 @@ if active_page == "Main Dashboard":
                 else:
                     canonical_benchmark = pd.Series(dtype=float)
                 if canonical_benchmark.empty:
-                    st.warning("NIFTY 500 benchmark history is unavailable. Canonical sector zones are withheld.")
+                    st.warning("NIFTY 50 benchmark history is unavailable. Canonical sector zones are withheld.")
                 elif not canonical_sector_raw.empty:
                     for sector, symbols in sorted(canonical_sector_members.items()):
                         close_columns = {}
@@ -2872,28 +2872,29 @@ if active_page == "Main Dashboard":
                             "Days in current zone": zone_days, "Current zone": current_zone,
                             "Constituents listed": len(symbols), "Constituents measured": len(close_columns),
                             "Minimum daily coverage": min_coverage, "Period return %": sector_perf,
-                            "NIFTY 500 return %": benchmark_perf,
-                            "Relative return vs NIFTY 500 (pp)": sector_perf - benchmark_perf,
+                            "NIFTY 50 return %": benchmark_perf,
+                            "Relative return vs NIFTY 50 (pp)": sector_perf - benchmark_perf,
                             # Compatibility alias for downstream sector export/confirmation consumers.
                             "Relative return vs NIFTY (pp)": sector_perf - benchmark_perf,
-                            "1D vs NIFTY 500 (pp)": _relative_window(2),
-                            "1W vs NIFTY 500 (pp)": _relative_window(6),
-                            "3W vs NIFTY 500 (pp)": _relative_window(16),
-                            "6W vs NIFTY 500 (pp)": _relative_window(31),
+                            "1D vs NIFTY 50 (pp)": _relative_window(2),
+                            "1W vs NIFTY 50 (pp)": _relative_window(6),
+                            "3W vs NIFTY 50 (pp)": _relative_window(16),
+                            "6W vs NIFTY 50 (pp)": _relative_window(31),
                             "MFI 14": np.nan, "Volume vs 20D avg": np.nan,
                             "Flow signal": "Unavailable · sector aggregate not calculated",
                             "Volume signal": "Unavailable · sector aggregate not calculated",
                             "Sector index vs Weekly 200 EMA (%)": np.nan,
                             "Weekly 200 EMA status": "Unavailable · stock-derived sector index",
                             "Institutional sector flow": "Unavailable · no verified sector-level feed",
-                            "Last source bar": last_date
+                            "Last source bar": last_date,
+                            **_breadth_metrics_from_closes(close_columns)
                         })
                         if current_zone:
                             rotation_rows.append({
                                 "Sector": sector, "Previous zone": previous_zone or current_zone,
                                 "Current zone": current_zone, "Days in current zone": zone_days,
                                 "Zone entry date": zone_entry_date,
-                                "Relative return vs NIFTY 500 (pp)": sector_perf - benchmark_perf,
+                                "Relative return vs NIFTY 50 (pp)": sector_perf - benchmark_perf,
                                 "Last source bar": last_date
                             })
                 _authoritative_sector_zone_map = {
@@ -2903,8 +2904,8 @@ if active_page == "Main Dashboard":
                 st.session_state["master_sector_rotation_zones"] = _authoritative_sector_zone_map
                 st.session_state["master_sector_rotation_weekly_strength"] = {
                     str(item.get("Sector")): (
-                        float(item.get("1W vs NIFTY 500 (pp)"))
-                        if pd.notna(item.get("1W vs NIFTY 500 (pp)")) else np.nan
+                        float(item.get("1W vs NIFTY 50 (pp)"))
+                        if pd.notna(item.get("1W vs NIFTY 50 (pp)")) else np.nan
                     )
                     for item in sector_rows if item.get("Sector")
                 }
@@ -2918,13 +2919,13 @@ if active_page == "Main Dashboard":
                         ["1D", "1W", "3W", "6W"], default="1W",
                         key="sector_rotation_period",
                     )
-                    sector_metric = {"1D": "1D vs NIFTY 500 (pp)", "1W": "1W vs NIFTY 500 (pp)",
-                                     "3W": "3W vs NIFTY 500 (pp)", "6W": "6W vs NIFTY 500 (pp)"}[sector_period]
+                    sector_metric = {"1D": "1D vs NIFTY 50 (pp)", "1W": "1W vs NIFTY 50 (pp)",
+                                     "3W": "3W vs NIFTY 50 (pp)", "6W": "6W vs NIFTY 50 (pp)"}[sector_period]
                     sector_board = sector_board.dropna(subset=[sector_metric]).sort_values(sector_metric, ascending=False)
                     rising_sectors = sector_board.head(5)
                     falling_sectors = sector_board.tail(5).sort_values(sector_metric)
                     st.markdown("### What changed · Where sector strength is moving")
-                    st.caption(f"Equal-weight constituent returns versus NIFTY 500 · {sector_period} window · latest available source bar")
+                    st.caption(f"Equal-weight constituent returns versus NIFTY 50 · {sector_period} window · latest available source bar")
                     climb_col, fall_col = st.columns(2, gap="medium")
                     for board_col, board_title, board_data, board_color in [
                         (climb_col, "CLIMBERS", rising_sectors, "#329b72"),
@@ -2950,7 +2951,7 @@ if active_page == "Main Dashboard":
                         rotation_rows,
                         key=lambda x: (
                             not x["Changed this week"], zone_order.get(x["Current zone"], 4),
-                            -float(x.get("Relative return vs NIFTY 500 (pp)", -999))
+                            -float(x.get("Relative return vs NIFTY 50 (pp)", -999))
                         )
                     )[:6]
                     st.markdown("### Top 6 sector rotation signals")
@@ -2971,11 +2972,11 @@ if active_page == "Main Dashboard":
                         )
                     st.markdown('<div style="background:rgba(80,120,200,.07);border-radius:24px;padding:18px;">' + "".join(pills) + '</div>', unsafe_allow_html=True)
                     with st.expander("View all current rotation zones", expanded=False):
-                        current_zones = sorted(rotation_rows, key=lambda x: (zone_order.get(x["Current zone"], 4), -float(x.get("Relative return vs NIFTY 500 (pp)", -999))))
-                        current_zones = pd.DataFrame(current_zones)[["Sector", "Zone entry date", "Days in current zone", "Previous zone", "Current zone", "Signal", "Relative return vs NIFTY 500 (pp)", "Last source bar"]]
+                        current_zones = sorted(rotation_rows, key=lambda x: (zone_order.get(x["Current zone"], 4), -float(x.get("Relative return vs NIFTY 50 (pp)", -999))))
+                        current_zones = pd.DataFrame(current_zones)[["Sector", "Zone entry date", "Days in current zone", "Previous zone", "Current zone", "Signal", "Relative return vs NIFTY 50 (pp)", "Last source bar"]]
                         st.dataframe(_style_rotation_table(pd.DataFrame(current_zones), zone_columns=("Previous zone", "Current zone"), transition_columns=("Signal",)), use_container_width=True, hide_index=True)
                 else:
-                    st.warning("Insufficient NIFTY 500 benchmark or constituent history for canonical sector rotation. No sector zones have been substituted.")
+                    st.warning("Insufficient NIFTY 50 benchmark or constituent history for canonical sector rotation. No sector zones have been substituted.")
         
                 # Constituent stock-level rotation for each conventional NSE sector.
                 SECTOR_STOCKS = {
@@ -2992,30 +2993,20 @@ if active_page == "Main Dashboard":
                     "Infrastructure": ["LT.NS","ADANIPORTS.NS","ADANIENT.NS","SIEMENS.NS","ABB.NS","BHEL.NS","IRB.NS","KEC.NS","KALPATPOWR.NS","NBCC.NS"],
                     "Consumption": ["TITAN.NS","TRENT.NS","DMART.NS","ETERNAL.NS","NYKAA.NS","INDIGO.NS","JUBLFOOD.NS","PAGEIND.NS","ASIANPAINT.NS","HAVELLS.NS"],
                 }
-                all_sector_constituents = tuple(sorted({symbol for basket in SECTOR_STOCKS.values() for symbol in basket}))
-                @st.cache_data(ttl=900, show_spinner=False)
-                def _sector_breadth_download(symbols):
-                    try:
-                        return yf.download(list(symbols), period="1y", interval="1d", group_by="ticker", auto_adjust=True, progress=False, threads=False)
-                    except Exception:
-                        return pd.DataFrame()
-                sector_breadth_raw = _sector_breadth_download(all_sector_constituents)
-                def _sector_breadth_close(symbol):
-                    try:
-                        if isinstance(sector_breadth_raw.columns, pd.MultiIndex):
-                            if (symbol, "Close") in sector_breadth_raw.columns: return sector_breadth_raw[(symbol, "Close")].dropna()
-                            if ("Close", symbol) in sector_breadth_raw.columns: return sector_breadth_raw[("Close", symbol)].dropna()
-                        elif "Close" in sector_breadth_raw.columns: return sector_breadth_raw["Close"].dropna()
-                    except Exception: pass
-                    return pd.Series(dtype=float)
-                sector_breadth_rows = []
-                for broad_name, basket in SECTOR_STOCKS.items():
-                    breadth_data = _breadth_metrics_from_closes({sym: _sector_breadth_close(sym) for sym in basket})
-                    sector_breadth_rows.append({"Sector": broad_name, **breadth_data})
-                sector_breadth_df = pd.DataFrame(sector_breadth_rows)
+                # Breadth is calculated from the same canonical sector members and close series
+                # used above for sector rotation. This keeps all 19 parent sectors aligned.
+                sector_breadth_columns = [
+                    "Stocks measured", "Weekly positive breadth %", "Weekly strong breadth %",
+                    "Above 20 DMA %", "Above 50 DMA %",
+                    "20 DMA breadth change (pp)", "50 DMA breadth change (pp)"
+                ]
+                sector_breadth_df = (
+                    pd.DataFrame(sector_rows)[["Sector"] + sector_breadth_columns].copy()
+                    if sector_rows else pd.DataFrame(columns=["Sector"] + sector_breadth_columns)
+                )
                 if not sector_breadth_df.empty:
                     st.subheader("Sector participation breadth · weekly improvement")
-                    st.caption("Equal-weight mapped constituents. Weekly positive = return above 0%; weekly strong = return at least +1%. DMA breadth changes compare the latest session with five sessions earlier. These are confirmation metrics, not changes to rotation scores.")
+                    st.caption("Equal-weight canonical sector constituents. Weekly positive = return above 0%; weekly strong = return at least +1%. DMA breadth changes compare the latest session with five sessions earlier. These are confirmation metrics, not changes to rotation scores.")
                     st.markdown("**Visual ranking · sectors with improving breadth**")
                     breadth_rank = sector_breadth_df.copy()
                     breadth_rank["Breadth improvement score (pp)"] = breadth_rank[["20 DMA breadth change (pp)", "50 DMA breadth change (pp)"]].mean(axis=1)
@@ -3043,7 +3034,7 @@ if active_page == "Main Dashboard":
                 with st.expander("Sector constituent stocks · stock-level rotation and transitions", expanded=True):
                     sector_choice = st.selectbox("Choose sector to inspect its stocks", sorted(SECTOR_STOCKS.keys()), key="sector_stock_rotation_choice")
                     sector_symbols = SECTOR_STOCKS[sector_choice]
-                    sector_stock_tickers = tuple(sorted(set(sector_symbols + ["^CRSLDX"])))
+                    sector_stock_tickers = tuple(sorted(set(sector_symbols + ["^NSEI"])))
                     @st.cache_data(ttl=900, show_spinner=False)
                     def _sector_stock_download(symbols):
                         try:
@@ -3066,7 +3057,7 @@ if active_page == "Main Dashboard":
                         except Exception:
                             pass
                         return pd.Series(dtype=float)
-                    sector_bench = _sector_stock_close("^CRSLDX")
+                    sector_bench = _sector_stock_close("^NSEI")
                     constituent_rows = []
                     constituent_transitions = []
                     for symbol in sector_symbols:
@@ -3094,24 +3085,24 @@ if active_page == "Main Dashboard":
                         change = f"{prior_stock_zone} → {current_stock_zone}" if prior_stock_zone and current_stock_zone and prior_stock_zone != current_stock_zone else "No zone change"
                         if prior_stock_zone and current_stock_zone and prior_stock_zone != current_stock_zone:
                             constituent_transitions.append({"Stock":symbol.replace(".NS",""),"Transition":change})
-                        constituent_rows.append({"Stock":symbol.replace(".NS",""),"Microsector":CANONICAL_MICROSECTOR_SYMBOL_MAP.get(symbol.replace(".NS","").upper(), "Not in Nifty 500 mapping"),"Zone entry date":stock_zone_entry or "—","Days in current zone":stock_zone_days if stock_zone_days else "Insufficient history","Rotation zone":current_stock_zone,"Zone change (5 sessions)":change,"1D %":(last_close/previous_close-1)*100 if previous_close else np.nan,"1M %":(last_close/float(close.iloc[-min(22,len(close))])-1)*100,"3M %":(last_close/float(close.iloc[-min(64,len(close))])-1)*100,"1M vs NIFTY 500 (pp)":rel1_now,"3M vs NIFTY 500 (pp)":rel3_now,"Above 50 EMA":bool(last_close>ema50) if pd.notna(ema50) else "Insufficient history"})
+                        constituent_rows.append({"Stock":symbol.replace(".NS",""),"Microsector":CANONICAL_MICROSECTOR_SYMBOL_MAP.get(symbol.replace(".NS","").upper(), "Not in Nifty 500 mapping"),"Zone entry date":stock_zone_entry or "—","Days in current zone":stock_zone_days if stock_zone_days else "Insufficient history","Rotation zone":current_stock_zone,"Zone change (5 sessions)":change,"1D %":(last_close/previous_close-1)*100 if previous_close else np.nan,"1M %":(last_close/float(close.iloc[-min(22,len(close))])-1)*100,"3M %":(last_close/float(close.iloc[-min(64,len(close))])-1)*100,"1M vs NIFTY 50 (pp)":rel1_now,"3M vs NIFTY 50 (pp)":rel3_now,"Above 50 EMA":bool(last_close>ema50) if pd.notna(ema50) else "Insufficient history"})
                     if constituent_rows:
                         constituent_df = pd.DataFrame(constituent_rows)
-                        st.caption(f"{sector_choice} · {len(constituent_df)} of {len(sector_symbols)} mapped constituents with usable price history. Stock zones compare relative 1M and 3M returns against NIFTY 500.")
+                        st.caption(f"{sector_choice} · {len(constituent_df)} of {len(sector_symbols)} mapped constituents with usable price history. Stock zones compare relative 1M and 3M returns against NIFTY 50.")
                         counts = constituent_df["Rotation zone"].value_counts()
                         zcols = st.columns(4)
                         zcolors = {"Leading":"#198754","Improving":"#2864c5","Weakening":"#c27c16","Lagging":"#c92a2a"}
                         for zi, zname in enumerate(["Leading","Improving","Weakening","Lagging"]):
                             with zcols[zi]:
                                 st.metric(zname, int(counts.get(zname,0)))
-                        st.dataframe(_style_rotation_table(constituent_df.sort_values(["Rotation zone","3M vs NIFTY 500 (pp)"],ascending=[True,False]), zone_columns=("Rotation zone",), transition_columns=("Zone change (5 sessions)",)),use_container_width=True,hide_index=True)
+                        st.dataframe(_style_rotation_table(constituent_df.sort_values(["Rotation zone","3M vs NIFTY 50 (pp)"],ascending=[True,False]), zone_columns=("Rotation zone",), transition_columns=("Zone change (5 sessions)",)),use_container_width=True,hide_index=True)
                         st.markdown("**Stocks changing rotation zone over the latest five available sessions**")
                         if constituent_transitions:
                             st.dataframe(_style_rotation_table(pd.DataFrame(constituent_transitions), transition_columns=("Transition",)),use_container_width=True,hide_index=True)
                         else:
                             st.info("No constituent stock zone changes detected over the latest five available sessions.")
                         st.markdown("**Strongest stocks in this sector**")
-                        st.dataframe(_style_rotation_table(constituent_df.sort_values("3M vs NIFTY 500 (pp)",ascending=False).head(5)[["Stock","Microsector","Rotation zone","1D %","1M %","3M %","1M vs NIFTY 500 (pp)","3M vs NIFTY 500 (pp)"]], zone_columns=("Rotation zone",)),use_container_width=True,hide_index=True)
+                        st.dataframe(_style_rotation_table(constituent_df.sort_values("3M vs NIFTY 50 (pp)",ascending=False).head(5)[["Stock","Microsector","Rotation zone","1D %","1M %","3M %","1M vs NIFTY 50 (pp)","3M vs NIFTY 50 (pp)"]], zone_columns=("Rotation zone",)),use_container_width=True,hide_index=True)
                     else:
                         st.warning("No constituent price history returned for this sector. No sample values are shown.")
         
@@ -3119,8 +3110,6 @@ if active_page == "Main Dashboard":
                     sec = pd.DataFrame(sector_rows).sort_values("Relative return vs NIFTY (pp)", ascending=False)
                     st.dataframe(sec, use_container_width=True, hide_index=True)
                     sector_export = sec.copy()
-                    if "sector_breadth_df" in locals() and not sector_breadth_df.empty:
-                        sector_export = sector_export.merge(sector_breadth_df, on="Sector", how="left")
                     st.download_button(
                         "⬇ Download Sector Rotation CSV",
                         sector_export.to_csv(index=False).encode("utf-8-sig"),
@@ -3205,7 +3194,7 @@ if active_page == "Main Dashboard":
         
             with st.expander("Micro Sector Rotation", expanded=False):
                 st.markdown("""<div style="font-size:clamp(24px,3vw,34px);font-weight:850;background:linear-gradient(90deg,#a78bfa,#ec4899);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Micro Sector Rotation</div>""", unsafe_allow_html=True)
-                st.caption("Explore leading, improving, weakening and lagging micro industries, compare their strength against NIFTY 500, and drill down to constituent stocks.")
+                st.caption("Explore leading, improving, weakening and lagging micro industries, compare their strength against NIFTY 50, and drill down to constituent stocks.")
                 st.caption("Custom equal-weight stock baskets · ranks combine 1M/3M/6M returns and 50-EMA breadth. Weekly 200 EMA proximity is a separate confirmation layer and does not change the existing Score or Zone. Uses five years of weekly prices; unavailable if fewer than 200 weekly bars exist. Public prices may be delayed. This is a research tool, not investment advice.")
                 if CANONICAL_MICROSECTOR_LOAD_ERROR:
                     st.error(f"Canonical microsector baskets could not be loaded; no legacy basket results are substituted. Details: {CANONICAL_MICROSECTOR_LOAD_ERROR}")
@@ -3218,7 +3207,7 @@ if active_page == "Main Dashboard":
                         f"{CANONICAL_MICROSECTOR_METADATA.get('draft_assignments', 0)} rotation assignments are marked Draft - verify. "
                         "Price-history availability is validated separately at runtime. Single-stock microsectors are stock-level proxies."
                     )
-                micro_tickers = sorted({ticker for _, tickers in MICRO_SECTORS.values() for ticker in tickers} | {"^CRSLDX"})
+                micro_tickers = sorted({ticker for _, tickers in MICRO_SECTORS.values() for ticker in tickers} | {"^NSEI"})
                 @st.cache_data(ttl=900, show_spinner=False)
                 def _micro_sector_download(symbols):
                     try:
@@ -3244,9 +3233,9 @@ if active_page == "Main Dashboard":
                     except Exception:
                         pass
                     return pd.Series(dtype=float)
-                bench = _micro_close("^CRSLDX")
+                bench = _micro_close("^NSEI")
                 if bench.empty:
-                    st.warning("NIFTY 500 benchmark history is unavailable. Relative rotation scores are withheld until benchmark data is available.")
+                    st.warning("NIFTY 50 benchmark history is unavailable. Relative rotation scores are withheld until benchmark data is available.")
                 micro_rows = []
                 micro_stock_export_rows = []
                 micro_histories = {}
@@ -3316,7 +3305,7 @@ if active_page == "Main Dashboard":
                                 "Micro sector": micro_name, "Group": micro_group, "Stock": symbol.replace(".NS", ""),
                                 "Latest close": last, "1D %": ret1d, "1W %": ret1w, "1M %": ret1,
                                 "3M %": ret3, "6M %": ret6, "1Y %": ret1y,
-                                "1M vs NIFTY 500 (pp)": rel1_export, "3M vs NIFTY 500 (pp)": rel3_export,
+                                "1M vs NIFTY 50 (pp)": rel1_export, "3M vs NIFTY 50 (pp)": rel3_export,
                                 "Stock Rotation Zone": (
                                     relative_rotation_zone(stock_aligned_export)
                                     if not stock_aligned_export.empty else "Insufficient data"
@@ -3363,25 +3352,25 @@ if active_page == "Main Dashboard":
                     micro_df["Score"] = (micro_df["1M % percentile"] * 0.25 + micro_df["3M % percentile"] * 0.35 + micro_df["6M % percentile"] * 0.25 + micro_df["50 EMA breadth % percentile"] * 0.15).round().astype(int)
                     bench1 = bench.iloc[-1] / bench.iloc[-min(22, len(bench))] * 100 - 100 if len(bench) >= 22 else np.nan
                     bench3 = bench.iloc[-1] / bench.iloc[-min(64, len(bench))] * 100 - 100 if len(bench) >= 64 else np.nan
-                    micro_df["1M vs NIFTY 500 (pp)"] = micro_df["1M %"] - bench1
-                    micro_df["3M vs NIFTY 500 (pp)"] = micro_df["3M %"] - bench3
+                    micro_df["1M vs NIFTY 50 (pp)"] = micro_df["1M %"] - bench1
+                    micro_df["3M vs NIFTY 50 (pp)"] = micro_df["3M %"] - bench3
                     def _micro_zone(row):
-                        ahead = pd.notna(row["3M vs NIFTY 500 (pp)"]) and row["3M vs NIFTY 500 (pp)"] >= 0
-                        rising = pd.notna(row["1M vs NIFTY 500 (pp)"]) and row["1M vs NIFTY 500 (pp)"] >= 0
-                        return rotation_zone_from_relative_strength(row["1M vs NIFTY 500 (pp)"], row["3M vs NIFTY 500 (pp)"])
+                        ahead = pd.notna(row["3M vs NIFTY 50 (pp)"]) and row["3M vs NIFTY 50 (pp)"] >= 0
+                        rising = pd.notna(row["1M vs NIFTY 50 (pp)"]) and row["1M vs NIFTY 50 (pp)"] >= 0
+                        return rotation_zone_from_relative_strength(row["1M vs NIFTY 50 (pp)"], row["3M vs NIFTY 50 (pp)"])
                     micro_df["Zone"] = micro_df.apply(_micro_zone, axis=1)
                     # Canonical 1W relative strength: same equal-weight microsector basket
-                    # and NIFTY 500 benchmark used by this Main Dashboard rotation table.
+                    # and NIFTY 50 benchmark used by this Main Dashboard rotation table.
                     bench1w = (bench.iloc[-1] / bench.iloc[-6] - 1) * 100 if len(bench) >= 6 and bench.iloc[-6] else np.nan
-                    micro_df["1W vs NIFTY 500 (pp)"] = micro_df["1W %"] - bench1w
+                    micro_df["1W vs NIFTY 50 (pp)"] = micro_df["1W %"] - bench1w
                     # Share the exact Main Dashboard microsector zones and strength with every tab.
                     st.session_state["master_microsector_rotation_zones"] = dict(zip(
                         micro_df["Micro sector"].astype(str), micro_df["Zone"].astype(str)
                     ))
                     st.session_state["master_microsector_rotation_weekly_strength"] = {
                         str(item["Micro sector"]): (
-                            float(item["1W vs NIFTY 500 (pp)"])
-                            if pd.notna(item.get("1W vs NIFTY 500 (pp)")) else np.nan
+                            float(item["1W vs NIFTY 50 (pp)"])
+                            if pd.notna(item.get("1W vs NIFTY 50 (pp)")) else np.nan
                         )
                         for _, item in micro_df.iterrows()
                     }
@@ -3425,7 +3414,7 @@ if active_page == "Main Dashboard":
                     ):
                         micro_membership = micro_membership[
                             micro_membership["Micro sector"].astype(str).isin(leading_micro_names)
-                        ][["Micro sector", "Group", "Stock", "Stock Rotation Zone", "Days in current zone", "Zone entry date", "1M vs NIFTY 500 (pp)", "3M vs NIFTY 500 (pp)"]].drop_duplicates()
+                        ][["Micro sector", "Group", "Stock", "Stock Rotation Zone", "Days in current zone", "Zone entry date", "1M vs NIFTY 50 (pp)", "3M vs NIFTY 50 (pp)"]].drop_duplicates()
                         leading_stage2_bases = nse_stage_results[
                             (nse_stage_results["Stage"] == "Stage 2 · Uptrend")
                             & (nse_stage_results["Base Setup"].isin([
@@ -3442,7 +3431,7 @@ if active_page == "Main Dashboard":
                             # Put the fastest decision-making fields first for narrow screens.
                             watch_cols = [
                                 "Micro sector", "Symbol", "Zone entry date", "Days in current zone", "Base Setup", "Stock Rotation Zone",
-                                "RS Rank", "Price", "1M vs NIFTY 500 (pp)", "3M vs NIFTY 500 (pp)",
+                                "RS Rank", "Price", "1M vs NIFTY 50 (pp)", "3M vs NIFTY 50 (pp)",
                                 "Company", "Group", "Stage", "Gap vs 30W %",
                                 "30W Slope %", "4W Return %", "12W Return %",
                             ]
@@ -3841,7 +3830,7 @@ if active_page == "Main Dashboard":
                             zone_rank = {"Leading": 0, "Improving": 1, "Weakening": 2, "Lagging": 3, "Insufficient data": 4}
                             memberships["_zone_rank"] = memberships["Stock Rotation Zone"].map(zone_rank).fillna(4)
                             memberships = memberships.sort_values(
-                                ["_zone_rank", "3M vs NIFTY 500 (pp)", "1M vs NIFTY 500 (pp)"],
+                                ["_zone_rank", "3M vs NIFTY 50 (pp)", "1M vs NIFTY 50 (pp)"],
                                 ascending=[True, False, False], na_position="last"
                             )
                             best = memberships.iloc[0]
@@ -3854,8 +3843,8 @@ if active_page == "Main Dashboard":
                             daily_return = pd.to_numeric(best.get("1D %"), errors="coerce")
                             nifty_day = pd.to_numeric(resilience_nifty_return, errors="coerce")
                             daily_rs = daily_return - nifty_day if pd.notna(daily_return) and pd.notna(nifty_day) else np.nan
-                            rs1m = pd.to_numeric(best.get("1M vs NIFTY 500 (pp)"), errors="coerce")
-                            rs3m = pd.to_numeric(best.get("3M vs NIFTY 500 (pp)"), errors="coerce")
+                            rs1m = pd.to_numeric(best.get("1M vs NIFTY 50 (pp)"), errors="coerce")
+                            rs3m = pd.to_numeric(best.get("3M vs NIFTY 50 (pp)"), errors="coerce")
                             weekly_gap = pd.to_numeric(best.get("Weekly 200 EMA distance (%)"), errors="coerce")
                             daily_gap = pd.to_numeric(best.get("Daily 200 EMA distance (%)"), errors="coerce")
                             # Keep daily and weekly trend alignment separate from the score.
@@ -3947,7 +3936,7 @@ if active_page == "Main Dashboard":
                             radar_rows.append({
                                 "Rank score": score, "Signal": radar_status, "Stock": str(symbol).replace(".NS", ""),
                                 "Daily return %": daily_return, "Daily RS vs NIFTY (pp)": daily_rs,
-                                "1M RS vs NIFTY 500 (pp)": rs1m, "3M RS vs NIFTY 500 (pp)": rs3m,
+                                "1M RS vs NIFTY 50 (pp)": rs1m, "3M RS vs NIFTY 50 (pp)": rs3m,
                                 "Microsector": "; ".join(micro_names), "Microsector zone": "; ".join(micro_zones),
                                 "Main sector": main_sector, "Main sector zone": main_zone or ("Not mapped · micro-sector only" if main_sector == "Not mapped" else "Unavailable"),
                                 "Daily 200 EMA distance (%)": daily_gap, "Daily 200 EMA signal": daily_signal,
@@ -3965,7 +3954,7 @@ if active_page == "Main Dashboard":
                     radar_df = pd.DataFrame(radar_rows)
                     if not radar_df.empty:
                         radar_df = radar_df.sort_values(
-                            ["Rank score", "Daily RS vs NIFTY (pp)", "3M RS vs NIFTY 500 (pp)"],
+                            ["Rank score", "Daily RS vs NIFTY (pp)", "3M RS vs NIFTY 50 (pp)"],
                             ascending=[False, False, False], na_position="last"
                         ).reset_index(drop=True)
                         radar_df.insert(0, "Rank", np.arange(1, len(radar_df) + 1))
@@ -4009,11 +3998,11 @@ if active_page == "Main Dashboard":
                             ).any(axis=1)
                             radar_view = radar_view[radar_mask]
                         radar_view.insert(0, "Filtered rank", np.arange(1, len(radar_view) + 1))
-                        st.caption(f"{len(radar_df)} unique stocks ranked · {len(radar_view)} shown · View: {radar_view_choice}. High-conviction trend = Bullish aligned + Leading microsector + Leading broad sector. Early Recovery watch = fresh Daily 200 EMA cross while still below Weekly 200 EMA. Fresh breakout distance considers both positive Daily and Weekly 200 EMA gaps: Healthy ≤8%, Stretched >8–12%, Extended >12%; Early Recovery is shown separately. Filtered rank is the visible-list position; Rank is the overall-universe position. EMA Alignment compares the stock close independently with its Daily and Weekly 200 EMA: Bullish aligned = above both; Early recovery = above Daily but below Weekly; Pullback = below Daily but above Weekly; Bearish aligned = below both. Missing either EMA is marked Insufficient data. Daily RS compares today's stock return with NIFTY today, while 1M/3M RS compares medium-term performance with NIFTY 500. Data session: {resilience_date or 'unavailable'}. Multiple microsector memberships are combined into one stock row.")
+                        st.caption(f"{len(radar_df)} unique stocks ranked · {len(radar_view)} shown · View: {radar_view_choice}. High-conviction trend = Bullish aligned + Leading microsector + Leading broad sector. Early Recovery watch = fresh Daily 200 EMA cross while still below Weekly 200 EMA. Fresh breakout distance considers both positive Daily and Weekly 200 EMA gaps: Healthy ≤8%, Stretched >8–12%, Extended >12%; Early Recovery is shown separately. Filtered rank is the visible-list position; Rank is the overall-universe position. EMA Alignment compares the stock close independently with its Daily and Weekly 200 EMA: Bullish aligned = above both; Early recovery = above Daily but below Weekly; Pullback = below Daily but above Weekly; Bearish aligned = below both. Missing either EMA is marked Insufficient data. Daily RS compares today's stock return with NIFTY today, while 1M/3M RS compares medium-term performance with NIFTY 50. Data session: {resilience_date or 'unavailable'}. Multiple microsector memberships are combined into one stock row.")
                         radar_display_cols = [
                             "Filtered rank", "Rank", "Rank score", "Signal", "Stock", "Trend priority", "EMA Alignment",
                             "Early Recovery watch", "Breakout classification", "Daily return %", "Daily RS vs NIFTY (pp)",
-                            "1M RS vs NIFTY 500 (pp)", "3M RS vs NIFTY 500 (pp)", "Microsector",
+                            "1M RS vs NIFTY 50 (pp)", "3M RS vs NIFTY 50 (pp)", "Microsector",
                             "Microsector zone", "Main sector", "Main sector zone", "Broad-sector headwind",
                             "Daily 200 EMA distance (%)", "Weekly 200 EMA distance (%)", "Overextension risk",
                             "EMA cross timeframe", "Volume vs 20D avg", "Stage 2 B1/B2"
@@ -4047,7 +4036,7 @@ if active_page == "Main Dashboard":
                         with st.expander("How the ranking score is calculated", expanded=False):
                             st.markdown(
                                 "- Daily relative strength vs NIFTY: 10 points\n"
-                                "- 1M and 3M relative strength vs NIFTY 500: 12 points each\n"
+                                "- 1M and 3M relative strength vs NIFTY 50: 12 points each\n"
                                 "- Microsector rotation zone: 15 points\n"
                                 "- Broad-sector rotation zone: 8 points\n"
                                 "- Weekly 200 EMA position: 15 points (preferred 0–8% above EMA)\n"
@@ -4184,12 +4173,12 @@ if active_page == "Main Dashboard":
                                     st.dataframe(_style_rotation_table(micro_changes[["Micro sector", "Transition"]], transition_columns=("Transition",)), use_container_width=True, hide_index=True)
                             old_stocks = pd.DataFrame(previous_snapshot.get("micro_sector_stocks", []))
                             new_stocks = pd.DataFrame(latest_snapshot.get("micro_sector_stocks", []))
-                            stock_keys = {"Stock", "1M vs NIFTY 500 (pp)", "3M vs NIFTY 500 (pp)"}
+                            stock_keys = {"Stock", "1M vs NIFTY 50 (pp)", "3M vs NIFTY 50 (pp)"}
                             if not old_stocks.empty and not new_stocks.empty and stock_keys.issubset(old_stocks.columns) and stock_keys.issubset(new_stocks.columns):
                                 def _archived_stock_zone(frame):
                                     out = frame.copy()
-                                    r1 = pd.to_numeric(out["1M vs NIFTY 500 (pp)"], errors="coerce")
-                                    r3 = pd.to_numeric(out["3M vs NIFTY 500 (pp)"], errors="coerce")
+                                    r1 = pd.to_numeric(out["1M vs NIFTY 50 (pp)"], errors="coerce")
+                                    r3 = pd.to_numeric(out["3M vs NIFTY 50 (pp)"], errors="coerce")
                                     out["Archived stock zone"] = np.select(
                                         [(r3 >= 0) & (r1 >= 0), (r3 >= 0) & (r1 < 0), (r3 < 0) & (r1 >= 0)],
                                         ["Leading", "Weakening", "Improving"], default="Lagging"
@@ -4309,13 +4298,13 @@ if active_page == "Main Dashboard":
                     st.dataframe(_style_rotation_table(micro_df[micro_confirmation_cols].sort_values("Average MFI 14", ascending=False, na_position="last"), zone_columns=("Zone",)), use_container_width=True, hide_index=True)
                     st.caption("This list shows every available micro sector in each rotation zone—not only the top six cards.")
         
-                    st.subheader("Rotation map: every micro sector against NIFTY 500")
-                    map_df = micro_df.dropna(subset=["3M vs NIFTY 500 (pp)", "1M vs NIFTY 500 (pp)"]).copy()
+                    st.subheader("Rotation map: every micro sector against NIFTY 50")
+                    map_df = micro_df.dropna(subset=["3M vs NIFTY 50 (pp)", "1M vs NIFTY 50 (pp)"]).copy()
                     if not map_df.empty:
-                        map_fig = px.scatter(map_df, x="3M vs NIFTY 500 (pp)", y="1M vs NIFTY 500 (pp)", size="Stocks available", color="Zone", hover_name="Micro sector", hover_data=["Group","Score","1M %","3M %","6M %"], color_discrete_map=zone_colors, template="plotly_white", title="Relative return and momentum")
+                        map_fig = px.scatter(map_df, x="3M vs NIFTY 50 (pp)", y="1M vs NIFTY 50 (pp)", size="Stocks available", color="Zone", hover_name="Micro sector", hover_data=["Group","Score","1M %","3M %","6M %"], color_discrete_map=zone_colors, template="plotly_white", title="Relative return and momentum")
                         map_fig.add_vline(x=0,line_color="#9ca3af")
                         map_fig.add_hline(y=0,line_color="#9ca3af")
-                        map_fig.update_layout(height=560, xaxis_title="3M return vs NIFTY 500 (percentage points)", yaxis_title="1M return vs NIFTY 500 (percentage points)", legend_title="Rotation zone")
+                        map_fig.update_layout(height=560, xaxis_title="3M return vs NIFTY 50 (percentage points)", yaxis_title="1M return vs NIFTY 50 (percentage points)", legend_title="Rotation zone")
                         st.plotly_chart(map_fig, use_container_width=True, config={"displaylogo":False}, key="micro_rotation_map")
                     st.subheader("Rotation signals · zone changes this week")
                     # Daily data may not include a prior saved weekly snapshot; compare latest zone with the zone five sessions ago where enough history exists.
@@ -4402,25 +4391,25 @@ if active_page == "Main Dashboard":
                             stock_transition_rows.append({"Stock":symbol.replace(".NS",""),"Transition":transition})
                         rel1_value = (last / float(close.iloc[-min(22,len(close))]) - 1) * 100 - (float(bench.iloc[-1]) / float(bench.iloc[-min(22,len(bench))]) - 1) * 100 if len(bench) >= 22 else np.nan
                         rel3_value = (last / float(close.iloc[-min(64,len(close))]) - 1) * 100 - (float(bench.iloc[-1]) / float(bench.iloc[-min(64,len(bench))]) - 1) * 100 if len(bench) >= 64 else np.nan
-                        drill_rows.append({"Stock":symbol.replace(".NS",""),"Zone entry date":stock_zone_entry or "—","Days in current zone":stock_zone_days if stock_zone_days else "Insufficient history","Rotation zone":current_zone,"Zone change (5 sessions)":transition,"Latest close":last,"1D %":(last/prev-1)*100 if prev else np.nan,"1M %":(last/close.iloc[-min(22,len(close))]-1)*100,"3M %":(last/close.iloc[-min(64,len(close))]-1)*100,"1M vs NIFTY 500 (pp)":rel1_value,"3M vs NIFTY 500 (pp)":rel3_value,"Above 50 EMA":bool(last>e50) if pd.notna(e50) else "Insufficient history"})
+                        drill_rows.append({"Stock":symbol.replace(".NS",""),"Zone entry date":stock_zone_entry or "—","Days in current zone":stock_zone_days if stock_zone_days else "Insufficient history","Rotation zone":current_zone,"Zone change (5 sessions)":transition,"Latest close":last,"1D %":(last/prev-1)*100 if prev else np.nan,"1M %":(last/close.iloc[-min(22,len(close))]-1)*100,"3M %":(last/close.iloc[-min(64,len(close))]-1)*100,"1M vs NIFTY 50 (pp)":rel1_value,"3M vs NIFTY 50 (pp)":rel3_value,"Above 50 EMA":bool(last>e50) if pd.notna(e50) else "Insufficient history"})
                     if drill_rows:
                         drill_df = pd.DataFrame(drill_rows)
-                        st.markdown("**Constituent stock rotation** · each stock is classified against NIFTY 500 using relative 1M and 3M performance.")
+                        st.markdown("**Constituent stock rotation** · each stock is classified against NIFTY 50 using relative 1M and 3M performance.")
                         counts = drill_df["Rotation zone"].value_counts()
                         zone_cols = st.columns(4)
                         for zi, zone in enumerate(["Leading","Improving","Weakening","Lagging"]):
                             with zone_cols[zi]:
                                 st.metric(zone, int(counts.get(zone,0)))
-                        st.dataframe(drill_df.sort_values(["Rotation zone","3M vs NIFTY 500 (pp)"],ascending=[True,False]),use_container_width=True,hide_index=True)
+                        st.dataframe(drill_df.sort_values(["Rotation zone","3M vs NIFTY 50 (pp)"],ascending=[True,False]),use_container_width=True,hide_index=True)
                         st.markdown("**Stocks changing rotation zone over the latest five available sessions**")
                         if stock_transition_rows:
                             st.dataframe(pd.DataFrame(stock_transition_rows),use_container_width=True,hide_index=True)
                         else:
                             st.info("No constituent stock zone changes detected over the latest five available sessions.")
                         st.markdown("**Strongest stocks in this micro sector**")
-                        st.dataframe(drill_df.sort_values("3M vs NIFTY 500 (pp)",ascending=False).head(5)[["Stock","Rotation zone","1D %","1M %","3M %","1M vs NIFTY 500 (pp)","3M vs NIFTY 500 (pp)"]],use_container_width=True,hide_index=True)
+                        st.dataframe(drill_df.sort_values("3M vs NIFTY 50 (pp)",ascending=False).head(5)[["Stock","Rotation zone","1D %","1M %","3M %","1M vs NIFTY 50 (pp)","3M vs NIFTY 50 (pp)"]],use_container_width=True,hide_index=True)
                         st.code(" ".join(s.replace(".NS","") for s in chosen_symbols), language="text")
-                        st.caption("Copy the displayed symbols into your TradingView watchlist. Stock rotation zones compare each constituent with NIFTY 500; this is a relative-strength classification, not an investment recommendation.")
+                        st.caption("Copy the displayed symbols into your TradingView watchlist. Stock rotation zones compare each constituent with NIFTY 50; this is a relative-strength classification, not an investment recommendation.")
                     else:
                         st.warning("No constituent prices were returned for this micro sector.")
                 else:
@@ -4672,23 +4661,23 @@ if active_page == "Sector Leadership & Heatmap":
             else:
                 st.info("Weekly sector momentum is temporarily unavailable because usable 3-month daily history was not returned.")
             
-    with st.expander("Breadth Intelligence · NIFTY 500, sectors & micro-sectors", expanded=False):
+    with st.expander("Breadth Intelligence · NIFTY 50, sectors & micro-sectors", expanded=False):
         st.markdown("### Breadth Intelligence")
-        st.caption("Measures participation separately from relative performance. Uses the official NIFTY 500 constituent list and adjusted daily prices. Percentages are equal-weighted; missing histories are excluded rather than treated as weak.")
+        st.caption("Measures participation separately from relative performance. Uses the official NIFTY 50 constituent list and adjusted daily prices. Percentages are equal-weighted; missing histories are excluded rather than treated as weak.")
         @st.cache_data(ttl=900, show_spinner=False)
         def _breadth_intelligence_frame():
             universe = nse500_data._constituents()
             tickers = tuple(universe["Ticker"].astype(str).tolist())
             closes, highs, _, _ = nse500_data._daily_ohlc(tickers)
             if closes is None or closes.empty:
-                return pd.DataFrame(), "NIFTY 500 daily price history is unavailable."
+                return pd.DataFrame(), "NIFTY 50 daily price history is unavailable."
             closes = closes.apply(pd.to_numeric, errors="coerce").sort_index()
             daily_returns = closes.pct_change(fill_method=None)
             benchmark_returns = daily_returns.mean(axis=1, skipna=True).fillna(0.0)
             benchmark = (1.0 + benchmark_returns).cumprod() * 100.0
             benchmark = benchmark.dropna()
             if benchmark.empty:
-                return pd.DataFrame(), "A usable equal-weight NIFTY 500 benchmark could not be calculated."
+                return pd.DataFrame(), "A usable equal-weight NIFTY 50 benchmark could not be calculated."
             records = []
             for _, item in universe.iterrows():
                 ticker = item["Ticker"]
@@ -4714,18 +4703,18 @@ if active_page == "Sector Leadership & Heatmap":
                 if len(aligned) >= 22:
                     stock_return = (float(aligned["stock"].iloc[-1]) / float(aligned["stock"].iloc[-22]) - 1) * 100
                     benchmark_return = (float(aligned["benchmark"].iloc[-1]) / float(aligned["benchmark"].iloc[-22]) - 1) * 100
-                    row["1M vs NIFTY 500 (pp)"] = stock_return - benchmark_return
-                    row["Outperforming NIFTY 500"] = stock_return > benchmark_return
+                    row["1M vs NIFTY 50 (pp)"] = stock_return - benchmark_return
+                    row["Outperforming NIFTY 50"] = stock_return > benchmark_return
                 else:
-                    row["1M vs NIFTY 500 (pp)"] = np.nan
-                    row["Outperforming NIFTY 500"] = np.nan
+                    row["1M vs NIFTY 50 (pp)"] = np.nan
+                    row["Outperforming NIFTY 50"] = np.nan
                 prior_20_close_high = series.iloc[-21:-1].max() if len(series) >= 21 else np.nan
                 row["Fresh 20D closing high"] = bool(latest >= float(prior_20_close_high)) if pd.notna(prior_20_close_high) else np.nan
                 recent_high = highs[ticker].dropna().tail(20).max() if highs is not None and not highs.empty and ticker in highs.columns else np.nan
                 row["Near 20D high"] = bool(latest >= float(recent_high) * 0.995) if pd.notna(recent_high) and recent_high else np.nan
                 records.append(row)
             return pd.DataFrame(records), None
-        with st.spinner("Calculating NIFTY 500 breadth from constituent histories…"):
+        with st.spinner("Calculating NIFTY 50 breadth from constituent histories…"):
             breadth_universe, breadth_error = _breadth_intelligence_frame()
         if breadth_error:
             st.warning(breadth_error)
@@ -4740,7 +4729,7 @@ if active_page == "Sector Leadership & Heatmap":
                     "Above 20 EMA %": "Above 20 EMA", "Above 50 EMA %": "Above 50 EMA",
                     "Above 100 EMA %": "Above 100 EMA", "Above 200 EMA %": "Above 200 EMA",
                     "Positive 1W %": "Positive 1W", "Positive 1M %": "Positive 1M",
-                    "Outperforming NIFTY 500 %": "Outperforming NIFTY 500",
+                    "Outperforming NIFTY 50 %": "Outperforming NIFTY 50",
                     "Fresh 20D closing highs %": "Fresh 20D closing high",
                     "Near 20D high %": "Near 20D high",
                 }
@@ -4750,21 +4739,21 @@ if active_page == "Sector Leadership & Heatmap":
                 out["Advances 1W"] = int(frame["Positive 1W"].fillna(False).sum())
                 out["Declines 1W"] = int(frame["Negative 1W"].fillna(False).sum())
                 out["Advance / Decline ratio 1W"] = out["Advances 1W"] / out["Declines 1W"] if out["Declines 1W"] else np.inf if out["Advances 1W"] else np.nan
-                out["Average 1M relative return (pp)"] = pd.to_numeric(frame["1M vs NIFTY 500 (pp)"], errors="coerce").mean()
+                out["Average 1M relative return (pp)"] = pd.to_numeric(frame["1M vs NIFTY 50 (pp)"], errors="coerce").mean()
                 out["Breadth vs RS quadrant"] = (
-                    "Broad leadership" if pd.notna(out["Above 50 EMA %"]) and out["Above 50 EMA %"] >= 60 and pd.notna(out["Outperforming NIFTY 500 %"]) and out["Outperforming NIFTY 500 %"] >= 50
+                    "Broad leadership" if pd.notna(out["Above 50 EMA %"]) and out["Above 50 EMA %"] >= 60 and pd.notna(out["Outperforming NIFTY 50 %"]) and out["Outperforming NIFTY 50 %"] >= 50
                     else "Participation, weak RS" if pd.notna(out["Above 50 EMA %"]) and out["Above 50 EMA %"] >= 60
-                    else "Narrow leadership" if pd.notna(out["Outperforming NIFTY 500 %"]) and out["Outperforming NIFTY 500 %"] >= 50
+                    else "Narrow leadership" if pd.notna(out["Outperforming NIFTY 50 %"]) and out["Outperforming NIFTY 50 %"] >= 50
                     else "Weak participation"
                 )
                 return out
-            overall = _breadth_summary(breadth_universe, "NIFTY 500")
+            overall = _breadth_summary(breadth_universe, "NIFTY 50")
             metric_cols = st.columns(4)
             for col, key, label in zip(metric_cols, ["Above 20 EMA %", "Above 50 EMA %", "Above 100 EMA %", "Above 200 EMA %"], ["Above 20 EMA", "Above 50 EMA", "Above 100 EMA", "Above 200 EMA"]):
                 value = overall.get(key, np.nan)
                 col.metric(label, f"{value:.1f}%" if pd.notna(value) else "—", f"{overall['Stocks measured']} stocks")
-            st.caption(f"Equal-weighted NIFTY 500 breadth · {breadth_universe['Price date'].mode().iloc[0]} · {overall['Outperforming NIFTY 500 %']:.1f}% outperforming the equal-weight benchmark over 1 month · {overall['Near 20D high %']:.1f}% near 20-day highs.")
-            st.markdown("**NIFTY 500 participation and leadership snapshot**")
+            st.caption(f"Equal-weighted NIFTY 50 breadth · {breadth_universe['Price date'].mode().iloc[0]} · {overall['Outperforming NIFTY 50 %']:.1f}% outperforming the equal-weight benchmark over 1 month · {overall['Near 20D high %']:.1f}% near 20-day highs.")
+            st.markdown("**NIFTY 50 participation and leadership snapshot**")
             overall_view = pd.DataFrame([overall]).drop(columns=["Name"])
             st.dataframe(overall_view, use_container_width=True, hide_index=True)
             def _group_breadth(frame, group_col):
@@ -4780,12 +4769,12 @@ if active_page == "Sector Leadership & Heatmap":
             industry_breadth = _group_breadth(breadth_universe, "Industry")
             st.markdown("**Sector breadth vs relative strength**")
             if not sector_breadth.empty:
-                sector_breadth = sector_breadth.sort_values(["Above 50 EMA %", "Outperforming NIFTY 500 %"], ascending=False, na_position="last")
+                sector_breadth = sector_breadth.sort_values(["Above 50 EMA %", "Outperforming NIFTY 50 %"], ascending=False, na_position="last")
                 st.dataframe(sector_breadth, use_container_width=True, hide_index=True)
-                sector_scatter = px.scatter(sector_breadth, x="Above 50 EMA %", y="Outperforming NIFTY 500 %", size="Stocks measured", color="Breadth vs RS quadrant", hover_name="Name", hover_data=["Average 1M relative return (pp)", "Above 200 EMA %"], title="Sector breadth vs relative strength · high breadth does not automatically mean leadership", template="plotly_white")
+                sector_scatter = px.scatter(sector_breadth, x="Above 50 EMA %", y="Outperforming NIFTY 50 %", size="Stocks measured", color="Breadth vs RS quadrant", hover_name="Name", hover_data=["Average 1M relative return (pp)", "Above 200 EMA %"], title="Sector breadth vs relative strength · high breadth does not automatically mean leadership", template="plotly_white")
                 sector_scatter.add_vline(x=60, line_dash="dash", line_color="#64748b")
                 sector_scatter.add_hline(y=50, line_dash="dash", line_color="#64748b")
-                sector_scatter.update_layout(height=470, xaxis_title="Constituents above 50 EMA (%)", yaxis_title="Constituents outperforming NIFTY 500 over 1M (%)")
+                sector_scatter.update_layout(height=470, xaxis_title="Constituents above 50 EMA (%)", yaxis_title="Constituents outperforming NIFTY 50 over 1M (%)")
                 st.plotly_chart(sector_scatter, use_container_width=True, config={"displaylogo": False}, key="breadth_sector_rs_quadrant")
             st.markdown("**Micro-sector breadth vs relative strength**")
             micro_breadth_rows = []
@@ -4797,23 +4786,23 @@ if active_page == "Sector Leadership & Heatmap":
                     micro_breadth_rows.append(summary)
             micro_breadth_intel = pd.DataFrame(micro_breadth_rows)
             if not micro_breadth_intel.empty:
-                micro_breadth_intel = micro_breadth_intel.sort_values(["Above 50 EMA %", "Outperforming NIFTY 500 %"], ascending=False, na_position="last")
+                micro_breadth_intel = micro_breadth_intel.sort_values(["Above 50 EMA %", "Outperforming NIFTY 50 %"], ascending=False, na_position="last")
                 st.dataframe(micro_breadth_intel, use_container_width=True, hide_index=True)
-                micro_scatter = px.scatter(micro_breadth_intel, x="Above 50 EMA %", y="Outperforming NIFTY 500 %", size="Stocks measured", color="Breadth vs RS quadrant", hover_name="Name", hover_data=["Group", "Average 1M relative return (pp)", "Above 200 EMA %"], title="Micro-sector breadth vs relative strength", template="plotly_white")
+                micro_scatter = px.scatter(micro_breadth_intel, x="Above 50 EMA %", y="Outperforming NIFTY 50 %", size="Stocks measured", color="Breadth vs RS quadrant", hover_name="Name", hover_data=["Group", "Average 1M relative return (pp)", "Above 200 EMA %"], title="Micro-sector breadth vs relative strength", template="plotly_white")
                 micro_scatter.add_vline(x=60, line_dash="dash", line_color="#64748b")
                 micro_scatter.add_hline(y=50, line_dash="dash", line_color="#64748b")
-                micro_scatter.update_layout(height=520, xaxis_title="Constituents above 50 EMA (%)", yaxis_title="Constituents outperforming NIFTY 500 over 1M (%)")
+                micro_scatter.update_layout(height=520, xaxis_title="Constituents above 50 EMA (%)", yaxis_title="Constituents outperforming NIFTY 50 over 1M (%)")
                 st.plotly_chart(micro_scatter, use_container_width=True, config={"displaylogo": False}, key="breadth_micro_rs_quadrant")
             else:
-                st.info("No micro-sector baskets currently have at least three NIFTY 500 constituents with sufficient history.")
+                st.info("No micro-sector baskets currently have at least three NIFTY 50 constituents with sufficient history.")
             st.markdown("**Industry drill-down**")
             if not industry_breadth.empty:
                 industry_options = sorted(industry_breadth["Name"].astype(str).tolist())
                 selected_industry = st.selectbox("Choose an industry", industry_options, key="breadth_industry_drilldown")
                 industry_stocks = breadth_universe[breadth_universe["Industry"].astype(str) == selected_industry].copy()
-                industry_stocks = industry_stocks.sort_values("1M vs NIFTY 500 (pp)", ascending=False, na_position="last")
-                st.dataframe(industry_stocks[["Symbol", "Company", "Latest close", "Above 20 EMA", "Above 50 EMA", "Above 100 EMA", "Above 200 EMA", "1M vs NIFTY 500 (pp)", "Near 20D high"]], use_container_width=True, hide_index=True)
-            st.download_button("Download NIFTY 500 breadth CSV", breadth_universe.to_csv(index=False).encode("utf-8-sig"), file_name="nifty500_breadth_intelligence.csv", mime="text/csv", key="download_nifty500_breadth_intelligence")
+                industry_stocks = industry_stocks.sort_values("1M vs NIFTY 50 (pp)", ascending=False, na_position="last")
+                st.dataframe(industry_stocks[["Symbol", "Company", "Latest close", "Above 20 EMA", "Above 50 EMA", "Above 100 EMA", "Above 200 EMA", "1M vs NIFTY 50 (pp)", "Near 20D high"]], use_container_width=True, hide_index=True)
+            st.download_button("Download NIFTY 50 breadth CSV", breadth_universe.to_csv(index=False).encode("utf-8-sig"), file_name="nifty500_breadth_intelligence.csv", mime="text/csv", key="download_nifty500_breadth_intelligence")
 
     st.markdown("""<div style="font-size:clamp(26px,3.5vw,38px);font-weight:850;letter-spacing:-1px;line-height:1.15;margin:10px 0 8px;background:linear-gradient(90deg,#60a5fa,#a78bfa,#f472b6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">NIFTY 50 stock heatmap</div>""", unsafe_allow_html=True)
     st.caption("NIFTY 50 constituents only · Tile size is equal-weighted in this view · Green = positive daily change, red = negative daily change")
@@ -5655,4 +5644,3 @@ if active_page == "Weakness & Breakdown Radar":
     _weak_fyers_token = st.session_state.get("fyers_access_token")
     _weak_fyers_session = (_weak_fyers_config[0], _weak_fyers_token) if _weak_fyers_config and _weak_fyers_token else None
     render_weakness_breakdown_radar(WEAKNESS_SECTOR_STOCKS, SECTOR_TICKERS, _weak_fyers_session, MICRO_SECTORS)
-
