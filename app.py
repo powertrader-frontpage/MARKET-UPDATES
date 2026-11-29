@@ -3454,7 +3454,7 @@ if active_page == "Main Dashboard":
                         )
                         st.download_button(
                             "⬇ Download Sector & Microsector Rotation Matrix CSV",
-                            _matrix_view.to_csv(index=False).encode("utf-8-sig"),
+                            _matrix_display.to_csv(index=False).encode("utf-8-sig"),
                             file_name="fyers_sector_microsector_rotation_matrix.csv",
                             mime="text/csv", key="download_fyers_sector_microsector_matrix"
                         )
