@@ -3815,7 +3815,7 @@ if active_page == "Main Dashboard":
                     # Weekly official-index resilience board: same official indices and NIFTY 50 benchmark.
                     st.markdown("---")
                     st.markdown("## Weekly Sector Strength & Resilience")
-                    st.caption("Ranks the latest completed trading week using official sector indices versus NIFTY 50. Weekly relative strength = sector weekly return minus NIFTY 50 weekly return, in percentage points (pp). This is independent of the daily board and the canonical microsector model.")
+                    st.caption("Ranks the latest completed trading week using official sector indices versus NIFTY 50. Weekly relative strength = sector weekly return minus NIFTY 50 weekly return, in percentage points (pp). The Official sector zone is a separate 1M/3M classification, not a weekly zone. This is independent of the daily board and canonical microsector model.")
                     weekly_resilience_rows = []
                     weekly_benchmark = resilience_nifty.copy()
                     if not weekly_benchmark.empty and {"_session", "Close"}.issubset(weekly_benchmark.columns):
@@ -3857,7 +3857,7 @@ if active_page == "Main Dashboard":
                                     "Weekly return %": sector_week_return,
                                     "NIFTY 50 weekly return %": nifty_week_return,
                                     "Relative strength vs NIFTY 50 (pp)": sector_week_return - nifty_week_return,
-                                    "Official sector zone": st.session_state.get("master_sector_rotation_zones", {}).get(canonical_sector, "Not separately indexed"),
+                                    "Official sector zone (1M/3M)": st.session_state.get("master_sector_rotation_zones", {}).get(canonical_sector, "Not separately indexed"),
                                     "Week ending": weekly_closes.index[-1].strftime("%d %b %Y"),
                                 })
                             except Exception:
@@ -3870,7 +3870,7 @@ if active_page == "Main Dashboard":
                         ).reset_index(drop=True)
                         weekly_resilience_df.insert(0, "Rank", np.arange(1, len(weekly_resilience_df) + 1))
                         st.markdown("**Weekly sector ranking · strongest relative performance first**")
-                        st.dataframe(_style_rotation_table(weekly_resilience_df, zone_columns=("Official sector zone",)), use_container_width=True, hide_index=True)
+                        st.dataframe(_style_rotation_table(weekly_resilience_df, zone_columns=("Official sector zone (1M/3M)",)), use_container_width=True, hide_index=True)
                         st.download_button(
                             "⬇ Download weekly sector resilience CSV",
                             weekly_resilience_df.to_csv(index=False).encode("utf-8-sig"),
