@@ -3185,6 +3185,23 @@ if active_page == "Main Dashboard":
                                 })
                         if official_rows:
                             official_index_board = pd.DataFrame(official_rows)
+                            # Shared parent-sector classifications must come from official indices only.
+                            # Keep this map separate from canonical constituent/microsector calculations.
+                            _official_sector_zone_map = {
+                                str(item["Sector"]): str(item["Official index zone"])
+                                for item in official_rows
+                                if item.get("Sector") and item.get("Official index zone")
+                            }
+                            _official_sector_strength_map = {
+                                str(item["Sector"]): float(item["1M relative strength vs NIFTY 50 (pp)"])
+                                for item in official_rows
+                                if item.get("Sector") and pd.notna(item.get("1M relative strength vs NIFTY 50 (pp)"))
+                            }
+                            st.session_state["master_sector_rotation_zones"] = _official_sector_zone_map
+                            st.session_state["master_sector_rotation_weekly_strength"] = _official_sector_strength_map
+                            st.session_state["master_sector_rotation_asof"] = max(
+                                [str(item.get("Last common session", "")) for item in official_rows] or [""]
+                            )
                             official_zone_order = ["Leading", "Improving", "Weakening", "Lagging"]
                             official_zone_cols = st.columns(4)
                             official_zone_colors = {
@@ -3602,7 +3619,7 @@ if active_page == "Main Dashboard":
                         str(parent_sector): str(parent_sector)
                         for parent_sector, _symbols in MICRO_SECTORS.values()
                     }
-                    current_main_zones = {item["Sector"]: item["Current zone"] for item in rotation_rows}
+                    current_main_zones = st.session_state.get("master_sector_rotation_zones", {})
                     eligible_main_sectors = {
                         sector for sector, zone in current_main_zones.items()
                         if zone in ["Leading", "Improving"]
@@ -3944,7 +3961,7 @@ if active_page == "Main Dashboard":
                         "Power": "Energy", "Auto": "Auto", "Construction": "Infrastructure",
                         "Real Estate": "Realty",
                     }
-                    radar_sector_zones = {item.get("Sector"): item.get("Current zone") for item in rotation_rows}
+                    radar_sector_zones = st.session_state.get("master_sector_rotation_zones", {})
                     radar_zone_points = {"Leading": 15, "Improving": 10, "Weakening": 4, "Lagging": 0, "Insufficient data": 0}
                     radar_sector_points = {"Leading": 8, "Improving": 6, "Weakening": 2, "Lagging": 0}
                     if not radar_source.empty and "Stock" in radar_source.columns:
@@ -4642,7 +4659,7 @@ if active_page == "Sector Leadership & Heatmap":
                                 # The local calculation is the same formula and is only a fallback
                                 # when this tab is opened before Main Dashboard has been loaded.
                                 _shared_sector_zones = st.session_state.get("master_sector_rotation_zones", {})
-                                current_zone = _shared_sector_zones.get(sector, _rotation_zone_at(len(relative_series) - 1))
+                                current_zone = _shared_sector_zones.get(sector, "Not separately indexed")
                                 previous_zone = _rotation_zone_at(max(0, len(relative_series) - 6))
                                 rotation_zone_rows.append({"Sector": sector, "Previous zone": previous_zone, "Current zone": current_zone})
                                 score_parts = [(relative_week, 0.30), (relative_month, 0.40), (relative_3m, 0.30)]
