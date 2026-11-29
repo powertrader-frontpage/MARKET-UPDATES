@@ -386,7 +386,7 @@ def render_weakness_breakdown_radar(sector_stocks, sector_tickers, fyers_session
     canonical_micro_zones = st.session_state.get("master_microsector_rotation_zones", {})
     canonical_sector_zones = st.session_state.get("master_sector_rotation_zones", {})
     if not canonical_micro_zones or not canonical_sector_zones:
-        st.error("Canonical dashboard rotation zones are unavailable. Weakness confirmation is withheld rather than calculating competing sector/microsector zones.")
+        st.error("Canonical dashboard rotation zones are not initialized in this session. Open Main Dashboard once and allow Sector and Microsector Rotation to finish loading, then return here. Weakness confirmation is withheld; this radar will not calculate competing zones.")
         return
     if not micro_df.empty:
         micro_df["Zone"] = micro_df["Microsector"].map(canonical_micro_zones).fillna("Insufficient data")
