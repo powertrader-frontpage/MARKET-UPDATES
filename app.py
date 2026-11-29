@@ -3383,6 +3383,75 @@ if active_page == "Main Dashboard":
                     micro_df["Days in current zone"] = micro_df["Micro sector"].map(lambda name: micro_zone_durations.get(name, (0, None))[0])
                     micro_df["Zone entry date"] = micro_df["Micro sector"].map(lambda name: micro_zone_durations.get(name, (0, None))[1])
 
+                    # Six-column Sector & Microsector Rotation Matrix.
+                    # The crosswalk links legacy Fyers baskets to the 12 official index categories;
+                    # it does not change basket membership or either rotation calculation.
+                    st.markdown("### Sector & Microsector Rotation Matrix")
+                    st.caption("12 official sector-index categories linked to the 103 existing Fyers microsectors. Parent zones come from the official sector-index model; microsector zones come from the existing Fyers constituent-basket model. The crosswalk is a project-level business mapping, not an NSE-issued constituent classification.")
+                    _matrix_path = Path(__file__).resolve().parent / "data" / "fyers_microsector_official_index_crosswalk.csv"
+                    try:
+                        _matrix_map = pd.read_csv(_matrix_path)
+                        _matrix_required = {"Fyers_Microsector", "Assigned_Official_Sector_Index"}
+                        if not _matrix_required.issubset(_matrix_map.columns):
+                            raise ValueError("Crosswalk columns are incomplete.")
+                        _matrix_sector_lookup = {
+                            str(row.get("Sector")): row for row in sector_rows
+                            if row.get("Sector")
+                        }
+                        _matrix_micro_lookup = {
+                            str(row.get("Micro sector")): row for row in micro_df.to_dict("records")
+                        } if isinstance(micro_df, pd.DataFrame) and not micro_df.empty else {}
+                        _matrix_rows = []
+                        for _mapping in _matrix_map.to_dict("records"):
+                            _parent = str(_mapping["Assigned_Official_Sector_Index"])
+                            _micro = str(_mapping["Fyers_Microsector"])
+                            _sector_row = _matrix_sector_lookup.get(_parent, {})
+                            _micro_row = _matrix_micro_lookup.get(_micro, {})
+                            _matrix_rows.append({
+                                "Sector": _parent,
+                                "Sector Zone": _sector_row.get("Current zone") or "Insufficient data",
+                                "Entered Zone": _sector_row.get("Zone entry date") or "Insufficient history",
+                                "Linked Microsector": _micro,
+                                "Microsector Zone": _micro_row.get("Zone") or "Insufficient data",
+                                "Entered Zone ": _micro_row.get("Zone entry date") or "Insufficient history",
+                            })
+                        _matrix_df = pd.DataFrame(_matrix_rows, columns=[
+                            "Sector", "Sector Zone", "Entered Zone", "Linked Microsector",
+                            "Microsector Zone", "Entered Zone "
+                        ])
+                        _matrix_sector_filter = st.selectbox(
+                            "Filter parent sector", ["All sectors"] + sorted(_matrix_df["Sector"].unique().tolist()),
+                            key="fyers_matrix_sector_filter"
+                        )
+                        _matrix_zone_filter = st.selectbox(
+                            "Filter by zone", ["All zones", "Leading", "Improving", "Weakening", "Lagging"],
+                            key="fyers_matrix_zone_filter"
+                        )
+                        _matrix_view = _matrix_df.copy()
+                        if _matrix_sector_filter != "All sectors":
+                            _matrix_view = _matrix_view[_matrix_view["Sector"] == _matrix_sector_filter]
+                        if _matrix_zone_filter != "All zones":
+                            _matrix_view = _matrix_view[
+                                (_matrix_view["Sector Zone"] == _matrix_zone_filter)
+                                | (_matrix_view["Microsector Zone"] == _matrix_zone_filter)
+                            ]
+                        st.caption(f"{len(_matrix_view)} of 103 mapped microsectors shown.")
+                        st.dataframe(
+                            _style_rotation_table(
+                                _matrix_view,
+                                zone_columns=("Sector Zone", "Microsector Zone")
+                            ),
+                            use_container_width=True, hide_index=True
+                        )
+                        st.download_button(
+                            "⬇ Download Sector & Microsector Rotation Matrix CSV",
+                            _matrix_view.to_csv(index=False).encode("utf-8-sig"),
+                            file_name="fyers_sector_microsector_rotation_matrix.csv",
+                            mime="text/csv", key="download_fyers_sector_microsector_matrix"
+                        )
+                    except Exception as _matrix_error:
+                        st.warning(f"Sector & Microsector Rotation Matrix could not be built: {type(_matrix_error).__name__}. Check the 103-row crosswalk file.")
+
                     # Focused watchlist: NSE 500 Stage 2 stocks in B1/B2 bases,
                     # belonging to micro-sectors currently classified as Leading.
                     st.subheader("Leading Microsector · Stage 2 B1/B2 Watchlist")
