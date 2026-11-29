@@ -2901,14 +2901,10 @@ if active_page == "Main Dashboard":
                     str(item.get("Sector")): str(item.get("Current zone"))
                     for item in rotation_rows if item.get("Sector") and item.get("Current zone")
                 }
-                st.session_state["master_sector_rotation_zones"] = _authoritative_sector_zone_map
-                st.session_state["master_sector_rotation_weekly_strength"] = {
-                    str(item.get("Sector")): (
-                        float(item.get("1W vs NIFTY 50 (pp)"))
-                        if pd.notna(item.get("1W vs NIFTY 50 (pp)")) else np.nan
-                    )
-                    for item in sector_rows if item.get("Sector")
-                }
+                # Clear shared sector maps until official sector-index data is validated below.
+                # Canonical stock-derived sector diagnostics must never populate official sector state.
+                st.session_state["master_sector_rotation_zones"] = {}
+                st.session_state["master_sector_rotation_weekly_strength"] = {}
                 st.session_state["master_sector_rotation_asof"] = max(
                     [str(item.get("Last source bar", "")) for item in rotation_rows] or [""]
                 )
