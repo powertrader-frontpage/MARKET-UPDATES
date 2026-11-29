@@ -3246,7 +3246,6 @@ if active_page == "Main Dashboard":
                     sec = pd.DataFrame(sector_rows).sort_values("Relative return vs NIFTY (pp)", ascending=False)
                     st.dataframe(sec, use_container_width=True, hide_index=True)
 
-                            )
 
                     sector_export = sec.copy()
                     st.download_button(
