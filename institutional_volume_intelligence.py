@@ -152,14 +152,12 @@ def render_institutional_volume_intelligence(app_id: str | None, access_token: s
             sector_zones = st.session_state.get("master_sector_rotation_zones", {})
             sector_weekly_strength = st.session_state.get("master_sector_rotation_weekly_strength", {})
             micro_zones = st.session_state.get("master_microsector_rotation_zones", {})
+            micro_weekly_strength = st.session_state.get("master_microsector_rotation_weekly_strength", {})
             # Reuse the exact broad-group mapping already used by the Main Dashboard.
             # Leave groups without a direct sector-index equivalent explicitly unmapped.
             group_to_main_sector = {
-                "Pharma": "Pharma", "Technology": "IT", "Industrials": "Infrastructure",
-                "Media & Services": "Media", "Financials": "Financial Services",
-                "Consumer": "Consumption", "Consumer Durables": "Consumption",
-                "Power": "Energy", "Auto": "Auto", "Construction": "Infrastructure",
-                "Real Estate": "Realty",
+                str(parent_sector): str(parent_sector)
+                for parent_sector, _symbols in micro_sectors.values()
             }
             display_result = result.copy()
             # Stack multiple memberships on separate lines to keep the mobile table readable.
@@ -175,7 +173,7 @@ def render_institutional_volume_intelligence(app_id: str | None, access_token: s
                         f"{name.strip()} → {group_to_main_sector[name.strip()]}: "
                         f"{sector_zones.get(group_to_main_sector[name.strip()], 'Unavailable')}"
                         + (
-                            f" ({sector_weekly_strength[group_to_main_sector[name.strip()]]:+.2f} pp · 1W vs NIFTY)"
+                            f" ({sector_weekly_strength[group_to_main_sector[name.strip()]]:+.2f} pp · 1W vs NIFTY 500)"
                             if group_to_main_sector.get(name.strip()) in sector_weekly_strength
                             and pd.notna(sector_weekly_strength[group_to_main_sector[name.strip()]])
                             else ""
@@ -188,6 +186,12 @@ def render_institutional_volume_intelligence(app_id: str | None, access_token: s
             display_result["Microsector Zone"] = result["Microsector"].map(
                 lambda value: "\\n".join(
                     f"{name.strip()}: {micro_zones.get(name.strip(), 'Unavailable')}"
+                    + (
+                        f" ({micro_weekly_strength[name.strip()]:+.2f} pp · 1W vs NIFTY 500)"
+                        if name.strip() in micro_weekly_strength
+                        and pd.notna(micro_weekly_strength[name.strip()])
+                        else ""
+                    )
                     for name in dict.fromkeys(str(value).split(";")) if name.strip()
                 )
             )

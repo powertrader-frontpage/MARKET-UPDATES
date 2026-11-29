@@ -9,6 +9,8 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
+from canonical_microsector import load_canonical_microsectors
+
 
 OFFICIAL_SECTOR_INDEX_FILES = {
     "Auto": "ind_niftyautolist.csv", "Bank": "ind_niftybanklist.csv",
@@ -341,24 +343,30 @@ def render_weakness_breakdown_radar(sector_stocks, sector_tickers, fyers_session
     st.markdown("## 📉 Weakness & Breakdown Radar")
     st.caption("Independent bearish research page · official Nifty sector-index constituents drive sector context · F&O shortlist is restricted to verified NSE F&O symbols.")
     fo, fo_error = _fo_symbols()
-    sector_map = {str(k): tuple(sorted(set(v))) for k, v in sector_stocks.items()}
-    official_map, official_errors = _official_sector_universe()
-    sector_map.update(official_map)
+    # Radar uses the same 500-stock Sector/Microsector assignments as the
+    # screener and Micro Sector Rotation. Legacy/official index baskets are
+    # not allowed to redefine stock membership here.
+    canonical_baskets, canonical_metadata, canonical_rows = load_canonical_microsectors()
+    sector_members = {}
+    canonical_micro_sectors = {}
+    for microsector, (parent_sector, tickers) in canonical_baskets.items():
+        canonical_micro_sectors[microsector] = (parent_sector, tuple(tickers))
+        sector_members.setdefault(parent_sector, set()).update(tickers)
+    sector_map = {sector: tuple(sorted(tickers)) for sector, tickers in sector_members.items()}
     sector_membership = {}
     for sector, basket in sector_map.items():
         for symbol in basket:
             sector_membership.setdefault(symbol, []).append(sector)
     sector_symbols = set(sector_membership)
-    micro_symbols = {symbol for _, symbols in (micro_sectors or {}).values() for symbol in symbols}
-    all_symbols = sorted(sector_symbols | set(fo) | micro_symbols)
+    micro_sectors = canonical_micro_sectors
+    all_symbols = sorted(sector_symbols)
     with st.expander("Universe & data status", expanded=False):
-        st.write(f"Official Nifty sector baskets loaded: {len(official_map)} / {len(OFFICIAL_SECTOR_INDEX_FILES)}.")
-        st.write(f"Unique mapped constituents: {len(all_symbols)} across {len(sector_map)} baskets.")
+        st.write(f"Canonical Nifty 500 mapping: {canonical_metadata.get('master_stocks', 0)} stocks · {canonical_metadata.get('sectors', 0)} sectors · {canonical_metadata.get('canonical_microsectors', 0)} microsectors.")
+        st.write(f"Unique canonical constituents: {len(all_symbols)} across {len(sector_map)} parent sectors.")
         st.write(f"Verified F&O symbols in NSE file: {len(fo)}.")
         st.write(f"F&O symbols overlapping mapped sector constituents: {len(set(all_symbols) & fo)}.")
         st.write("FYERS session: connected" if fyers_session and fyers_session[1] else "FYERS session: not connected · Yahoo fallback will be used.")
         if fo_error: st.warning(fo_error)
-        if official_errors: st.caption("Official index files unavailable: " + "; ".join(official_errors[:8]))
         st.caption("Stock history uses FYERS first when authenticated; Yahoo fills failed or insufficient FYERS symbols. NIFTY benchmark history uses Yahoo Finance.")
     if not all_symbols:
         st.warning("No sector constituents are available; rankings are withheld.")
@@ -375,6 +383,14 @@ def render_weakness_breakdown_radar(sector_stocks, sector_tickers, fyers_session
         return {n:(float(series.iloc[-1])/float(series.iloc[-n-1])-1)*100 if len(series)>n and float(series.iloc[-n-1]) else np.nan for n in (5,21,63)}
     nr, n5r = _returns(nifty), _returns(nifty500)
     micro_df, micro_membership = _build_microsector_weakness(price_map, micro_sectors, nifty500)
+    canonical_micro_zones = st.session_state.get("master_microsector_rotation_zones", {})
+    canonical_sector_zones = st.session_state.get("master_sector_rotation_zones", {})
+    if not canonical_micro_zones or not canonical_sector_zones:
+        st.error("Canonical dashboard rotation zones are not initialized in this session. Open Main Dashboard once and allow Sector and Microsector Rotation to finish loading, then return here. Weakness confirmation is withheld; this radar will not calculate competing zones.")
+        return
+    if not micro_df.empty:
+        micro_df["Zone"] = micro_df["Microsector"].map(canonical_micro_zones).fillna("Insufficient data")
+        micro_df["Microsector weak"] = micro_df["Zone"].isin(["Weakening", "Lagging"])
     micro_zone_lookup = dict(zip(micro_df["Microsector"], micro_df["Zone"])) if not micro_df.empty else {}
     def _stock_micro_status(symbol):
         names = micro_membership.get(symbol, [])
@@ -439,7 +455,7 @@ def render_weakness_breakdown_radar(sector_stocks, sector_tickers, fyers_session
     sectors=sectors.sort_values("Weakness score",ascending=False).reset_index(drop=True)
     sectors.insert(0,"Rank",np.arange(1,len(sectors)+1))
     st.markdown("### 1. Weak Sector Ranking")
-    st.caption("All available constituents of each official Nifty sector index contribute, regardless of F&O eligibility. Overlapping index membership is intentional.")
+    st.caption("Sector membership comes only from the final canonical 500-stock master. The ranking metrics are a separate bearish-risk score; the Sector weak confirmation below follows the Main Dashboard canonical rotation zone.")
     st.dataframe(_style_sector_table(sectors).format({c:"{:.1f}" for c in sectors.select_dtypes(include="number").columns if c not in {"Rank","Stocks measured","Fresh bearish crosses"}}),use_container_width=True,hide_index=True)
     st.download_button("⬇ Download weak sector ranking",sectors.to_csv(index=False).encode("utf-8-sig"),"weak_sector_ranking.csv","text/csv",key="weak_sector_csv")
     st.markdown("### 2. Microsector Weakness Confirmation")
@@ -470,8 +486,10 @@ def render_weakness_breakdown_radar(sector_stocks, sector_tickers, fyers_session
 
     fo_stocks=stocks[stocks["F&O eligible"]].copy()
     st.caption(f"F&O coverage: {fo_stocks['Stock'].nunique()} verified F&O stocks with usable price history across {fo_stocks['Sector'].nunique()} mapped sector baskets.")
-    sector_weak_cutoff = float(sectors["Weakness score"].median()) if not sectors.empty else np.nan
-    sector_weak_lookup = dict(zip(sectors["Sector"], sectors["Weakness score"] >= sector_weak_cutoff)) if pd.notna(sector_weak_cutoff) else {}
+    sector_weak_lookup = {
+        sector: zone in {"Weakening", "Lagging"}
+        for sector, zone in canonical_sector_zones.items()
+    }
     fo_stocks["Sector weak"] = fo_stocks["Sector"].map(sector_weak_lookup).fillna(False)
     if fo_stocks.empty:
         st.warning("No verified F&O stocks overlap the loaded sector universe, or the NSE F&O list is unavailable. Shortlists are withheld.")

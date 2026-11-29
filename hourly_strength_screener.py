@@ -29,8 +29,15 @@ def _weekly_stage_and_rs_lookup(fyers_app_id: str, fyers_access_token: str):
 
 @st.cache_data(ttl=86400, show_spinner=False)
 def _nse500_universe():
-    from nse500_screener import _constituents
-    return _constituents()
+    """Use the dashboard's final canonical master for every hourly stock label."""
+    from canonical_microsector import load_canonical_microsectors
+    _, _, master = load_canonical_microsectors()
+    required = ["Symbol", "Company", "Sector", "Microsector", "Industry", "Yahoo_Symbol"]
+    missing = [column for column in required if column not in master.columns]
+    if missing:
+        raise ValueError("Canonical master is missing hourly screener columns: " + ", ".join(missing))
+    universe = master[required].copy()
+    return universe.rename(columns={"Yahoo_Symbol": "Ticker"}).reset_index(drop=True)
 
 
 def _download_hourly_batch(batch: tuple[str, ...]):
@@ -292,18 +299,32 @@ def _base_setup_for_symbol(frame: pd.DataFrame) -> dict | None:
     }
 
 @st.cache_data(ttl=21600, show_spinner=False)
-def _rotation_zone_lookup(sector_tickers: tuple, micro_members: tuple):
-    """Reuse the daily/weekly rotation-zone definitions used by the terminal's rotation tabs."""
-    micro_symbols = sorted({symbol for _, _, symbols in micro_members for symbol in symbols})
-    all_tickers = sorted({ticker for _, ticker in sector_tickers} | set(micro_symbols) | {"^NSEI", "^CRSLDX"})
+def _rotation_zone_lookup(sector_members: tuple, micro_members: tuple):
+    """Calculate sector and microsector zones from the same canonical stock universe."""
+    all_symbols = sorted(
+        {symbol for _, symbols in sector_members for symbol in symbols}
+        | {symbol for _, _, symbols in micro_members for symbol in symbols}
+    )
+    all_tickers = sorted(set(all_symbols) | {"^NSEI", "^CRSLDX"})
     try:
-        raw = yf.download(all_tickers, period="6mo", interval="1d", auto_adjust=False,
-                          group_by="ticker", threads=False, progress=False, timeout=35)
+        raw = yf.download(
+            all_tickers, period="6mo", interval="1d", auto_adjust=False,
+            group_by="ticker", threads=False, progress=False, timeout=35
+        )
     except Exception:
         return {}, {}
+
     def close_for(ticker):
         try:
-            frame = raw[ticker] if isinstance(raw.columns, pd.MultiIndex) and ticker in raw.columns.get_level_values(0) else raw.xs(ticker, axis=1, level=1) if isinstance(raw.columns, pd.MultiIndex) and ticker in raw.columns.get_level_values(1) else raw
+            if isinstance(raw.columns, pd.MultiIndex):
+                if ticker in raw.columns.get_level_values(0):
+                    frame = raw[ticker]
+                elif ticker in raw.columns.get_level_values(1):
+                    frame = raw.xs(ticker, axis=1, level=1)
+                else:
+                    return pd.Series(dtype=float)
+            else:
+                frame = raw
             close = pd.to_numeric(frame["Close"], errors="coerce").dropna()
             index = pd.DatetimeIndex(pd.to_datetime(close.index))
             if index.tz is not None:
@@ -313,49 +334,43 @@ def _rotation_zone_lookup(sector_tickers: tuple, micro_members: tuple):
         except Exception:
             return pd.Series(dtype=float)
 
-    nifty = close_for("^NSEI")
-    if nifty.empty:
-        nifty = close_for("^CRSLDX")
-    broad = {}
-    for name, ticker in sector_tickers:
-        sec = close_for(ticker)
-        aligned = pd.concat([sec.rename("sector"), nifty.rename("nifty")], axis=1).dropna()
-        if len(aligned) < 12:
-            continue
-        relative = aligned["sector"] / aligned["nifty"] * 100
-        rs_mean = relative.rolling(20, min_periods=8).mean()
-        rs_momentum = relative.pct_change(5) * 100
-        if pd.isna(rs_mean.iloc[-1]) or pd.isna(rs_momentum.iloc[-1]):
-            continue
-        strong = relative.iloc[-1] >= rs_mean.iloc[-1]
-        accelerating = rs_momentum.iloc[-1] >= 0
-        broad[name] = ("Leading" if strong and accelerating else
-                       "Weakening" if strong else "Improving" if accelerating else "Lagging")
+    benchmark = close_for("^NSEI")
+    if benchmark.empty:
+        benchmark = close_for("^CRSLDX")
+    if len(benchmark) < 22:
+        return {}, {}
 
-    micro = {}
-    for name, group, symbols in micro_members:
-        constituent_returns = []
-        for symbol in symbols:
-            close = close_for(symbol)
-            if len(close) < 22:
+    def group_zones(groups):
+        zones = {}
+        bench1 = (float(benchmark.iloc[-1]) / float(benchmark.iloc[-22]) - 1) * 100
+        bench3 = (
+            (float(benchmark.iloc[-1]) / float(benchmark.iloc[-64]) - 1) * 100
+            if len(benchmark) >= 64 else np.nan
+        )
+        for name, symbols in groups:
+            returns1, returns3 = [], []
+            for symbol in symbols:
+                close = close_for(symbol)
+                if len(close) < 22:
+                    continue
+                returns1.append((float(close.iloc[-1]) / float(close.iloc[-22]) - 1) * 100)
+                if len(close) >= 64:
+                    returns3.append((float(close.iloc[-1]) / float(close.iloc[-64]) - 1) * 100)
+            # Require at least three usable constituents and valid 1M/3M benchmark data.
+            if len(returns1) < 3 or len(returns3) < 3 or pd.isna(bench3):
                 continue
-            last = float(close.iloc[-1])
-            ret1 = (last / float(close.iloc[-min(22, len(close))]) - 1) * 100
-            ret3 = (last / float(close.iloc[-min(64, len(close))]) - 1) * 100 if len(close) >= 64 else np.nan
-            constituent_returns.append((ret1, ret3))
-        if len(constituent_returns) < 3 or len(nifty) < 22:
-            continue
-        avg1 = float(np.nanmean([item[0] for item in constituent_returns]))
-        avg3 = float(np.nanmean([item[1] for item in constituent_returns])) if any(pd.notna(item[1]) for item in constituent_returns) else np.nan
-        bench1 = (float(nifty.iloc[-1]) / float(nifty.iloc[-22]) - 1) * 100
-        bench3 = (float(nifty.iloc[-1]) / float(nifty.iloc[-min(64, len(nifty))]) - 1) * 100 if len(nifty) >= 64 else np.nan
-        rel1 = avg1 - bench1
-        rel3 = avg3 - bench3 if pd.notna(avg3) and pd.notna(bench3) else np.nan
-        if pd.notna(rel1) and pd.notna(rel3):
-            micro[name] = ("Leading" if rel3 >= 0 and rel1 >= 0 else
-                           "Weakening" if rel3 >= 0 else
-                           "Improving" if rel1 >= 0 else "Lagging")
-    return broad, micro
+            rel1 = float(np.mean(returns1)) - bench1
+            rel3 = float(np.mean(returns3)) - bench3
+            zones[name] = (
+                "Leading" if rel3 >= 0 and rel1 >= 0 else
+                "Weakening" if rel3 >= 0 else
+                "Improving" if rel1 >= 0 else "Lagging"
+            )
+        return zones
+
+    return group_zones(sector_members), group_zones(
+        tuple((name, symbols) for name, _parent, symbols in micro_members)
+    )
 
 
 @st.cache_data(ttl=21600, show_spinner=False)
@@ -425,69 +440,54 @@ def _industry_rotation_zone_lookup(industry_members: tuple):
 
 
 def _sector_strength_columns(result: pd.DataFrame, sector_tickers: dict, micro_sectors: dict) -> pd.DataFrame:
-    """Attach broad-sector and microsector names with their independent rotation zones."""
-    broad, micro = _rotation_zone_lookup(
-        tuple(sorted(sector_tickers.items())),
-        tuple((name, group, tuple(symbols)) for name, (group, symbols) in sorted(micro_sectors.items()))
+    """Attach one canonical parent Sector and Microsector zone to every stock."""
+    micro_members = tuple(
+        (name, parent, tuple(symbols))
+        for name, (parent, symbols) in sorted(micro_sectors.items())
     )
-    symbol_to_micro = {}
-    for name, (_, symbols) in sorted(micro_sectors.items()):
-        for symbol in symbols:
-            symbol_to_micro.setdefault(symbol.replace(".NS", ""), []).append(name)
+    sector_symbols = {}
+    for _name, (parent, symbols) in micro_sectors.items():
+        sector_symbols.setdefault(parent, set()).update(symbols)
+    sector_members = tuple(
+        (name, tuple(sorted(symbols)))
+        for name, symbols in sorted(sector_symbols.items())
+    )
+    # Zones are sourced exclusively from the Main Dashboard's canonical
+    # rotation maps. This page must not calculate a competing set of zones.
+    sector_zones = st.session_state.get("master_sector_rotation_zones", {})
+    micro_zones = st.session_state.get("master_microsector_rotation_zones", {})
+    sector_weekly_strength = st.session_state.get("master_sector_rotation_weekly_strength", {})
+    micro_weekly_strength = st.session_state.get("master_microsector_rotation_weekly_strength", {})
 
-    sector_aliases = {
-        "Information Technology": "IT", "IT Services": "IT",
-        "Pharmaceuticals": "Pharma", "Healthcare": "Pharma",
-        "Automobile": "Auto", "Automobiles": "Auto",
-        "Automobile and Auto Components": "Auto",
-        "Metals & Mining": "Metal", "Metals": "Metal",
-        "Oil Gas & Consumable Fuels": "Energy", "Oil & Gas": "Energy",
-        "FMCG": "FMCG", "Consumer Goods": "FMCG",
-        "Fast Moving Consumer Goods": "FMCG",
-        "Real Estate": "Realty", "Financials": "Financial Services",
-        "Media": "Media", "Media Entertainment & Publication": "Media",
-        "Capital Goods": "Infrastructure",
+    symbol_to_micro = {
+        symbol.replace(".NS", "").upper(): (name, parent)
+        for name, (parent, symbols) in micro_sectors.items()
+        for symbol in symbols
     }
     rows = []
-    zone_order = {"Leading": 0, "Improving": 1, "Weakening": 2, "Lagging": 3}
-    industry_members = tuple(
-        (str(industry), tuple(sorted(group["Symbol"].dropna().astype(str).unique())))
-        for industry, group in result.groupby("Sector")
-        if str(industry).strip() and sector_aliases.get(str(industry).strip(), str(industry).strip()) not in broad
-    )
-    industry_zones = _industry_rotation_zone_lookup(industry_members)
     for _, row in result.iterrows():
-        symbol = str(row.get("Symbol", "")).strip()
-        sector_name = str(row.get("Sector", "")).strip() or "Unavailable"
-        broad_key = sector_aliases.get(sector_name, sector_name)
-        sector_zone = broad.get(broad_key)
-        if sector_zone is None:
-            # For industries without a dedicated tracked index, use the median
-            # performance of their available hourly-universe constituents.
-            sector_zone = industry_zones.get(sector_name, "Insufficient Data")
-
-        # A stock can be present in more than one configured microsector.
-        # Select the strongest available membership for its displayed microsector label.
-        configured_memberships = symbol_to_micro.get(symbol, [])
-        memberships = [(name, micro[name]) for name in configured_memberships if name in micro]
-        if memberships:
-            micro_name, micro_zone = min(
-                memberships, key=lambda item: zone_order.get(item[1], 99)
-            )
-        elif configured_memberships:
-            # The stock is mapped, but its group did not have enough valid price
-            # history to calculate a rotation zone. Do not mislabel it as unmapped.
-            micro_name, micro_zone = configured_memberships[0], "Insufficient Data"
-        else:
-            micro_name, micro_zone = "Unmapped", "Unmapped"
-
-        rows.append((sector_name, sector_zone, micro_name, micro_zone))
+        symbol = str(row.get("Symbol", "")).strip().upper()
+        canonical = symbol_to_micro.get(symbol)
+        if canonical is None:
+            rows.append(("Unmapped", "Unmapped", "Unmapped", "Unmapped", np.nan, np.nan))
+            continue
+        micro_name, sector_name = canonical
+        rows.append((
+            sector_name,
+            sector_zones.get(sector_name, "Insufficient data"),
+            micro_name,
+            micro_zones.get(micro_name, "Insufficient data"),
+            sector_weekly_strength.get(sector_name, np.nan),
+            micro_weekly_strength.get(micro_name, np.nan),
+        ))
 
     out = result.copy()
-    out["Sector"] = [x[0] for x in rows]
-    out["Sector strength"] = [x[1] for x in rows]
-    out["Microsector"] = [x[2] for x in rows]
-    out["Microsector strength"] = [x[3] for x in rows]
+    out["Sector"] = [item[0] for item in rows]
+    out["Sector strength"] = [item[1] for item in rows]
+    out["Microsector"] = [item[2] for item in rows]
+    out["Microsector strength"] = [item[3] for item in rows]
+    out["Sector 1W RS vs NIFTY 500 (pp)"] = [item[4] for item in rows]
+    out["Microsector 1W RS vs NIFTY 500 (pp)"] = [item[5] for item in rows]
     return out
 
 
@@ -561,6 +561,8 @@ def render_hourly_strength_screener(sector_tickers: dict, micro_sectors: dict):
     # must never prevent the core hourly screener from rendering.
     try:
         result = _sector_strength_columns(result, sector_tickers, micro_sectors)
+        if not st.session_state.get("master_sector_rotation_zones") or not st.session_state.get("master_microsector_rotation_zones"):
+            st.warning("Canonical rotation context is not initialized in this session. Open Main Dashboard once, allow its Sector and Microsector Rotation sections to finish loading, then return here. Hourly signals remain available, but zone/strength labels are provisional-unavailable.")
     except Exception as exc:
         result = result.copy()
         result["Sector strength"] = "Unavailable"
@@ -602,8 +604,9 @@ def render_hourly_strength_screener(sector_tickers: dict, micro_sectors: dict):
     if view.empty:
         st.info("No stocks match the selected hourly signal categories.")
     else:
-        cols = ["Symbol", "Sector", "Microsector", "RS Rank (1–99)", "Weekly Stage",
-                "Price", "Signal", "1H Volume / Prior 20H Avg",
+        cols = ["Symbol", "Sector", "Sector strength", "Sector 1W RS vs NIFTY 500 (pp)",
+                "Microsector", "Microsector strength", "Microsector 1W RS vs NIFTY 500 (pp)",
+                "RS Rank (1–99)", "Weekly Stage", "Price", "Signal", "1H Volume / Prior 20H Avg",
                 "Bull / Bear Volume", "Bullish candles (12H)", "Quiet pullbacks",
                 "Higher highs & lows", "EMA momentum", "Last completed candle"]
         def _zone_style(value):
@@ -614,7 +617,7 @@ def render_hourly_strength_screener(sector_tickers: dict, micro_sectors: dict):
                 "Weakening": "background-color: #92400e; color: #fde68a; font-weight: 700;",
                 "Lagging": "background-color: #7f1d1d; color: #fecaca; font-weight: 700;",
                 "Unavailable": "background-color: #374151; color: #9ca3af;",
-                "Insufficient Data": "background-color: #374151; color: #d1d5db;",
+                "Insufficient data": "background-color: #374151; color: #d1d5db;",
                 "Unmapped": "background-color: #4b5563; color: #e5e7eb;",
             }
             return colors.get(str(value), "")
@@ -626,9 +629,12 @@ def render_hourly_strength_screener(sector_tickers: dict, micro_sectors: dict):
                 for col in row.index
             ]
 
-        styled_view = view[cols + ["Sector strength", "Microsector strength"]].style.apply(
+        styled_view = view[cols].style.apply(
             _style_strength_names, axis=1
-        ).hide(axis="columns", subset=["Sector strength", "Microsector strength"])
+        ).format({
+            "Sector 1W RS vs NIFTY 500 (pp)": "{:+.2f}",
+            "Microsector 1W RS vs NIFTY 500 (pp)": "{:+.2f}",
+        })
         st.dataframe(styled_view, use_container_width=True, hide_index=True, height=560)
         st.download_button("Download hourly strength watchlist (CSV)", view[cols].to_csv(index=False).encode("utf-8"),
                            "nse500_1h_price_volume_strength.csv", "text/csv", key="download_hourly_strength")
