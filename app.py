@@ -3440,12 +3440,16 @@ if active_page == "Main Dashboard":
                                 (_matrix_view["Sector Zone"] == _matrix_zone_filter)
                                 | (_matrix_view["Microsector Zone"] == _matrix_zone_filter)
                             ]
-                        st.caption(f"{len(_matrix_view)} of 103 mapped microsectors shown.")
+                        st.caption(f"{len(_matrix_view)} of 103 mapped microsectors shown. Cell colours indicate the current rotation zone.")
+                        _matrix_display = _matrix_view[["Sector", "Entered Zone", "Linked Microsector", "Entered Zone "]].copy()
+                        _matrix_display.columns = ["Sector", "Sector Entered Zone", "Linked Microsector", "Microsector Entered Zone"]
+                        _matrix_styles = pd.DataFrame("", index=_matrix_display.index, columns=_matrix_display.columns)
+                        for _row_index, _row in _matrix_view.iterrows():
+                            _matrix_styles.at[_row_index, "Sector"] = _rotation_zone_cell_css(_row["Sector Zone"])
+                            _matrix_styles.at[_row_index, "Linked Microsector"] = _rotation_zone_cell_css(_row["Microsector Zone"])
+                        _matrix_styled = _matrix_display.style.apply(lambda _: _matrix_styles, axis=None)
                         st.dataframe(
-                            _style_rotation_table(
-                                _matrix_view,
-                                zone_columns=("Sector Zone", "Microsector Zone")
-                            ),
+                            _matrix_styled,
                             use_container_width=True, hide_index=True
                         )
                         st.download_button(
