@@ -3046,6 +3046,7 @@ if active_page == "Main Dashboard":
                     st.warning(
                         "Official sector-index history is unavailable or insufficient for 1M/3M classification. "
                         "No official-index zones are inferred; canonical microsector rotation remains unchanged."
+                    )
 
                 if sector_rows:
                     sector_board = pd.DataFrame(sector_rows)
