@@ -456,6 +456,8 @@ def _sector_strength_columns(result: pd.DataFrame, sector_tickers: dict, micro_s
     # rotation maps. This page must not calculate a competing set of zones.
     sector_zones = st.session_state.get("master_sector_rotation_zones", {})
     micro_zones = st.session_state.get("master_microsector_rotation_zones", {})
+    sector_weekly_strength = st.session_state.get("master_sector_rotation_weekly_strength", {})
+    micro_weekly_strength = st.session_state.get("master_microsector_rotation_weekly_strength", {})
 
     symbol_to_micro = {
         symbol.replace(".NS", "").upper(): (name, parent)
@@ -467,7 +469,7 @@ def _sector_strength_columns(result: pd.DataFrame, sector_tickers: dict, micro_s
         symbol = str(row.get("Symbol", "")).strip().upper()
         canonical = symbol_to_micro.get(symbol)
         if canonical is None:
-            rows.append(("Unmapped", "Unmapped", "Unmapped", "Unmapped"))
+            rows.append(("Unmapped", "Unmapped", "Unmapped", "Unmapped", np.nan, np.nan))
             continue
         micro_name, sector_name = canonical
         rows.append((
@@ -475,6 +477,8 @@ def _sector_strength_columns(result: pd.DataFrame, sector_tickers: dict, micro_s
             sector_zones.get(sector_name, "Insufficient data"),
             micro_name,
             micro_zones.get(micro_name, "Insufficient data"),
+            sector_weekly_strength.get(sector_name, np.nan),
+            micro_weekly_strength.get(micro_name, np.nan),
         ))
 
     out = result.copy()
@@ -482,6 +486,8 @@ def _sector_strength_columns(result: pd.DataFrame, sector_tickers: dict, micro_s
     out["Sector strength"] = [item[1] for item in rows]
     out["Microsector"] = [item[2] for item in rows]
     out["Microsector strength"] = [item[3] for item in rows]
+    out["Sector 1W RS vs NIFTY 500 (pp)"] = [item[4] for item in rows]
+    out["Microsector 1W RS vs NIFTY 500 (pp)"] = [item[5] for item in rows]
     return out
 
 
@@ -596,8 +602,9 @@ def render_hourly_strength_screener(sector_tickers: dict, micro_sectors: dict):
     if view.empty:
         st.info("No stocks match the selected hourly signal categories.")
     else:
-        cols = ["Symbol", "Sector", "Microsector", "RS Rank (1–99)", "Weekly Stage",
-                "Price", "Signal", "1H Volume / Prior 20H Avg",
+        cols = ["Symbol", "Sector", "Sector strength", "Sector 1W RS vs NIFTY 500 (pp)",
+                "Microsector", "Microsector strength", "Microsector 1W RS vs NIFTY 500 (pp)",
+                "RS Rank (1–99)", "Weekly Stage", "Price", "Signal", "1H Volume / Prior 20H Avg",
                 "Bull / Bear Volume", "Bullish candles (12H)", "Quiet pullbacks",
                 "Higher highs & lows", "EMA momentum", "Last completed candle"]
         def _zone_style(value):
@@ -620,9 +627,12 @@ def render_hourly_strength_screener(sector_tickers: dict, micro_sectors: dict):
                 for col in row.index
             ]
 
-        styled_view = view[cols + ["Sector strength", "Microsector strength"]].style.apply(
+        styled_view = view[cols].style.apply(
             _style_strength_names, axis=1
-        ).hide(axis="columns", subset=["Sector strength", "Microsector strength"])
+        ).format({
+            "Sector 1W RS vs NIFTY 500 (pp)": "{:+.2f}",
+            "Microsector 1W RS vs NIFTY 500 (pp)": "{:+.2f}",
+        })
         st.dataframe(styled_view, use_container_width=True, hide_index=True, height=560)
         st.download_button("Download hourly strength watchlist (CSV)", view[cols].to_csv(index=False).encode("utf-8"),
                            "nse500_1h_price_volume_strength.csv", "text/csv", key="download_hourly_strength")
