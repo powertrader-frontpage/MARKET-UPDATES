@@ -2922,8 +2922,9 @@ if active_page == "Main Dashboard":
             # It never feeds canonical constituent or microsector scores/zones.
             with st.expander("Official sector-index rotation · PRIMARY sector-strength model", expanded=True):
                 st.caption(
-                    "Sector zones are calculated from official sector-index relative strength "
-                    "versus NIFTY 50: 1-month and 3-month relative performance. "
+                    "Official sector-index zones use the sector/NIFTY 50 relative-strength ratio, "
+                    "its 20-session average, and 5-session plus 10-session momentum. Mixed momentum "
+                    "holds the last confirmed zone. 1M/3M relative performance is supplementary only. "
                     "Microsector zones remain exclusively canonical constituent-based."
                 )
                 @st.cache_data(ttl=900, show_spinner=False)
@@ -2966,8 +2967,19 @@ if active_page == "Main Dashboard":
                             [official_close.rename("sector_index"), canonical_benchmark.rename("nifty50")],
                             axis=1
                         ).dropna().sort_index()
-                        if len(official_aligned) < 64:
+                        if len(official_aligned) < 20:
                             continue
+
+                        # Relative-strength ratio versus NIFTY 50; all three signals use
+                        # the same aligned daily sessions and completed-session history.
+                        rs_ratio = official_aligned["sector_index"] / official_aligned["nifty50"]
+                        rs_average_20 = rs_ratio.rolling(20, min_periods=20).mean()
+                        rs_momentum_5 = rs_ratio.pct_change(5) * 100
+                        rs_momentum_10 = rs_ratio.pct_change(10) * 100
+                        rs_vs_average = (rs_ratio / rs_average_20 - 1) * 100
+
+                        # Keep 1M/3M relative performance as context only; they no
+                        # longer determine the official sector-index rotation zone.
                         rel_1m = (
                             official_aligned["sector_index"] / official_aligned["sector_index"].shift(21) - 1
                         ) - (
@@ -2978,26 +2990,43 @@ if active_page == "Main Dashboard":
                         ) - (
                             official_aligned["nifty50"] / official_aligned["nifty50"].shift(63) - 1
                         )
-                        if pd.isna(rel_1m.iloc[-1]) or pd.isna(rel_3m.iloc[-1]):
-                            continue
-                        official_zone = rotation_zone_from_relative_strength(
-                            float(rel_1m.iloc[-1]), float(rel_3m.iloc[-1])
-                        )
+
+                        # Unanimous dual-momentum states set a zone. Mixed/zero momentum
+                        # holds the last confirmed zone; without one, the state is unclassified.
+                        zone_values = []
+                        last_confirmed_zone = None
+                        for _above_average, _mom5, _mom10 in zip(
+                            (rs_ratio >= rs_average_20), rs_momentum_5, rs_momentum_10
+                        ):
+                            if pd.isna(_above_average) or pd.isna(_mom5) or pd.isna(_mom10):
+                                zone_values.append(None)
+                                continue
+                            _both_positive = _mom5 > 0 and _mom10 > 0
+                            _both_negative = _mom5 < 0 and _mom10 < 0
+                            if _both_positive:
+                                last_confirmed_zone = "Leading" if _above_average else "Improving"
+                            elif _both_negative:
+                                last_confirmed_zone = "Weakening" if _above_average else "Lagging"
+                            # Mixed or flat momentum: retain the previous confirmed zone.
+                            zone_values.append(last_confirmed_zone)
+
                         official_zone_history = pd.Series(
-                            [
-                                rotation_zone_from_relative_strength(float(_r1), float(_r3))
-                                if pd.notna(_r1) and pd.notna(_r3) else None
-                                for _r1, _r3 in zip(rel_1m, rel_3m)
-                            ],
-                            index=official_aligned.index, dtype="object"
+                            zone_values, index=official_aligned.index, dtype="object"
                         )
+                        valid_zone_history = official_zone_history.dropna()
+                        if valid_zone_history.empty:
+                            continue
+                        official_zone = str(valid_zone_history.iloc[-1])
                         official_zone_days, official_zone_entry_date = _zone_streak_details(official_zone_history)
                         official_rows.append({
                             "Sector": official_name,
                             "Canonical parent sector": OFFICIAL_INDEX_TO_CANONICAL_SECTOR.get(official_name, "Not separately indexed"),
                             "Official index": official_ticker,
-                            "1M relative strength vs NIFTY 50 (pp)": float(rel_1m.iloc[-1] * 100),
-                            "3M relative strength vs NIFTY 50 (pp)": float(rel_3m.iloc[-1] * 100),
+                            "RS vs 20-session average (%)": float(rs_vs_average.iloc[-1]) if pd.notna(rs_vs_average.iloc[-1]) else np.nan,
+                            "5-session RS momentum (%)": float(rs_momentum_5.iloc[-1]) if pd.notna(rs_momentum_5.iloc[-1]) else np.nan,
+                            "10-session RS momentum (%)": float(rs_momentum_10.iloc[-1]) if pd.notna(rs_momentum_10.iloc[-1]) else np.nan,
+                            "1M relative strength vs NIFTY 50 (pp)": float(rel_1m.iloc[-1] * 100) if pd.notna(rel_1m.iloc[-1]) else np.nan,
+                            "3M relative strength vs NIFTY 50 (pp)": float(rel_3m.iloc[-1] * 100) if pd.notna(rel_3m.iloc[-1]) else np.nan,
                             "Official index zone": official_zone,
                             "Official zone entry date": official_zone_entry_date,
                             "Official days in current zone": official_zone_days,
@@ -3058,15 +3087,15 @@ if active_page == "Main Dashboard":
                         use_container_width=True, hide_index=True
                     )
                     st.caption(
-                        "Zone rule: 1M and 3M relative strength above zero = Leading; "
-                        "1M below zero with 3M above zero = Improving; "
-                        "1M above zero with 3M below zero = Weakening; "
-                        "both below zero = Lagging. These official-index classifications "
-                        "are independent of canonical stock-derived microsector classifications."
+                        "Zone rule: RS ratio above its 20-session average + both 5D and 10D momentum positive = Leading; "
+                        "above average + both negative = Weakening; below average + both positive = Improving; "
+                        "below average + both negative = Lagging. Mixed/flat momentum holds the previous confirmed zone; "
+                        "without a prior confirmed zone it remains unclassified. 1M/3M relative performance is context only. "
+                        "These official-index classifications are independent of canonical stock-derived microsector classifications."
                     )
                 else:
                     st.warning(
-                        "Official sector-index history is unavailable or insufficient for 1M/3M classification. "
+                        "Official sector-index history is unavailable or insufficient for 20-session RS and dual-momentum classification. "
                         "No official-index zones are inferred; canonical microsector rotation remains unchanged."
                     )
 
