@@ -2983,6 +2983,15 @@ if active_page == "Main Dashboard":
                         official_zone = rotation_zone_from_relative_strength(
                             float(rel_1m.iloc[-1]), float(rel_3m.iloc[-1])
                         )
+                        official_zone_history = pd.Series(
+                            [
+                                rotation_zone_from_relative_strength(float(_r1), float(_r3))
+                                if pd.notna(_r1) and pd.notna(_r3) else None
+                                for _r1, _r3 in zip(rel_1m, rel_3m)
+                            ],
+                            index=official_aligned.index, dtype="object"
+                        )
+                        official_zone_days, official_zone_entry_date = _zone_streak_details(official_zone_history)
                         official_rows.append({
                             "Sector": official_name,
                             "Canonical parent sector": OFFICIAL_INDEX_TO_CANONICAL_SECTOR.get(official_name, "Not separately indexed"),
@@ -2990,6 +2999,8 @@ if active_page == "Main Dashboard":
                             "1M relative strength vs NIFTY 50 (pp)": float(rel_1m.iloc[-1] * 100),
                             "3M relative strength vs NIFTY 50 (pp)": float(rel_3m.iloc[-1] * 100),
                             "Official index zone": official_zone,
+                            "Official zone entry date": official_zone_entry_date,
+                            "Official days in current zone": official_zone_days,
                             "Last common session": pd.to_datetime(official_aligned.index[-1]).strftime("%d %b %Y"),
                         })
                 if official_rows:
@@ -3546,6 +3557,75 @@ if active_page == "Main Dashboard":
                             micro_zone_durations[micro_name] = (0, None)
                     micro_df["Days in current zone"] = micro_df["Micro sector"].map(lambda name: micro_zone_durations.get(name, (0, None))[0])
                     micro_df["Zone entry date"] = micro_df["Micro sector"].map(lambda name: micro_zone_durations.get(name, (0, None))[1])
+
+                    # Six-column Sector & Microsector Rotation Matrix.
+                    # Parent zones are sourced only from the official sector indices;
+                    # microsector zones remain sourced only from canonical constituent baskets.
+                    st.markdown("### Sector & Microsector Rotation Matrix")
+                    st.caption("12 official sector-index categories linked to the 63 canonical microsectors. Official index zones and canonical microsector zones remain separate calculations. This is a project-level grouping for dashboard navigation, not an NSE-issued constituent crosswalk.")
+                    _matrix_path = Path(__file__).resolve().parent / "data" / "canonical_12_sectors_63_microsectors.csv"
+                    try:
+                        _matrix_map = pd.read_csv(_matrix_path)
+                        _matrix_required = {"Official Index Sector", "Microsector"}
+                        if not _matrix_required.issubset(_matrix_map.columns):
+                            raise ValueError("Canonical crosswalk columns are incomplete.")
+                        _matrix_sector_lookup = {
+                            str(row.get("Sector")): row for row in official_rows
+                            if row.get("Sector")
+                        }
+                        _matrix_micro_lookup = {
+                            str(row.get("Micro sector")): row for row in micro_df.to_dict("records")
+                        } if isinstance(micro_df, pd.DataFrame) and not micro_df.empty else {}
+                        _matrix_rows = []
+                        for _mapping in _matrix_map.to_dict("records"):
+                            _parent = str(_mapping["Official Index Sector"])
+                            _micro = str(_mapping["Microsector"])
+                            _sector_row = _matrix_sector_lookup.get(_parent, {})
+                            _micro_row = _matrix_micro_lookup.get(_micro, {})
+                            _matrix_rows.append({
+                                "Sector": _parent,
+                                "Sector Zone": _sector_row.get("Official index zone") or "Insufficient data",
+                                "Entered Zone": _sector_row.get("Official zone entry date") or "Insufficient history",
+                                "Linked Microsector": _micro,
+                                "Microsector Zone": _micro_row.get("Zone") or "Insufficient data",
+                                "Entered Zone ": _micro_row.get("Zone entry date") or "Insufficient history",
+                            })
+                        _matrix_df = pd.DataFrame(_matrix_rows, columns=[
+                            "Sector", "Sector Zone", "Entered Zone", "Linked Microsector",
+                            "Microsector Zone", "Entered Zone "
+                        ])
+                        _matrix_sector_filter = st.selectbox(
+                            "Filter parent sector", ["All sectors"] + sorted(_matrix_df["Sector"].unique().tolist()),
+                            key="canonical_matrix_sector_filter"
+                        )
+                        _matrix_zone_filter = st.selectbox(
+                            "Filter by zone", ["All zones", "Leading", "Improving", "Weakening", "Lagging"],
+                            key="canonical_matrix_zone_filter"
+                        )
+                        _matrix_view = _matrix_df.copy()
+                        if _matrix_sector_filter != "All sectors":
+                            _matrix_view = _matrix_view[_matrix_view["Sector"] == _matrix_sector_filter]
+                        if _matrix_zone_filter != "All zones":
+                            _matrix_view = _matrix_view[
+                                (_matrix_view["Sector Zone"] == _matrix_zone_filter)
+                                | (_matrix_view["Microsector Zone"] == _matrix_zone_filter)
+                            ]
+                        st.caption(f"{len(_matrix_view)} of 63 canonical microsectors shown.")
+                        st.dataframe(
+                            _style_rotation_table(
+                                _matrix_view,
+                                zone_columns=("Sector Zone", "Microsector Zone")
+                            ),
+                            use_container_width=True, hide_index=True
+                        )
+                        st.download_button(
+                            "⬇ Download Sector & Microsector Rotation Matrix CSV",
+                            _matrix_view.to_csv(index=False).encode("utf-8-sig"),
+                            file_name="canonical_sector_microsector_rotation_matrix.csv",
+                            mime="text/csv", key="download_canonical_sector_microsector_matrix"
+                        )
+                    except Exception as _matrix_error:
+                        st.warning(f"Sector & Microsector Rotation Matrix could not be built: {type(_matrix_error).__name__}. Check the 63-row canonical crosswalk file.")
 
                     # Focused watchlist: NSE 500 Stage 2 stocks in B1/B2 bases,
                     # belonging to micro-sectors currently classified as Leading.
