@@ -3048,288 +3048,288 @@ if active_page == "Main Dashboard":
                         "No official-index zones are inferred; canonical microsector rotation remains unchanged."
                     )
 
-                if sector_rows:
-                    sector_board = pd.DataFrame(sector_rows)
-                    sector_period = st.segmented_control(
-                        "Rank sector relative strength by period",
-                        ["1D", "1W", "3W", "6W"], default="1W",
-                        key="sector_rotation_period",
-                    )
-                    sector_metric = {"1D": "1D vs NIFTY 50 (pp)", "1W": "1W vs NIFTY 50 (pp)",
-                                     "3W": "3W vs NIFTY 50 (pp)", "6W": "6W vs NIFTY 50 (pp)"}[sector_period]
-                    sector_board = sector_board.dropna(subset=[sector_metric]).sort_values(sector_metric, ascending=False)
-                    rising_sectors = sector_board.head(5)
-                    falling_sectors = sector_board.tail(5).sort_values(sector_metric)
-                    st.markdown("### Canonical constituent diagnostics · Where stock baskets are moving")
-                    st.caption(f"Equal-weight canonical constituent returns versus NIFTY 50 · {sector_period} window · diagnostic only; not the official sector-index strength ranking")
-                    climb_col, fall_col = st.columns(2, gap="medium")
-                    for board_col, board_title, board_data, board_color in [
-                        (climb_col, "CLIMBERS", rising_sectors, "#329b72"),
-                        (fall_col, "FALLERS", falling_sectors, "#c56b72"),
-                    ]:
-                        with board_col:
-                            st.markdown(f'<div style="font-size:12px;font-weight:800;letter-spacing:1px;color:{board_color};margin:4px 0 8px;">{board_title}</div>', unsafe_allow_html=True)
-                            for rank_no, (_, sector_item) in enumerate(board_data.iterrows(), 1):
-                                score = float(sector_item[sector_metric])
-                                st.markdown(
-                                    f'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 9px;border-bottom:1px solid rgba(130,145,135,.25);">'
-                                    f'<b>{rank_no}. {html.escape(str(sector_item["Sector"]))}</b>'
-                                    f'<span style="font-weight:800;color:{board_color};">{score:+.2f} pp</span></div>',
-                                    unsafe_allow_html=True,
-                                )
-                if rotation_rows:
-                    zone_colors = {"Leading": "#198754", "Weakening": "#b45309", "Improving": "#2864c5", "Lagging": "#dc3545"}
-                    zone_order = {"Leading": 0, "Improving": 1, "Weakening": 2, "Lagging": 3}
-                    for item in rotation_rows:
-                        item["Changed this week"] = item["Previous zone"] != item["Current zone"]
-                        item["Signal"] = f'{item["Previous zone"]} → {item["Current zone"]}' if item["Changed this week"] else f'{item["Current zone"]} · holding'
-                    top_rotation_signals = sorted(
-                        rotation_rows,
-                        key=lambda x: (
-                            not x["Changed this week"], zone_order.get(x["Current zone"], 4),
-                            -float(x.get("Relative return vs NIFTY 50 (pp)", -999))
-                        )
-                    )[:6]
-                    st.markdown("### Canonical constituent-sector transitions · diagnostic")
-                    st.caption("These transitions describe canonical stock-derived parent-sector diagnostics only. Official sector-index zones are shown in the primary model below.")
-                    pills = []
-                    for item in top_rotation_signals:
-                        sector_name = item["Sector"]
-                        transition = item["Signal"]
-                        color = zone_colors.get(item["Current zone"], "#64748b")
-                        stamp = item["Last source bar"]
-                        pills.append(
-                            f'<div style="display:inline-flex;flex-wrap:wrap;align-items:center;gap:10px;'
-                            f'border:2px solid {color}55;border-radius:999px;background:rgba(255,255,255,.025);'
-                            f'padding:10px 18px;margin:0 8px 8px 0;font-size:clamp(14px,1.5vw,19px);font-weight:650;">'
-                            f'<span style="color:var(--text-color);">{html.escape(sector_name)}</span>'
-                            f'<span style="color:{color};">{html.escape(transition)}</span>'
-                            f'<span style="font-size:11px;font-weight:400;opacity:.7;">{html.escape(stamp)}</span></div>'
-                        )
-                    st.markdown('<div style="background:rgba(80,120,200,.07);border-radius:24px;padding:18px;">' + "".join(pills) + '</div>', unsafe_allow_html=True)
-                    with st.expander("View all current rotation zones", expanded=False):
-                        current_zones = sorted(rotation_rows, key=lambda x: (zone_order.get(x["Current zone"], 4), -float(x.get("Relative return vs NIFTY 50 (pp)", -999))))
-                        current_zones = pd.DataFrame(current_zones)[["Sector", "Zone entry date", "Days in current zone", "Previous zone", "Current zone", "Signal", "Relative return vs NIFTY 50 (pp)", "Last source bar"]]
-                        st.dataframe(_style_rotation_table(pd.DataFrame(current_zones), zone_columns=("Previous zone", "Current zone"), transition_columns=("Signal",)), use_container_width=True, hide_index=True)
-                else:
-                    st.warning("Insufficient NIFTY 50 benchmark or constituent history for canonical sector rotation. No sector zones have been substituted.")
-        
-                # Constituent stock-level rotation for each conventional NSE sector.
-                SECTOR_STOCKS = {
-                    "IT": ["TCS.NS","INFY.NS","HCLTECH.NS","WIPRO.NS","TECHM.NS","LTIM.NS","PERSISTENT.NS","COFORGE.NS","MPHASIS.NS","OFSS.NS"],
-                    "Pharma": ["SUNPHARMA.NS","DRREDDY.NS","CIPLA.NS","DIVISLAB.NS","TORNTPHARM.NS","LUPIN.NS","AUROPHARMA.NS","ALKEM.NS","ZYDUSLIFE.NS","MANKIND.NS"],
-                    "Auto": ["MARUTI.NS","M&M.NS","TATAMOTORS.NS","BAJAJ-AUTO.NS","EICHERMOT.NS","HEROMOTOCO.NS","TVSMOTOR.NS","ASHOKLEY.NS","BOSCHLTD.NS","MOTHERSON.NS"],
-                    "Metal": ["TATASTEEL.NS","JSWSTEEL.NS","HINDALCO.NS","VEDL.NS","COALINDIA.NS","JINDALSTEL.NS","NMDC.NS","SAIL.NS","NATIONALUM.NS","HINDZINC.NS"],
-                    "Energy": ["RELIANCE.NS","ONGC.NS","NTPC.NS","POWERGRID.NS","BPCL.NS","IOC.NS","GAIL.NS","TATAPOWER.NS","ADANIGREEN.NS","JSWENERGY.NS"],
-                    "FMCG": ["HINDUNILVR.NS","ITC.NS","NESTLEIND.NS","BRITANNIA.NS","TATACONSUM.NS","GODREJCP.NS","DABUR.NS","MARICO.NS","COLPAL.NS","UNITDSPR.NS"],
-                    "Realty": ["DLF.NS","GODREJPROP.NS","OBEROIRLTY.NS","PRESTIGE.NS","PHOENIXLTD.NS","LODHA.NS","BRIGADE.NS","SOBHA.NS","MAHLIFE.NS","ANANTRAJ.NS"],
-                    "Financial Services": ["HDFCBANK.NS","ICICIBANK.NS","SBIN.NS","AXISBANK.NS","KOTAKBANK.NS","BAJFINANCE.NS","BAJAJFINSV.NS","SHRIRAMFIN.NS","CHOLAFIN.NS","PFC.NS"],
-                    "PSU Bank": ["SBIN.NS","BANKBARODA.NS","CANBK.NS","PNB.NS","UNIONBANK.NS","INDIANB.NS","IOB.NS","MAHABANK.NS","CENTRALBK.NS","UCOBANK.NS"],
-                    "Media": ["SUNTV.NS","ZEEL.NS","NETWORK18.NS","TVTODAY.NS","PVRINOX.NS","SAREGAMA.NS","NAZARA.NS","DBCORP.NS"],
-                    "Infrastructure": ["LT.NS","ADANIPORTS.NS","ADANIENT.NS","SIEMENS.NS","ABB.NS","BHEL.NS","IRB.NS","KEC.NS","KALPATPOWR.NS","NBCC.NS"],
-                    "Consumption": ["TITAN.NS","TRENT.NS","DMART.NS","ETERNAL.NS","NYKAA.NS","INDIGO.NS","JUBLFOOD.NS","PAGEIND.NS","ASIANPAINT.NS","HAVELLS.NS"],
-                }
-                # Breadth is calculated from the same canonical sector members and close series
-                # used above for sector rotation. This keeps all 19 parent sectors aligned.
-                sector_breadth_columns = [
-                    "Stocks measured", "Weekly positive breadth %", "Weekly strong breadth %",
-                    "Above 20 DMA %", "Above 50 DMA %",
-                    "20 DMA breadth change (pp)", "50 DMA breadth change (pp)"
-                ]
-                sector_breadth_df = (
-                    pd.DataFrame(sector_rows)[["Sector"] + sector_breadth_columns].copy()
-                    if sector_rows else pd.DataFrame(columns=["Sector"] + sector_breadth_columns)
+            if sector_rows:
+                sector_board = pd.DataFrame(sector_rows)
+                sector_period = st.segmented_control(
+                    "Rank sector relative strength by period",
+                    ["1D", "1W", "3W", "6W"], default="1W",
+                    key="sector_rotation_period",
                 )
-                if not sector_breadth_df.empty:
-                    st.subheader("Sector participation breadth · weekly improvement")
-                    st.caption("Equal-weight canonical sector constituents. Weekly positive = return above 0%; weekly strong = return at least +1%. DMA breadth changes compare the latest session with five sessions earlier. These are confirmation metrics, not changes to rotation scores.")
-                    st.markdown("**Visual ranking · sectors with improving breadth**")
-                    breadth_rank = sector_breadth_df.copy()
-                    breadth_rank["Breadth improvement score (pp)"] = breadth_rank[["20 DMA breadth change (pp)", "50 DMA breadth change (pp)"]].mean(axis=1)
-                    breadth_rank = breadth_rank.dropna(subset=["Breadth improvement score (pp)"]).sort_values("Breadth improvement score (pp)", ascending=False).head(8)
-                    if not breadth_rank.empty:
-                        breadth_chart = px.bar(
-                            breadth_rank.sort_values("Breadth improvement score (pp)", ascending=True),
-                            x=["20 DMA breadth change (pp)", "50 DMA breadth change (pp)"],
-                            y="Sector", orientation="h", barmode="group",
-                            title="Change in constituent participation · latest session vs five sessions earlier",
-                            labels={"value":"Breadth change (percentage points)", "variable":"Breadth measure"},
-                            template="plotly_white",
-                            color_discrete_sequence=["#16a085", "#3b82f6"],
-                        )
-                        breadth_chart.add_vline(x=0, line_color="#64748b", line_dash="dash")
-                        breadth_chart.update_layout(height=max(340, 48 * len(breadth_rank)), margin=dict(l=8,r=12,t=55,b=35), legend_title_text="", yaxis_title="", xaxis_title="Change in breadth (percentage points)")
-                        st.plotly_chart(breadth_chart, use_container_width=True, config={"displaylogo":False}, key="sector_breadth_improvement_ranking")
-                        st.caption("Ranked by the average of 20 DMA and 50 DMA breadth changes. Positive bars indicate more constituents above the moving average than five sessions earlier; negative bars indicate deterioration. This ranking is a separate confirmation, not part of the existing sector score.")
-                    else:
-                        st.info("Insufficient constituent history to rank breadth improvement.")
-                    st.markdown("**Top five · improving breadth detail**")
-                    st.dataframe(breadth_rank.sort_values("Breadth improvement score (pp)", ascending=False).head(5), use_container_width=True, hide_index=True)
-                    st.markdown("**All sectors · participation snapshot**")
-                    st.dataframe(sector_breadth_df.sort_values("Weekly positive breadth %", ascending=False), use_container_width=True, hide_index=True)
-                with st.expander("Sector constituent stocks · stock-level rotation and transitions", expanded=True):
-                    sector_choice = st.selectbox("Choose sector to inspect its stocks", sorted(SECTOR_STOCKS.keys()), key="sector_stock_rotation_choice")
-                    sector_symbols = SECTOR_STOCKS[sector_choice]
-                    sector_stock_tickers = tuple(sorted(set(sector_symbols + ["^NSEI"])))
-                    @st.cache_data(ttl=900, show_spinner=False)
-                    def _sector_stock_download(symbols):
-                        try:
-                            return yf.download(list(symbols), period="1y", interval="1d", group_by="ticker", auto_adjust=True, progress=False, threads=False)
-                        except Exception:
-                            return pd.DataFrame()
-                    if st.button("↻ Refresh sector constituent data", key="refresh_sector_constituents"):
-                        _sector_stock_download.clear()
-                    with st.spinner(f"Fetching constituent history for {sector_choice}…"):
-                        sector_raw = _sector_stock_download(sector_stock_tickers)
-                    def _sector_stock_close(symbol):
-                        try:
-                            if isinstance(sector_raw.columns, pd.MultiIndex):
-                                if (symbol, "Close") in sector_raw.columns:
-                                    return sector_raw[(symbol, "Close")].dropna()
-                                if ("Close", symbol) in sector_raw.columns:
-                                    return sector_raw[("Close", symbol)].dropna()
-                            elif symbol == sector_stock_tickers[0] and "Close" in sector_raw.columns:
-                                return sector_raw["Close"].dropna()
-                        except Exception:
-                            pass
-                        return pd.Series(dtype=float)
-                    sector_bench = _sector_stock_close("^NSEI")
-                    constituent_rows = []
-                    constituent_transitions = []
-                    for symbol in sector_symbols:
-                        close = _sector_stock_close(symbol)
-                        if len(close) < 60 or len(sector_bench) < 60:
-                            continue
-                        close = close.sort_index()
-                        aligned_stock = pd.concat([close.rename("stock"), sector_bench.rename("bench")], axis=1).dropna()
-                        if len(aligned_stock) < 60:
-                            continue
-                        def _stock_rotation_zone(position):
-                            return relative_rotation_zone(aligned_stock, position)
-                        current_stock_zone = _stock_rotation_zone(len(aligned_stock)-1)
-                        prior_stock_zone = _stock_rotation_zone(len(aligned_stock)-6) if len(aligned_stock) >= 27 else None
-                        stock_zone_history = pd.Series(
-                            [_stock_rotation_zone(pos) for pos in range(len(aligned_stock))],
-                            index=aligned_stock.index,
-                        ) if len(aligned_stock) >= 64 else pd.Series(dtype="object")
-                        stock_zone_days, stock_zone_entry = _zone_streak_details(stock_zone_history)
-                        last_close = float(close.iloc[-1])
-                        previous_close = float(close.iloc[-2])
-                        ema50 = close.ewm(span=50, adjust=False, min_periods=50).mean().iloc[-1]
-                        rel1_now = (aligned_stock["stock"].iloc[-1] / aligned_stock["stock"].iloc[-22] - 1) * 100 - (aligned_stock["bench"].iloc[-1] / aligned_stock["bench"].iloc[-22] - 1) * 100
-                        rel3_now = (aligned_stock["stock"].iloc[-1] / aligned_stock["stock"].iloc[-min(64,len(aligned_stock))] - 1) * 100 - (aligned_stock["bench"].iloc[-1] / aligned_stock["bench"].iloc[-min(64,len(aligned_stock))] - 1) * 100
-                        change = f"{prior_stock_zone} → {current_stock_zone}" if prior_stock_zone and current_stock_zone and prior_stock_zone != current_stock_zone else "No zone change"
-                        if prior_stock_zone and current_stock_zone and prior_stock_zone != current_stock_zone:
-                            constituent_transitions.append({"Stock":symbol.replace(".NS",""),"Transition":change})
-                        constituent_rows.append({"Stock":symbol.replace(".NS",""),"Microsector":CANONICAL_MICROSECTOR_SYMBOL_MAP.get(symbol.replace(".NS","").upper(), "Not in Nifty 500 mapping"),"Zone entry date":stock_zone_entry or "—","Days in current zone":stock_zone_days if stock_zone_days else "Insufficient history","Rotation zone":current_stock_zone,"Zone change (5 sessions)":change,"1D %":(last_close/previous_close-1)*100 if previous_close else np.nan,"1M %":(last_close/float(close.iloc[-min(22,len(close))])-1)*100,"3M %":(last_close/float(close.iloc[-min(64,len(close))])-1)*100,"1M vs NIFTY 50 (pp)":rel1_now,"3M vs NIFTY 50 (pp)":rel3_now,"Above 50 EMA":bool(last_close>ema50) if pd.notna(ema50) else "Insufficient history"})
-                    if constituent_rows:
-                        constituent_df = pd.DataFrame(constituent_rows)
-                        st.caption(f"{sector_choice} · {len(constituent_df)} of {len(sector_symbols)} mapped constituents with usable price history. Stock zones compare relative 1M and 3M returns against NIFTY 50.")
-                        counts = constituent_df["Rotation zone"].value_counts()
-                        zcols = st.columns(4)
-                        zcolors = {"Leading":"#198754","Improving":"#2864c5","Weakening":"#c27c16","Lagging":"#c92a2a"}
-                        for zi, zname in enumerate(["Leading","Improving","Weakening","Lagging"]):
-                            with zcols[zi]:
-                                st.metric(zname, int(counts.get(zname,0)))
-                        st.dataframe(_style_rotation_table(constituent_df.sort_values(["Rotation zone","3M vs NIFTY 50 (pp)"],ascending=[True,False]), zone_columns=("Rotation zone",), transition_columns=("Zone change (5 sessions)",)),use_container_width=True,hide_index=True)
-                        st.markdown("**Stocks changing rotation zone over the latest five available sessions**")
-                        if constituent_transitions:
-                            st.dataframe(_style_rotation_table(pd.DataFrame(constituent_transitions), transition_columns=("Transition",)),use_container_width=True,hide_index=True)
-                        else:
-                            st.info("No constituent stock zone changes detected over the latest five available sessions.")
-                        st.markdown("**Strongest stocks in this sector**")
-                        st.dataframe(_style_rotation_table(constituent_df.sort_values("3M vs NIFTY 50 (pp)",ascending=False).head(5)[["Stock","Microsector","Rotation zone","1D %","1M %","3M %","1M vs NIFTY 50 (pp)","3M vs NIFTY 50 (pp)"]], zone_columns=("Rotation zone",)),use_container_width=True,hide_index=True)
-                    else:
-                        st.warning("No constituent price history returned for this sector. No sample values are shown.")
-        
-                if sector_rows:
-                    sec = pd.DataFrame(sector_rows).sort_values("Relative return vs NIFTY (pp)", ascending=False)
-                    st.dataframe(sec, use_container_width=True, hide_index=True)
-
-
-                    sector_export = sec.copy()
-                    st.download_button(
-                        "⬇ Download Sector Rotation CSV",
-                        sector_export.to_csv(index=False).encode("utf-8-sig"),
-                        file_name="sector_rotation_dashboard.csv", mime="text/csv", key="download_sector_rotation_csv"
+                sector_metric = {"1D": "1D vs NIFTY 50 (pp)", "1W": "1W vs NIFTY 50 (pp)",
+                                 "3W": "3W vs NIFTY 50 (pp)", "6W": "6W vs NIFTY 50 (pp)"}[sector_period]
+                sector_board = sector_board.dropna(subset=[sector_metric]).sort_values(sector_metric, ascending=False)
+                rising_sectors = sector_board.head(5)
+                falling_sectors = sector_board.tail(5).sort_values(sector_metric)
+                st.markdown("### Canonical constituent diagnostics · Where stock baskets are moving")
+                st.caption(f"Equal-weight canonical constituent returns versus NIFTY 50 · {sector_period} window · diagnostic only; not the official sector-index strength ranking")
+                climb_col, fall_col = st.columns(2, gap="medium")
+                for board_col, board_title, board_data, board_color in [
+                    (climb_col, "CLIMBERS", rising_sectors, "#329b72"),
+                    (fall_col, "FALLERS", falling_sectors, "#c56b72"),
+                ]:
+                    with board_col:
+                        st.markdown(f'<div style="font-size:12px;font-weight:800;letter-spacing:1px;color:{board_color};margin:4px 0 8px;">{board_title}</div>', unsafe_allow_html=True)
+                        for rank_no, (_, sector_item) in enumerate(board_data.iterrows(), 1):
+                            score = float(sector_item[sector_metric])
+                            st.markdown(
+                                f'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 9px;border-bottom:1px solid rgba(130,145,135,.25);">'
+                                f'<b>{rank_no}. {html.escape(str(sector_item["Sector"]))}</b>'
+                                f'<span style="font-weight:800;color:{board_color};">{score:+.2f} pp</span></div>',
+                                unsafe_allow_html=True,
+                            )
+            if rotation_rows:
+                zone_colors = {"Leading": "#198754", "Weakening": "#b45309", "Improving": "#2864c5", "Lagging": "#dc3545"}
+                zone_order = {"Leading": 0, "Improving": 1, "Weakening": 2, "Lagging": 3}
+                for item in rotation_rows:
+                    item["Changed this week"] = item["Previous zone"] != item["Current zone"]
+                    item["Signal"] = f'{item["Previous zone"]} → {item["Current zone"]}' if item["Changed this week"] else f'{item["Current zone"]} · holding'
+                top_rotation_signals = sorted(
+                    rotation_rows,
+                    key=lambda x: (
+                        not x["Changed this week"], zone_order.get(x["Current zone"], 4),
+                        -float(x.get("Relative return vs NIFTY 50 (pp)", -999))
                     )
-                    fpi_frame, fpi_period, fpi_url, fpi_error = fetch_latest_fpi_sector_report()
-                    # Explicit crosswalk from NSDL/BSE industry categories to the dashboard's
-                    # existing broad sector baskets. This is a separate confirmation overlay;
-                    # it never contributes to the existing rotation score or zone.
-                    fpi_sector_crosswalk = {
-                        "IT": ["Information Technology"],
-                        "Auto": ["Automobile and Auto Components"],
-                        "Realty": ["Realty"],
-                        "Consumption": ["Consumer Durables", "Consumer Services", "Fast Moving Consumer Goods"],
-                        "Infrastructure": ["Capital Goods", "Construction", "Construction Materials"],
-                        "Financial Services": ["Financial Services"],
-                        "Pharma": ["Healthcare"],
-                        "Metal": ["Metals & Mining"],
-                        "FMCG": ["Fast Moving Consumer Goods"],
-                        "Energy": ["Oil, Gas & Consumable Fuels", "Power", "Utilities"],
-                        "Media": ["Media, Entertainment & Publication"],
-                    }
-                    fpi_by_industry = {}
-                    if not fpi_frame.empty and {"NSDL sector", "FPI net equity investment (₹ crore)"}.issubset(fpi_frame.columns):
-                        fpi_by_industry = dict(zip(fpi_frame["NSDL sector"].astype(str), pd.to_numeric(fpi_frame["FPI net equity investment (₹ crore)"], errors="coerce")))
-                    mapped_rows = []
-                    for terminal_sector, nsdl_names in fpi_sector_crosswalk.items():
-                        found = [(name, fpi_by_industry[name]) for name in nsdl_names if name in fpi_by_industry and pd.notna(fpi_by_industry[name])]
-                        mapped_rows.append({
-                            "Sector": terminal_sector,
-                            "Mapped NSDL industries": ", ".join(name for name, _ in found) if found else "No direct mapping",
-                            "FPI net flow (₹ Cr)": sum(float(value) for _, value in found) if found else np.nan,
-                            "FPI flow signal": ("Net inflow" if sum(float(value) for _, value in found) > 0 else "Net outflow" if sum(float(value) for _, value in found) < 0 else "Flat") if found else "Unavailable",
-                        })
-                    fpi_mapped = pd.DataFrame(mapped_rows)
-                    st.markdown("### Confirmation layer · MFI, volume and institutional activity")
-                    st.caption("MFI uses sector-index OHLCV where supplied. Volume compares the latest bar with the prior 20-session average. NSDL FPI is fortnightly equity net investment, mapped to broad dashboard sectors as a separate confirmation only. No DII sector flow is inferred. None of these fields changes the existing rotation ranking.")
-                    confirmation_view = sec[["Sector", "MFI 14", "Volume vs 20D avg", "Flow signal", "Volume signal", "Last source bar"]].copy()
-                    confirmation_view = confirmation_view.merge(fpi_mapped[["Sector", "FPI net flow (₹ Cr)", "FPI flow signal"]], on="Sector", how="left")
-                    confirmation_cols = ["Sector", "MFI 14", "Volume vs 20D avg", "Flow signal", "Volume signal", "FPI net flow (₹ Cr)", "FPI flow signal", "Last source bar"]
-                    st.dataframe(_style_rotation_table(confirmation_view[confirmation_cols].sort_values("MFI 14", ascending=False, na_position="last")), use_container_width=True, hide_index=True)
-                    with st.expander("Official FPI sector investment · NSDL", expanded=True):
-                        if not fpi_frame.empty:
-                            st.caption(f"Official fortnightly FPI equity net investment · report period: {fpi_period} · source: NSDL. Values are ₹ crore; positive = net investment, negative = net withdrawal.")
-                            st.dataframe(_style_rotation_table(fpi_frame.sort_values("FPI net equity investment (₹ crore)", ascending=False)), use_container_width=True, hide_index=True)
-                            st.markdown(f"[Open original NSDL report]({fpi_url})")
-                            st.markdown("**Mapped dashboard-sector view**")
-                            st.dataframe(_style_rotation_table(fpi_mapped), use_container_width=True, hide_index=True)
-                        else:
-                            st.warning(f"Official FPI sector report could not be parsed: {fpi_error or 'No report data returned'}. Existing rotation scores are unaffected.")
-                            st.markdown(f"[Open NSDL official FPI report archive]({fpi_url})")
-                        st.caption("Crosswalk note: broad baskets may combine several NSDL industries. PSU Bank is not separately disclosed by NSDL, and DII sector flows are not present in this FPI report. Unmapped micro-industries must remain unavailable rather than inherit a misleading parent value.")
-                    with st.expander("Institutional flow data sources · official reports", expanded=False):
-                        st.caption("These are separate source feeds with different reporting frequencies. They are not combined into a single daily sector-flow figure.")
-                        st.markdown("- **FPI sector allocation · fortnightly:** [NSDL sector-wise FPI report](https://www.fpi.nsdl.co.in/web/Reports/FPI_Fortnightly_Selection.aspx) · [CDSL FPI reports](https://www.cdslindia.com/Publications/ForeignPortInvestor.html)")
-                        st.markdown("- **Domestic mutual-fund holdings · monthly/periodic:** [AMFI portfolio disclosures](https://www.amfiindia.com/online-center/portfolio-disclosure) · changes in holdings are an allocation proxy, not direct DII net purchases.")
-                        st.markdown("- **Daily aggregate FII/FPI and DII activity:** [NSE FII/DII reports](https://www.nseindia.com/reports/fii-dii) · market-wide totals only, not sector-wise flows.")
-                        st.info("Next integration step: import and validate the official NSDL/CDSL sector report and AMFI portfolio files. Until their formats and dates are verified, sector-level institutional flow remains Unavailable rather than being estimated or fabricated.")
-                    # Follow the same period selected for the climbers/fallers board above.
-                    chart_metric = sector_metric
-                    chart_period_label = {"1D": "1-day", "1W": "1-week", "3W": "3-week", "6W": "6-week"}[sector_period]
-                    chart_sec = sec.dropna(subset=[chart_metric]).copy()
-                    chart_sec["Direction"] = np.where(chart_sec[chart_metric] >= 0, "Outperforming", "Underperforming")
-                    if not chart_sec.empty:
-                        fig = px.bar(
-                            chart_sec.sort_values(chart_metric),
-                            x=chart_metric,
-                            y="Sector",
-                            color="Direction",
-                            color_discrete_map={"Outperforming":"#22c55e","Underperforming":"#ef4444"},
-                            orientation="h",
-                            template="plotly_dark",
-                            title=f"{chart_period_label} sector relative performance vs NIFTY 50",
-                            labels={chart_metric: f"{chart_period_label} relative return vs NIFTY 50 (percentage points)"}
-                        )
-                        fig.update_layout(height=440, yaxis_title="Sector", xaxis_title=f"{chart_period_label} relative return vs NIFTY 50 (pp)")
-                        st.plotly_chart(fig, use_container_width=True)
-                    else:
-                        st.warning(f"No overlapping {chart_period_label} sector and NIFTY 50 data is available for the bar chart.")
+                )[:6]
+                st.markdown("### Canonical constituent-sector transitions · diagnostic")
+                st.caption("These transitions describe canonical stock-derived parent-sector diagnostics only. Official sector-index zones are shown in the primary model below.")
+                pills = []
+                for item in top_rotation_signals:
+                    sector_name = item["Sector"]
+                    transition = item["Signal"]
+                    color = zone_colors.get(item["Current zone"], "#64748b")
+                    stamp = item["Last source bar"]
+                    pills.append(
+                        f'<div style="display:inline-flex;flex-wrap:wrap;align-items:center;gap:10px;'
+                        f'border:2px solid {color}55;border-radius:999px;background:rgba(255,255,255,.025);'
+                        f'padding:10px 18px;margin:0 8px 8px 0;font-size:clamp(14px,1.5vw,19px);font-weight:650;">'
+                        f'<span style="color:var(--text-color);">{html.escape(sector_name)}</span>'
+                        f'<span style="color:{color};">{html.escape(transition)}</span>'
+                        f'<span style="font-size:11px;font-weight:400;opacity:.7;">{html.escape(stamp)}</span></div>'
+                    )
+                st.markdown('<div style="background:rgba(80,120,200,.07);border-radius:24px;padding:18px;">' + "".join(pills) + '</div>', unsafe_allow_html=True)
+                with st.expander("View all current rotation zones", expanded=False):
+                    current_zones = sorted(rotation_rows, key=lambda x: (zone_order.get(x["Current zone"], 4), -float(x.get("Relative return vs NIFTY 50 (pp)", -999))))
+                    current_zones = pd.DataFrame(current_zones)[["Sector", "Zone entry date", "Days in current zone", "Previous zone", "Current zone", "Signal", "Relative return vs NIFTY 50 (pp)", "Last source bar"]]
+                    st.dataframe(_style_rotation_table(pd.DataFrame(current_zones), zone_columns=("Previous zone", "Current zone"), transition_columns=("Signal",)), use_container_width=True, hide_index=True)
+            else:
+                st.warning("Insufficient NIFTY 50 benchmark or constituent history for canonical sector rotation. No sector zones have been substituted.")
+    
+            # Constituent stock-level rotation for each conventional NSE sector.
+            SECTOR_STOCKS = {
+                "IT": ["TCS.NS","INFY.NS","HCLTECH.NS","WIPRO.NS","TECHM.NS","LTIM.NS","PERSISTENT.NS","COFORGE.NS","MPHASIS.NS","OFSS.NS"],
+                "Pharma": ["SUNPHARMA.NS","DRREDDY.NS","CIPLA.NS","DIVISLAB.NS","TORNTPHARM.NS","LUPIN.NS","AUROPHARMA.NS","ALKEM.NS","ZYDUSLIFE.NS","MANKIND.NS"],
+                "Auto": ["MARUTI.NS","M&M.NS","TATAMOTORS.NS","BAJAJ-AUTO.NS","EICHERMOT.NS","HEROMOTOCO.NS","TVSMOTOR.NS","ASHOKLEY.NS","BOSCHLTD.NS","MOTHERSON.NS"],
+                "Metal": ["TATASTEEL.NS","JSWSTEEL.NS","HINDALCO.NS","VEDL.NS","COALINDIA.NS","JINDALSTEL.NS","NMDC.NS","SAIL.NS","NATIONALUM.NS","HINDZINC.NS"],
+                "Energy": ["RELIANCE.NS","ONGC.NS","NTPC.NS","POWERGRID.NS","BPCL.NS","IOC.NS","GAIL.NS","TATAPOWER.NS","ADANIGREEN.NS","JSWENERGY.NS"],
+                "FMCG": ["HINDUNILVR.NS","ITC.NS","NESTLEIND.NS","BRITANNIA.NS","TATACONSUM.NS","GODREJCP.NS","DABUR.NS","MARICO.NS","COLPAL.NS","UNITDSPR.NS"],
+                "Realty": ["DLF.NS","GODREJPROP.NS","OBEROIRLTY.NS","PRESTIGE.NS","PHOENIXLTD.NS","LODHA.NS","BRIGADE.NS","SOBHA.NS","MAHLIFE.NS","ANANTRAJ.NS"],
+                "Financial Services": ["HDFCBANK.NS","ICICIBANK.NS","SBIN.NS","AXISBANK.NS","KOTAKBANK.NS","BAJFINANCE.NS","BAJAJFINSV.NS","SHRIRAMFIN.NS","CHOLAFIN.NS","PFC.NS"],
+                "PSU Bank": ["SBIN.NS","BANKBARODA.NS","CANBK.NS","PNB.NS","UNIONBANK.NS","INDIANB.NS","IOB.NS","MAHABANK.NS","CENTRALBK.NS","UCOBANK.NS"],
+                "Media": ["SUNTV.NS","ZEEL.NS","NETWORK18.NS","TVTODAY.NS","PVRINOX.NS","SAREGAMA.NS","NAZARA.NS","DBCORP.NS"],
+                "Infrastructure": ["LT.NS","ADANIPORTS.NS","ADANIENT.NS","SIEMENS.NS","ABB.NS","BHEL.NS","IRB.NS","KEC.NS","KALPATPOWR.NS","NBCC.NS"],
+                "Consumption": ["TITAN.NS","TRENT.NS","DMART.NS","ETERNAL.NS","NYKAA.NS","INDIGO.NS","JUBLFOOD.NS","PAGEIND.NS","ASIANPAINT.NS","HAVELLS.NS"],
+            }
+            # Breadth is calculated from the same canonical sector members and close series
+            # used above for sector rotation. This keeps all 19 parent sectors aligned.
+            sector_breadth_columns = [
+                "Stocks measured", "Weekly positive breadth %", "Weekly strong breadth %",
+                "Above 20 DMA %", "Above 50 DMA %",
+                "20 DMA breadth change (pp)", "50 DMA breadth change (pp)"
+            ]
+            sector_breadth_df = (
+                pd.DataFrame(sector_rows)[["Sector"] + sector_breadth_columns].copy()
+                if sector_rows else pd.DataFrame(columns=["Sector"] + sector_breadth_columns)
+            )
+            if not sector_breadth_df.empty:
+                st.subheader("Sector participation breadth · weekly improvement")
+                st.caption("Equal-weight canonical sector constituents. Weekly positive = return above 0%; weekly strong = return at least +1%. DMA breadth changes compare the latest session with five sessions earlier. These are confirmation metrics, not changes to rotation scores.")
+                st.markdown("**Visual ranking · sectors with improving breadth**")
+                breadth_rank = sector_breadth_df.copy()
+                breadth_rank["Breadth improvement score (pp)"] = breadth_rank[["20 DMA breadth change (pp)", "50 DMA breadth change (pp)"]].mean(axis=1)
+                breadth_rank = breadth_rank.dropna(subset=["Breadth improvement score (pp)"]).sort_values("Breadth improvement score (pp)", ascending=False).head(8)
+                if not breadth_rank.empty:
+                    breadth_chart = px.bar(
+                        breadth_rank.sort_values("Breadth improvement score (pp)", ascending=True),
+                        x=["20 DMA breadth change (pp)", "50 DMA breadth change (pp)"],
+                        y="Sector", orientation="h", barmode="group",
+                        title="Change in constituent participation · latest session vs five sessions earlier",
+                        labels={"value":"Breadth change (percentage points)", "variable":"Breadth measure"},
+                        template="plotly_white",
+                        color_discrete_sequence=["#16a085", "#3b82f6"],
+                    )
+                    breadth_chart.add_vline(x=0, line_color="#64748b", line_dash="dash")
+                    breadth_chart.update_layout(height=max(340, 48 * len(breadth_rank)), margin=dict(l=8,r=12,t=55,b=35), legend_title_text="", yaxis_title="", xaxis_title="Change in breadth (percentage points)")
+                    st.plotly_chart(breadth_chart, use_container_width=True, config={"displaylogo":False}, key="sector_breadth_improvement_ranking")
+                    st.caption("Ranked by the average of 20 DMA and 50 DMA breadth changes. Positive bars indicate more constituents above the moving average than five sessions earlier; negative bars indicate deterioration. This ranking is a separate confirmation, not part of the existing sector score.")
                 else:
-                    st.warning("No sector index series were returned by the public source. No values have been substituted.")
-        
+                    st.info("Insufficient constituent history to rank breadth improvement.")
+                st.markdown("**Top five · improving breadth detail**")
+                st.dataframe(breadth_rank.sort_values("Breadth improvement score (pp)", ascending=False).head(5), use_container_width=True, hide_index=True)
+                st.markdown("**All sectors · participation snapshot**")
+                st.dataframe(sector_breadth_df.sort_values("Weekly positive breadth %", ascending=False), use_container_width=True, hide_index=True)
+            with st.expander("Sector constituent stocks · stock-level rotation and transitions", expanded=True):
+                sector_choice = st.selectbox("Choose sector to inspect its stocks", sorted(SECTOR_STOCKS.keys()), key="sector_stock_rotation_choice")
+                sector_symbols = SECTOR_STOCKS[sector_choice]
+                sector_stock_tickers = tuple(sorted(set(sector_symbols + ["^NSEI"])))
+                @st.cache_data(ttl=900, show_spinner=False)
+                def _sector_stock_download(symbols):
+                    try:
+                        return yf.download(list(symbols), period="1y", interval="1d", group_by="ticker", auto_adjust=True, progress=False, threads=False)
+                    except Exception:
+                        return pd.DataFrame()
+                if st.button("↻ Refresh sector constituent data", key="refresh_sector_constituents"):
+                    _sector_stock_download.clear()
+                with st.spinner(f"Fetching constituent history for {sector_choice}…"):
+                    sector_raw = _sector_stock_download(sector_stock_tickers)
+                def _sector_stock_close(symbol):
+                    try:
+                        if isinstance(sector_raw.columns, pd.MultiIndex):
+                            if (symbol, "Close") in sector_raw.columns:
+                                return sector_raw[(symbol, "Close")].dropna()
+                            if ("Close", symbol) in sector_raw.columns:
+                                return sector_raw[("Close", symbol)].dropna()
+                        elif symbol == sector_stock_tickers[0] and "Close" in sector_raw.columns:
+                            return sector_raw["Close"].dropna()
+                    except Exception:
+                        pass
+                    return pd.Series(dtype=float)
+                sector_bench = _sector_stock_close("^NSEI")
+                constituent_rows = []
+                constituent_transitions = []
+                for symbol in sector_symbols:
+                    close = _sector_stock_close(symbol)
+                    if len(close) < 60 or len(sector_bench) < 60:
+                        continue
+                    close = close.sort_index()
+                    aligned_stock = pd.concat([close.rename("stock"), sector_bench.rename("bench")], axis=1).dropna()
+                    if len(aligned_stock) < 60:
+                        continue
+                    def _stock_rotation_zone(position):
+                        return relative_rotation_zone(aligned_stock, position)
+                    current_stock_zone = _stock_rotation_zone(len(aligned_stock)-1)
+                    prior_stock_zone = _stock_rotation_zone(len(aligned_stock)-6) if len(aligned_stock) >= 27 else None
+                    stock_zone_history = pd.Series(
+                        [_stock_rotation_zone(pos) for pos in range(len(aligned_stock))],
+                        index=aligned_stock.index,
+                    ) if len(aligned_stock) >= 64 else pd.Series(dtype="object")
+                    stock_zone_days, stock_zone_entry = _zone_streak_details(stock_zone_history)
+                    last_close = float(close.iloc[-1])
+                    previous_close = float(close.iloc[-2])
+                    ema50 = close.ewm(span=50, adjust=False, min_periods=50).mean().iloc[-1]
+                    rel1_now = (aligned_stock["stock"].iloc[-1] / aligned_stock["stock"].iloc[-22] - 1) * 100 - (aligned_stock["bench"].iloc[-1] / aligned_stock["bench"].iloc[-22] - 1) * 100
+                    rel3_now = (aligned_stock["stock"].iloc[-1] / aligned_stock["stock"].iloc[-min(64,len(aligned_stock))] - 1) * 100 - (aligned_stock["bench"].iloc[-1] / aligned_stock["bench"].iloc[-min(64,len(aligned_stock))] - 1) * 100
+                    change = f"{prior_stock_zone} → {current_stock_zone}" if prior_stock_zone and current_stock_zone and prior_stock_zone != current_stock_zone else "No zone change"
+                    if prior_stock_zone and current_stock_zone and prior_stock_zone != current_stock_zone:
+                        constituent_transitions.append({"Stock":symbol.replace(".NS",""),"Transition":change})
+                    constituent_rows.append({"Stock":symbol.replace(".NS",""),"Microsector":CANONICAL_MICROSECTOR_SYMBOL_MAP.get(symbol.replace(".NS","").upper(), "Not in Nifty 500 mapping"),"Zone entry date":stock_zone_entry or "—","Days in current zone":stock_zone_days if stock_zone_days else "Insufficient history","Rotation zone":current_stock_zone,"Zone change (5 sessions)":change,"1D %":(last_close/previous_close-1)*100 if previous_close else np.nan,"1M %":(last_close/float(close.iloc[-min(22,len(close))])-1)*100,"3M %":(last_close/float(close.iloc[-min(64,len(close))])-1)*100,"1M vs NIFTY 50 (pp)":rel1_now,"3M vs NIFTY 50 (pp)":rel3_now,"Above 50 EMA":bool(last_close>ema50) if pd.notna(ema50) else "Insufficient history"})
+                if constituent_rows:
+                    constituent_df = pd.DataFrame(constituent_rows)
+                    st.caption(f"{sector_choice} · {len(constituent_df)} of {len(sector_symbols)} mapped constituents with usable price history. Stock zones compare relative 1M and 3M returns against NIFTY 50.")
+                    counts = constituent_df["Rotation zone"].value_counts()
+                    zcols = st.columns(4)
+                    zcolors = {"Leading":"#198754","Improving":"#2864c5","Weakening":"#c27c16","Lagging":"#c92a2a"}
+                    for zi, zname in enumerate(["Leading","Improving","Weakening","Lagging"]):
+                        with zcols[zi]:
+                            st.metric(zname, int(counts.get(zname,0)))
+                    st.dataframe(_style_rotation_table(constituent_df.sort_values(["Rotation zone","3M vs NIFTY 50 (pp)"],ascending=[True,False]), zone_columns=("Rotation zone",), transition_columns=("Zone change (5 sessions)",)),use_container_width=True,hide_index=True)
+                    st.markdown("**Stocks changing rotation zone over the latest five available sessions**")
+                    if constituent_transitions:
+                        st.dataframe(_style_rotation_table(pd.DataFrame(constituent_transitions), transition_columns=("Transition",)),use_container_width=True,hide_index=True)
+                    else:
+                        st.info("No constituent stock zone changes detected over the latest five available sessions.")
+                    st.markdown("**Strongest stocks in this sector**")
+                    st.dataframe(_style_rotation_table(constituent_df.sort_values("3M vs NIFTY 50 (pp)",ascending=False).head(5)[["Stock","Microsector","Rotation zone","1D %","1M %","3M %","1M vs NIFTY 50 (pp)","3M vs NIFTY 50 (pp)"]], zone_columns=("Rotation zone",)),use_container_width=True,hide_index=True)
+                else:
+                    st.warning("No constituent price history returned for this sector. No sample values are shown.")
+    
+            if sector_rows:
+                sec = pd.DataFrame(sector_rows).sort_values("Relative return vs NIFTY (pp)", ascending=False)
+                st.dataframe(sec, use_container_width=True, hide_index=True)
+
+
+                sector_export = sec.copy()
+                st.download_button(
+                    "⬇ Download Sector Rotation CSV",
+                    sector_export.to_csv(index=False).encode("utf-8-sig"),
+                    file_name="sector_rotation_dashboard.csv", mime="text/csv", key="download_sector_rotation_csv"
+                )
+                fpi_frame, fpi_period, fpi_url, fpi_error = fetch_latest_fpi_sector_report()
+                # Explicit crosswalk from NSDL/BSE industry categories to the dashboard's
+                # existing broad sector baskets. This is a separate confirmation overlay;
+                # it never contributes to the existing rotation score or zone.
+                fpi_sector_crosswalk = {
+                    "IT": ["Information Technology"],
+                    "Auto": ["Automobile and Auto Components"],
+                    "Realty": ["Realty"],
+                    "Consumption": ["Consumer Durables", "Consumer Services", "Fast Moving Consumer Goods"],
+                    "Infrastructure": ["Capital Goods", "Construction", "Construction Materials"],
+                    "Financial Services": ["Financial Services"],
+                    "Pharma": ["Healthcare"],
+                    "Metal": ["Metals & Mining"],
+                    "FMCG": ["Fast Moving Consumer Goods"],
+                    "Energy": ["Oil, Gas & Consumable Fuels", "Power", "Utilities"],
+                    "Media": ["Media, Entertainment & Publication"],
+                }
+                fpi_by_industry = {}
+                if not fpi_frame.empty and {"NSDL sector", "FPI net equity investment (₹ crore)"}.issubset(fpi_frame.columns):
+                    fpi_by_industry = dict(zip(fpi_frame["NSDL sector"].astype(str), pd.to_numeric(fpi_frame["FPI net equity investment (₹ crore)"], errors="coerce")))
+                mapped_rows = []
+                for terminal_sector, nsdl_names in fpi_sector_crosswalk.items():
+                    found = [(name, fpi_by_industry[name]) for name in nsdl_names if name in fpi_by_industry and pd.notna(fpi_by_industry[name])]
+                    mapped_rows.append({
+                        "Sector": terminal_sector,
+                        "Mapped NSDL industries": ", ".join(name for name, _ in found) if found else "No direct mapping",
+                        "FPI net flow (₹ Cr)": sum(float(value) for _, value in found) if found else np.nan,
+                        "FPI flow signal": ("Net inflow" if sum(float(value) for _, value in found) > 0 else "Net outflow" if sum(float(value) for _, value in found) < 0 else "Flat") if found else "Unavailable",
+                    })
+                fpi_mapped = pd.DataFrame(mapped_rows)
+                st.markdown("### Confirmation layer · MFI, volume and institutional activity")
+                st.caption("MFI uses sector-index OHLCV where supplied. Volume compares the latest bar with the prior 20-session average. NSDL FPI is fortnightly equity net investment, mapped to broad dashboard sectors as a separate confirmation only. No DII sector flow is inferred. None of these fields changes the existing rotation ranking.")
+                confirmation_view = sec[["Sector", "MFI 14", "Volume vs 20D avg", "Flow signal", "Volume signal", "Last source bar"]].copy()
+                confirmation_view = confirmation_view.merge(fpi_mapped[["Sector", "FPI net flow (₹ Cr)", "FPI flow signal"]], on="Sector", how="left")
+                confirmation_cols = ["Sector", "MFI 14", "Volume vs 20D avg", "Flow signal", "Volume signal", "FPI net flow (₹ Cr)", "FPI flow signal", "Last source bar"]
+                st.dataframe(_style_rotation_table(confirmation_view[confirmation_cols].sort_values("MFI 14", ascending=False, na_position="last")), use_container_width=True, hide_index=True)
+                with st.expander("Official FPI sector investment · NSDL", expanded=True):
+                    if not fpi_frame.empty:
+                        st.caption(f"Official fortnightly FPI equity net investment · report period: {fpi_period} · source: NSDL. Values are ₹ crore; positive = net investment, negative = net withdrawal.")
+                        st.dataframe(_style_rotation_table(fpi_frame.sort_values("FPI net equity investment (₹ crore)", ascending=False)), use_container_width=True, hide_index=True)
+                        st.markdown(f"[Open original NSDL report]({fpi_url})")
+                        st.markdown("**Mapped dashboard-sector view**")
+                        st.dataframe(_style_rotation_table(fpi_mapped), use_container_width=True, hide_index=True)
+                    else:
+                        st.warning(f"Official FPI sector report could not be parsed: {fpi_error or 'No report data returned'}. Existing rotation scores are unaffected.")
+                        st.markdown(f"[Open NSDL official FPI report archive]({fpi_url})")
+                    st.caption("Crosswalk note: broad baskets may combine several NSDL industries. PSU Bank is not separately disclosed by NSDL, and DII sector flows are not present in this FPI report. Unmapped micro-industries must remain unavailable rather than inherit a misleading parent value.")
+                with st.expander("Institutional flow data sources · official reports", expanded=False):
+                    st.caption("These are separate source feeds with different reporting frequencies. They are not combined into a single daily sector-flow figure.")
+                    st.markdown("- **FPI sector allocation · fortnightly:** [NSDL sector-wise FPI report](https://www.fpi.nsdl.co.in/web/Reports/FPI_Fortnightly_Selection.aspx) · [CDSL FPI reports](https://www.cdslindia.com/Publications/ForeignPortInvestor.html)")
+                    st.markdown("- **Domestic mutual-fund holdings · monthly/periodic:** [AMFI portfolio disclosures](https://www.amfiindia.com/online-center/portfolio-disclosure) · changes in holdings are an allocation proxy, not direct DII net purchases.")
+                    st.markdown("- **Daily aggregate FII/FPI and DII activity:** [NSE FII/DII reports](https://www.nseindia.com/reports/fii-dii) · market-wide totals only, not sector-wise flows.")
+                    st.info("Next integration step: import and validate the official NSDL/CDSL sector report and AMFI portfolio files. Until their formats and dates are verified, sector-level institutional flow remains Unavailable rather than being estimated or fabricated.")
+                # Follow the same period selected for the climbers/fallers board above.
+                chart_metric = sector_metric
+                chart_period_label = {"1D": "1-day", "1W": "1-week", "3W": "3-week", "6W": "6-week"}[sector_period]
+                chart_sec = sec.dropna(subset=[chart_metric]).copy()
+                chart_sec["Direction"] = np.where(chart_sec[chart_metric] >= 0, "Outperforming", "Underperforming")
+                if not chart_sec.empty:
+                    fig = px.bar(
+                        chart_sec.sort_values(chart_metric),
+                        x=chart_metric,
+                        y="Sector",
+                        color="Direction",
+                        color_discrete_map={"Outperforming":"#22c55e","Underperforming":"#ef4444"},
+                        orientation="h",
+                        template="plotly_dark",
+                        title=f"{chart_period_label} sector relative performance vs NIFTY 50",
+                        labels={chart_metric: f"{chart_period_label} relative return vs NIFTY 50 (percentage points)"}
+                    )
+                    fig.update_layout(height=440, yaxis_title="Sector", xaxis_title=f"{chart_period_label} relative return vs NIFTY 50 (pp)")
+                    st.plotly_chart(fig, use_container_width=True)
+                else:
+                    st.warning(f"No overlapping {chart_period_label} sector and NIFTY 50 data is available for the bar chart.")
+            else:
+                st.warning("No sector index series were returned by the public source. No values have been substituted.")
+    
             with st.expander("Micro Sector Rotation", expanded=False):
                 st.markdown("""<div style="font-size:clamp(24px,3vw,34px);font-weight:850;background:linear-gradient(90deg,#a78bfa,#ec4899);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Micro Sector Rotation</div>""", unsafe_allow_html=True)
                 st.caption("Explore leading, improving, weakening and lagging micro industries, compare their strength against NIFTY 50, and drill down to constituent stocks.")
