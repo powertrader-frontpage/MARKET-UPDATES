@@ -2789,7 +2789,7 @@ if active_page == "Main Dashboard":
 
             with st.expander("Canonical constituent diagnostics · parent-sector stock baskets", expanded=True):
                 st.markdown("""<div style="font-size:clamp(24px,3vw,34px);font-weight:850;background:linear-gradient(90deg,#38bdf8,#818cf8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Canonical constituent diagnostics</div>""", unsafe_allow_html=True)
-                st.caption("Equal-weight parent-sector stock baskets from the canonical 500-stock master. These returns, transitions and breadth measures are diagnostic confirmation only; they do not determine official parent-sector zones. Official sector-index classifications are displayed separately below. Microsector strength remains independently calculated from the canonical 500-stock, 63-microsector master.")
+                st.caption("Equal-weight parent-sector stock baskets from the canonical 221-stock F&O master. These returns, transitions and breadth measures are diagnostic confirmation only; they do not determine official parent-sector zones. Official sector-index classifications are displayed separately below. Microsector strength remains independently calculated from the canonical 221-stock, 54-microsector F&O master.")
                 sector_rows = []
                 rotation_rows = []
                 base_df = market_data["NIFTY 50"].copy()
@@ -3166,19 +3166,10 @@ if active_page == "Main Dashboard":
                 st.warning("Insufficient NIFTY 50 benchmark or constituent history for canonical sector rotation. No sector zones have been substituted.")
     
             # Constituent stock-level rotation for each conventional NSE sector.
+            # All sector stock lists are generated from the single F&O master.
             SECTOR_STOCKS = {
-                "IT": ["TCS.NS","INFY.NS","HCLTECH.NS","WIPRO.NS","TECHM.NS","LTIM.NS","PERSISTENT.NS","COFORGE.NS","MPHASIS.NS","OFSS.NS"],
-                "Pharma": ["SUNPHARMA.NS","DRREDDY.NS","CIPLA.NS","DIVISLAB.NS","TORNTPHARM.NS","LUPIN.NS","AUROPHARMA.NS","ALKEM.NS","ZYDUSLIFE.NS","MANKIND.NS"],
-                "Auto": ["MARUTI.NS","M&M.NS","TATAMOTORS.NS","BAJAJ-AUTO.NS","EICHERMOT.NS","HEROMOTOCO.NS","TVSMOTOR.NS","ASHOKLEY.NS","BOSCHLTD.NS","MOTHERSON.NS"],
-                "Metal": ["TATASTEEL.NS","JSWSTEEL.NS","HINDALCO.NS","VEDL.NS","COALINDIA.NS","JINDALSTEL.NS","NMDC.NS","SAIL.NS","NATIONALUM.NS","HINDZINC.NS"],
-                "Energy": ["RELIANCE.NS","ONGC.NS","NTPC.NS","POWERGRID.NS","BPCL.NS","IOC.NS","GAIL.NS","TATAPOWER.NS","ADANIGREEN.NS","JSWENERGY.NS"],
-                "FMCG": ["HINDUNILVR.NS","ITC.NS","NESTLEIND.NS","BRITANNIA.NS","TATACONSUM.NS","GODREJCP.NS","DABUR.NS","MARICO.NS","COLPAL.NS","UNITDSPR.NS"],
-                "Realty": ["DLF.NS","GODREJPROP.NS","OBEROIRLTY.NS","PRESTIGE.NS","PHOENIXLTD.NS","LODHA.NS","BRIGADE.NS","SOBHA.NS","MAHLIFE.NS","ANANTRAJ.NS"],
-                "Financial Services": ["HDFCBANK.NS","ICICIBANK.NS","SBIN.NS","AXISBANK.NS","KOTAKBANK.NS","BAJFINANCE.NS","BAJAJFINSV.NS","SHRIRAMFIN.NS","CHOLAFIN.NS","PFC.NS"],
-                "PSU Bank": ["SBIN.NS","BANKBARODA.NS","CANBK.NS","PNB.NS","UNIONBANK.NS","INDIANB.NS","IOB.NS","MAHABANK.NS","CENTRALBK.NS","UCOBANK.NS"],
-                "Media": ["SUNTV.NS","ZEEL.NS","NETWORK18.NS","TVTODAY.NS","PVRINOX.NS","SAREGAMA.NS","NAZARA.NS","DBCORP.NS"],
-                "Infrastructure": ["LT.NS","ADANIPORTS.NS","ADANIENT.NS","SIEMENS.NS","ABB.NS","BHEL.NS","IRB.NS","KEC.NS","KALPATPOWR.NS","NBCC.NS"],
-                "Consumption": ["TITAN.NS","TRENT.NS","DMART.NS","ETERNAL.NS","NYKAA.NS","INDIGO.NS","JUBLFOOD.NS","PAGEIND.NS","ASIANPAINT.NS","HAVELLS.NS"],
+                str(sector): sorted(group["Yahoo_Symbol"].astype(str).unique().tolist())
+                for sector, group in CANONICAL_MICROSECTOR_MASTER.groupby("Sector", sort=True)
             }
             # Breadth is calculated from the same canonical sector members and close series
             # used above for sector rotation. This keeps all 19 parent sectors aligned.
@@ -3389,11 +3380,11 @@ if active_page == "Main Dashboard":
                     st.error(f"Canonical microsector baskets could not be loaded; no legacy basket results are substituted. Details: {CANONICAL_MICROSECTOR_LOAD_ERROR}")
                 else:
                     st.caption(
-                        f"TRIAL TAXONOMY · {CANONICAL_MICROSECTOR_METADATA.get('master_stocks', 0)} stocks · "
+                        f"F&O CANONICAL TAXONOMY · {CANONICAL_MICROSECTOR_METADATA.get('master_stocks', 0)} stocks · "
                         f"{CANONICAL_MICROSECTOR_METADATA.get('sectors', 0)} sectors · "
                         f"{CANONICAL_MICROSECTOR_METADATA.get('canonical_microsectors', 0)} microsectors. "
                         "All stock classifications come directly from the final uploaded master. "
-                        f"{CANONICAL_MICROSECTOR_METADATA.get('draft_assignments', 0)} rotation assignments are marked Draft - verify. "
+                        f"{CANONICAL_MICROSECTOR_METADATA.get('draft_assignments', 0)} source assignments are supplied by the uploaded F&O master. "
                         "Price-history availability is validated separately at runtime. Single-stock microsectors are stock-level proxies."
                     )
                 micro_tickers = sorted({ticker for _, tickers in MICRO_SECTORS.values() for ticker in tickers} | {"^NSEI"})
@@ -3587,44 +3578,31 @@ if active_page == "Main Dashboard":
                     micro_df["Days in current zone"] = micro_df["Micro sector"].map(lambda name: micro_zone_durations.get(name, (0, None))[0])
                     micro_df["Zone entry date"] = micro_df["Micro sector"].map(lambda name: micro_zone_durations.get(name, (0, None))[1])
 
-                    # Six-column Sector & Microsector Rotation Matrix.
-                    # Parent zones are sourced only from the official sector indices;
-                    # microsector zones remain sourced only from canonical constituent baskets.
+                    # Sector/microsector matrix generated directly from the canonical F&O master.
                     st.markdown("### Sector & Microsector Rotation Matrix")
-                    st.caption("12 official sector-index categories linked to the 63 canonical microsectors. Official index zones and canonical microsector zones remain separate calculations. This is a project-level grouping for dashboard navigation, not an NSE-issued constituent crosswalk.")
-                    _matrix_path = Path(__file__).resolve().parent / "data" / "canonical_12_sectors_63_microsectors.csv"
+                    st.caption("The matrix uses the exact 11-sector / 54-microsector taxonomy supplied in the F&O master. Both sector and microsector zones use the dashboard's shared rotation calculations.")
                     try:
-                        _matrix_map = pd.read_csv(_matrix_path)
-                        _matrix_required = {"Official Index Sector", "Microsector"}
-                        if not _matrix_required.issubset(_matrix_map.columns):
-                            raise ValueError("Canonical crosswalk columns are incomplete.")
-                        if len(_matrix_map) != 63 or _matrix_map["Microsector"].nunique() != 63:
-                            raise ValueError("Canonical crosswalk must contain exactly 63 unique microsectors.")
                         _matrix_sector_lookup = {
-                            str(row.get("Sector")): row for row in official_rows
-                            if row.get("Sector")
+                            str(row.get("Sector")): row for row in official_rows if row.get("Sector")
                         }
                         _matrix_micro_lookup = {
                             str(row.get("Micro sector")): row for row in micro_df.to_dict("records")
                         } if isinstance(micro_df, pd.DataFrame) and not micro_df.empty else {}
                         _matrix_rows = []
-                        for _mapping in _matrix_map.to_dict("records"):
-                            _parent = str(_mapping["Official Index Sector"])
-                            _micro = str(_mapping["Microsector"])
+                        _source_groups = CANONICAL_MICROSECTOR_MASTER[["Sector", "Microsector"]].drop_duplicates().sort_values(["Sector", "Microsector"])
+                        for _mapping in _source_groups.to_dict("records"):
+                            _parent, _micro = str(_mapping["Sector"]), str(_mapping["Microsector"])
                             _sector_row = _matrix_sector_lookup.get(_parent, {})
                             _micro_row = _matrix_micro_lookup.get(_micro, {})
                             _matrix_rows.append({
                                 "Sector": _parent,
-                                "Sector Zone": _sector_row.get("Official index zone") or "Insufficient data",
+                                "Sector Zone": st.session_state.get("master_sector_rotation_zones", {}).get(_parent, "Insufficient data"),
                                 "Entered Zone": _sector_row.get("Official zone entry date") or "Insufficient history",
                                 "Linked Microsector": _micro,
-                                "Microsector Zone": _micro_row.get("Zone") or "Insufficient data",
+                                "Microsector Zone": _micro_row.get("Zone") or st.session_state.get("master_microsector_rotation_zones", {}).get(_micro, "Insufficient data"),
                                 "Entered Zone ": _micro_row.get("Zone entry date") or "Insufficient history",
                             })
-                        _matrix_df = pd.DataFrame(_matrix_rows, columns=[
-                            "Sector", "Sector Zone", "Entered Zone", "Linked Microsector",
-                            "Microsector Zone", "Entered Zone "
-                        ])
+                        _matrix_df = pd.DataFrame(_matrix_rows)
                         _matrix_sector_filter = st.selectbox(
                             "Filter parent sector", ["All sectors"] + sorted(_matrix_df["Sector"].unique().tolist()),
                             key="canonical_matrix_sector_filter"
@@ -3641,7 +3619,7 @@ if active_page == "Main Dashboard":
                                 (_matrix_view["Sector Zone"] == _matrix_zone_filter)
                                 | (_matrix_view["Microsector Zone"] == _matrix_zone_filter)
                             ]
-                        st.caption(f"{len(_matrix_view)} of 63 canonical microsectors shown. Cell colours indicate the current rotation zone.")
+                        st.caption(f"{len(_matrix_view)} of 54 canonical microsectors shown. Cell colours indicate the current rotation zone.")
                         _matrix_display = _matrix_view[["Sector", "Entered Zone", "Linked Microsector", "Entered Zone "]].copy()
                         _matrix_display.columns = ["Sector", "Sector Entered Zone", "Linked Microsector", "Microsector Entered Zone"]
                         _matrix_styles = pd.DataFrame("", index=_matrix_display.index, columns=_matrix_display.columns)
@@ -3649,10 +3627,7 @@ if active_page == "Main Dashboard":
                             _matrix_styles.at[_row_index, "Sector"] = _rotation_zone_cell_css(_row["Sector Zone"])
                             _matrix_styles.at[_row_index, "Linked Microsector"] = _rotation_zone_cell_css(_row["Microsector Zone"])
                         _matrix_styled = _matrix_display.style.apply(lambda _: _matrix_styles, axis=None)
-                        st.dataframe(
-                            _matrix_styled,
-                            use_container_width=True, hide_index=True
-                        )
+                        st.dataframe(_matrix_styled, use_container_width=True, hide_index=True)
                         st.download_button(
                             "⬇ Download Sector & Microsector Rotation Matrix CSV",
                             _matrix_display.to_csv(index=False).encode("utf-8-sig"),
@@ -3660,7 +3635,7 @@ if active_page == "Main Dashboard":
                             mime="text/csv", key="download_canonical_sector_microsector_matrix"
                         )
                     except Exception as _matrix_error:
-                        st.warning(f"Sector & Microsector Rotation Matrix could not be built: {type(_matrix_error).__name__}. Check the 63-row canonical crosswalk file.")
+                        st.warning(f"Sector & Microsector Rotation Matrix could not be built: {type(_matrix_error).__name__}. Check the canonical F&O master and rotation data.")
 
                     # Focused watchlist: NSE 500 Stage 2 stocks in B1/B2 bases,
                     # belonging to micro-sectors currently classified as Leading.
