@@ -1,0 +1,222 @@
+Company,Symbol,Sector,Microsector
+Bharat Forge,BHARATFORG,Auto,Auto Component Makers
+Bosch,BOSCHLTD,Auto,Auto Component Makers
+Samvardhana Motherson International,MOTHERSON,Auto,Auto Component Makers
+Sansera Engineering,SANSERA,Auto,Auto Component Makers
+Sona BLW Precision Forgings,SONACOMS,Auto,Auto Component Makers
+Tube Investments of India,TIINDIA,Auto,Auto Component Makers
+UNO Minda,UNOMINDA,Auto,Auto Component Makers
+Bajaj Auto,BAJAJ-AUTO,Auto,Auto Makers
+Eicher Motors,EICHERMOT,Auto,Auto Makers
+Force Motors,FORCEMOT,Auto,Auto Makers
+Hero MotoCorp,HEROMOTOCO,Auto,Auto Makers
+Hyundai Motor India,HYUNDAI,Auto,Auto Makers
+Mahindra & Mahindra,M&M,Auto,Auto Makers
+Maruti Suzuki India,MARUTI,Auto,Auto Makers
+TVS Motor,TVSMOTOR,Auto,Auto Makers
+Tata Motors Passenger Vehicles,TMPV,Auto,Auto Makers
+Ashok Leyland,ASHOKLEY,Auto,Commercial & Construction Vehicles
+Ather Energy,ATHERENERG,Auto,EV Makers
+InterGlobe Aviation,INDIGO,Consumption,Aviation & Shipping
+Avenue Supermarts,DMART,Consumption,Brick & Mortar Retail
+Trent,TRENT,Consumption,Brick & Mortar Retail
+Vishal Mega Mart,VMM,Consumption,Brick & Mortar Retail
+Eternal,ETERNAL,Consumption,E-Commerce & Digital Platforms
+FSN E-Commerce Ventures (Nykaa),NYKAA,Consumption,E-Commerce & Digital Platforms
+Info Edge (India),NAUKRI,Consumption,E-Commerce & Digital Platforms
+Swiggy,SWIGGY,Consumption,E-Commerce & Digital Platforms
+Indian Hotels,INDHOTEL,Consumption,"Hotels, Restaurants & Travel"
+Jubilant Foodworks,JUBLFOOD,Consumption,"Hotels, Restaurants & Travel"
+Kalyan Jewellers,KALYANKJIL,Consumption,Jewellery & Lifestyle
+Titan Company,TITAN,Consumption,Jewellery & Lifestyle
+Page Industries,PAGEIND,Consumption,Textiles & Apparels
+GAIL (India),GAIL,Energy,Gas Transmission & Distribution
+Petronet LNG,PETRONET,Energy,Gas Transmission & Distribution
+Bharat Petroleum,BPCL,Energy,"Oil Exploration, Refining & Marketing"
+Hindustan Petroleum,HINDPETRO,Energy,"Oil Exploration, Refining & Marketing"
+Indian Oil Corporation,IOC,Energy,"Oil Exploration, Refining & Marketing"
+Oil & Natural Gas Corporation,ONGC,Energy,"Oil Exploration, Refining & Marketing"
+Oil India,OIL,Energy,"Oil Exploration, Refining & Marketing"
+Reliance Industries,RELIANCE,Energy,"Oil Exploration, Refining & Marketing"
+Adani Energy Solutions,ADANIENSOL,Energy,Power Transmission
+Power Grid Corporation,POWERGRID,Energy,Power Transmission
+Adani Green Energy,ADANIGREEN,Energy,Renewable & Hydro Power
+NHPC,NHPC,Energy,Renewable & Hydro Power
+Adani Power,ADANIPOWER,Energy,Thermal & Diversified Power
+JSW Energy,JSWENERGY,Energy,Thermal & Diversified Power
+NTPC,NTPC,Energy,Thermal & Diversified Power
+Tata Power,TATAPOWER,Energy,Thermal & Diversified Power
+Patanjali Foods,PATANJALI,FMCG,"Agri Products, Tea & Sugar"
+Tata Consumer Products,TATACONSUM,FMCG,"Agri Products, Tea & Sugar"
+Colgate Palmolive India,COLPAL,FMCG,Diversified FMCG & Personal Care
+Dabur India,DABUR,FMCG,Diversified FMCG & Personal Care
+Godfrey Phillips India,GODFRYPHLP,FMCG,Diversified FMCG & Personal Care
+Godrej Consumer Products,GODREJCP,FMCG,Diversified FMCG & Personal Care
+Hindustan Unilever,HINDUNILVR,FMCG,Diversified FMCG & Personal Care
+ITC,ITC,FMCG,Diversified FMCG & Personal Care
+Marico,MARICO,FMCG,Diversified FMCG & Personal Care
+Coromandel International,COROMANDEL,FMCG,Fertilizers & Agrochemicals
+PI Industries,PIIND,FMCG,Fertilizers & Agrochemicals
+UPL,UPL,FMCG,Fertilizers & Agrochemicals
+Britannia Industries,BRITANNIA,FMCG,Packaged Foods & Beverages
+Nestle India,NESTLEIND,FMCG,Packaged Foods & Beverages
+Radico Khaitan,RADICO,FMCG,Packaged Foods & Beverages
+United Spirits,UNITDSPR,FMCG,Packaged Foods & Beverages
+Varun Beverages,VBL,FMCG,Packaged Foods & Beverages
+HDFC Asset Management,HDFCAMC,Financial Services,AMCs
+Nippon Life India AMC,NAM-INDIA,Financial Services,AMCs
+Angel One,ANGELONE,Financial Services,Capital Market Intermediaries & Exchanges
+BSE,BSE,Financial Services,Capital Market Intermediaries & Exchanges
+Central Depository Services,CDSL,Financial Services,Capital Market Intermediaries & Exchanges
+Computer Age Management Services,CAMS,Financial Services,Capital Market Intermediaries & Exchanges
+KFin Technologies,KFINTECH,Financial Services,Capital Market Intermediaries & Exchanges
+Motilal Oswal Financial Services,MOTILALOFS,Financial Services,Capital Market Intermediaries & Exchanges
+Multi Commodity Exchange,MCX,Financial Services,Capital Market Intermediaries & Exchanges
+One 97 Communications,PAYTM,Financial Services,Fintech
+PB Fintech,POLICYBZR,Financial Services,Fintech
+LIC Housing Finance,LICHSGFIN,Financial Services,Housing Finance
+PNB Housing Finance,PNBHOUSING,Financial Services,Housing Finance
+HDFC Life Insurance,HDFCLIFE,Financial Services,Insurance
+ICICI Lombard General Insurance,ICICIGI,Financial Services,Insurance
+ICICI Prudential Life Insurance,ICICIPRULI,Financial Services,Insurance
+Life Insurance Corporation of India,LICI,Financial Services,Insurance
+Max Financial Services,MFSL,Financial Services,Insurance
+SBI Life Insurance,SBILIFE,Financial Services,Insurance
+Bajaj Finserv,BAJAJFINSV,Financial Services,Investment & Holding Companies
+Jio Financial Services,JIOFIN,Financial Services,Investment & Holding Companies
+Indian Railway Finance Corporation,IRFC,Financial Services,PSU Financial Institutions
+Power Finance Corporation,PFC,Financial Services,PSU Financial Institutions
+REC,RECLTD,Financial Services,PSU Financial Institutions
+AU Small Finance Bank,AUBANK,Financial Services,Private Banks
+Axis Bank,AXISBANK,Financial Services,Private Banks
+Bandhan Bank,BANDHANBNK,Financial Services,Private Banks
+City Union Bank,CUB,Financial Services,Private Banks
+Federal Bank,FEDERALBNK,Financial Services,Private Banks
+HDFC Bank,HDFCBANK,Financial Services,Private Banks
+ICICI Bank,ICICIBANK,Financial Services,Private Banks
+IDFC First Bank,IDFCFIRSTB,Financial Services,Private Banks
+IndusInd Bank,INDUSINDBK,Financial Services,Private Banks
+Karur Vysya Bank,KARURVYSYA,Financial Services,Private Banks
+Kotak Mahindra Bank,KOTAKBANK,Financial Services,Private Banks
+RBL Bank,RBLBANK,Financial Services,Private Banks
+Ujjivan Small Finance Bank,UJJIVANSFB,Financial Services,Private Banks
+Yes Bank,YESBANK,Financial Services,Private Banks
+Aditya Birla Capital,ABCAPITAL,Financial Services,Retail & Commercial NBFCs
+Bajaj Finance,BAJFINANCE,Financial Services,Retail & Commercial NBFCs
+Cholamandalam Investment and Finance,CHOLAFIN,Financial Services,Retail & Commercial NBFCs
+L&T Finance,LTF,Financial Services,Retail & Commercial NBFCs
+Manappuram Finance,MANAPPURAM,Financial Services,Retail & Commercial NBFCs
+Muthoot Finance,MUTHOOTFIN,Financial Services,Retail & Commercial NBFCs
+SBI Cards,SBICARD,Financial Services,Retail & Commercial NBFCs
+Shriram Finance,SHRIRAMFIN,Financial Services,Retail & Commercial NBFCs
+360 ONE WAM,360ONE,Financial Services,Wealth Management
+Anand Rathi Wealth,ANANDRATHI,Financial Services,Wealth Management
+Nuvama Wealth Management,NUVAMA,Financial Services,Wealth Management
+KPIT Technologies,KPITTECH,IT,ER&D & Product Engineering
+Oracle Financial Services Software,OFSS,IT,ER&D & Product Engineering
+Tata Elxsi,TATAELXSI,IT,ER&D & Product Engineering
+Sagility,SAGILITY,IT,"IT Services, Products & Hardware"
+Coforge,COFORGE,IT,IT Software & Consulting
+HCL Technologies,HCLTECH,IT,IT Software & Consulting
+Infosys,INFY,IT,IT Software & Consulting
+LTM,LTM,IT,IT Software & Consulting
+Mphasis,MPHASIS,IT,IT Software & Consulting
+Persistent Systems,PERSISTENT,IT,IT Software & Consulting
+Tata Consultancy Services,TCS,IT,IT Software & Consulting
+Tech Mahindra,TECHM,IT,IT Software & Consulting
+Wipro,WIPRO,IT,IT Software & Consulting
+Bharat Dynamics,BDL,Infrastructure,Aerospace & Defense
+Bharat Electronics,BEL,Infrastructure,Aerospace & Defense
+Data Patterns,DATAPATTNS,Infrastructure,Aerospace & Defense
+Hindustan Aeronautics,HAL,Infrastructure,Aerospace & Defense
+Amber Enterprises India,AMBER,Infrastructure,Appliances & Consumer Electronics
+Blue Star,BLUESTARCO,Infrastructure,Appliances & Consumer Electronics
+Crompton Greaves Consumer Electricals,CROMPTON,Infrastructure,Appliances & Consumer Electronics
+Dixon Technologies,DIXON,Infrastructure,Appliances & Consumer Electronics
+Havells India,HAVELLS,Infrastructure,Appliances & Consumer Electronics
+PG Electroplast,PGEL,Infrastructure,Appliances & Consumer Electronics
+Voltas,VOLTAS,Infrastructure,Appliances & Consumer Electronics
+APL Apollo Tubes,APLAPOLLO,Infrastructure,"Cables, Pipes & Steel Products"
+Astral,ASTRAL,Infrastructure,"Cables, Pipes & Steel Products"
+KEI Industries,KEI,Infrastructure,"Cables, Pipes & Steel Products"
+Polycab India,POLYCAB,Infrastructure,"Cables, Pipes & Steel Products"
+Supreme Industries,SUPREMEIND,Infrastructure,"Cables, Pipes & Steel Products"
+Larsen & Toubro,LT,Infrastructure,Civil & Infra Construction
+NBCC (India),NBCC,Infrastructure,Civil & Infra Construction
+Rail Vikas Nigam,RVNL,Infrastructure,Civil & Infra Construction
+Kaynes Technology,KAYNES,Infrastructure,EMS & Industrial Electronics
+Syrma SGS Technology,SYRMA,Infrastructure,EMS & Industrial Electronics
+Cummins India,CUMMINSIND,Infrastructure,Industrial Machinery & Consumables
+Adani Ports and SEZ,ADANIPORTS,Infrastructure,"Ports, Airports & Logistics"
+Container Corporation of India,CONCOR,Infrastructure,"Ports, Airports & Logistics"
+Delhivery,DELHIVERY,Infrastructure,"Ports, Airports & Logistics"
+GMR Airports,GMRAIRPORT,Infrastructure,"Ports, Airports & Logistics"
+Cochin Shipyard,COCHINSHIP,Infrastructure,Shipbuilding & Railways
+Mazagon Dock Shipbuilders,MAZDOCK,Infrastructure,Shipbuilding & Railways
+Titagarh Rail Systems,TITAGARH,Infrastructure,Shipbuilding & Railways
+Inox Wind,INOXWIND,Infrastructure,Solar & Wind Equipment
+Premier Energies,PREMIERENE,Infrastructure,Solar & Wind Equipment
+Suzlon Energy,SUZLON,Infrastructure,Solar & Wind Equipment
+Waaree Energies,WAAREEENER,Infrastructure,Solar & Wind Equipment
+ABB India,ABB,Infrastructure,T&D & Heavy Electricals
+Apar Industries,APARINDS,Infrastructure,T&D & Heavy Electricals
+Bharat Heavy Electricals,BHEL,Infrastructure,T&D & Heavy Electricals
+CG Power and Industrial Solutions,CGPOWER,Infrastructure,T&D & Heavy Electricals
+GE Vernova T&D India,GVT&D,Infrastructure,T&D & Heavy Electricals
+Hitachi Energy India,POWERINDIA,Infrastructure,T&D & Heavy Electricals
+Siemens,SIEMENS,Infrastructure,T&D & Heavy Electricals
+Siemens Energy India,ENRIN,Infrastructure,T&D & Heavy Electricals
+Bharti Airtel,BHARTIARTL,Infrastructure,Telecom Services & Infra
+Indus Towers,INDUSTOWER,Infrastructure,Telecom Services & Infra
+Vodafone Idea,IDEA,Infrastructure,Telecom Services & Infra
+Coal India,COALINDIA,Metal,Coal
+JSW Steel,JSWSTEEL,Metal,Ferrous Metals (Steel)
+Jindal Steel,JINDALSTEL,Metal,Ferrous Metals (Steel)
+Steel Authority of India,SAIL,Metal,Ferrous Metals (Steel)
+Tata Steel,TATASTEEL,Metal,Ferrous Metals (Steel)
+Adani Enterprises,ADANIENT,Metal,Mining & Diversified Metals
+NMDC,NMDC,Metal,Mining & Diversified Metals
+Vedanta,VEDL,Metal,Mining & Diversified Metals
+Hindalco Industries,HINDALCO,Metal,Non-Ferrous Metals
+Hindustan Zinc,HINDZINC,Metal,Non-Ferrous Metals
+National Aluminium,NATIONALUM,Metal,Non-Ferrous Metals
+Bank of Baroda,BANKBARODA,PSU Bank,PSU Banks
+Bank of India,BANKINDIA,PSU Bank,PSU Banks
+Bank of Maharashtra,MAHABANK,PSU Bank,PSU Banks
+Canara Bank,CANBK,PSU Bank,PSU Banks
+Indian Bank,INDIANB,PSU Bank,PSU Banks
+Punjab National Bank,PNB,PSU Bank,PSU Banks
+State Bank of India,SBIN,PSU Bank,PSU Banks
+Union Bank of India,UNIONBANK,PSU Bank,PSU Banks
+Acutaas Chemicals,ACUTAAS,Pharma,API & CDMO
+Divi's Laboratories,DIVISLAB,Pharma,API & CDMO
+Laurus Labs,LAURUSLABS,Pharma,API & CDMO
+Apollo Hospitals Enterprise,APOLLOHOSP,Pharma,Hospitals
+Fortis Healthcare,FORTIS,Pharma,Hospitals
+Max Healthcare Institute,MAXHEALTH,Pharma,Hospitals
+Alkem Laboratories,ALKEM,Pharma,Pharmaceutical Formulations
+Aurobindo Pharma,AUROPHARMA,Pharma,Pharmaceutical Formulations
+Biocon,BIOCON,Pharma,Pharmaceutical Formulations
+Cipla,CIPLA,Pharma,Pharmaceutical Formulations
+Dr. Reddy's Laboratories,DRREDDY,Pharma,Pharmaceutical Formulations
+Glenmark Pharmaceuticals,GLENMARK,Pharma,Pharmaceutical Formulations
+Lupin,LUPIN,Pharma,Pharmaceutical Formulations
+Mankind Pharma,MANKIND,Pharma,Pharmaceutical Formulations
+Sun Pharmaceutical Industries,SUNPHARMA,Pharma,Pharmaceutical Formulations
+Torrent Pharmaceuticals,TORNTPHARM,Pharma,Pharmaceutical Formulations
+Zydus Lifesciences,ZYDUSLIFE,Pharma,Pharmaceutical Formulations
+Navin Fluorine International,NAVINFLUOR,Pharma,Specialty & Commodity Chemicals
+Pidilite Industries,PIDILITIND,Pharma,Specialty & Commodity Chemicals
+SRF,SRF,Pharma,Specialty & Commodity Chemicals
+Solar Industries India,SOLARINDS,Pharma,Specialty & Commodity Chemicals
+Ambuja Cements,AMBUJACEM,Realty,"Cement, Paints & Building Materials"
+Asian Paints,ASIANPAINT,Realty,"Cement, Paints & Building Materials"
+Grasim Industries,GRASIM,Realty,"Cement, Paints & Building Materials"
+Shree Cement,SHREECEM,Realty,"Cement, Paints & Building Materials"
+UltraTech Cement,ULTRACEMCO,Realty,"Cement, Paints & Building Materials"
+DLF,DLF,Realty,Real Estate Developers
+Godrej Properties,GODREJPROP,Realty,Real Estate Developers
+Lodha Developers,LODHA,Realty,Real Estate Developers
+Oberoi Realty,OBEROIRLTY,Realty,Real Estate Developers
+Phoenix Mills,PHOENIXLTD,Realty,Real Estate Developers
+Prestige Estates Projects,PRESTIGE,Realty,Real Estate Developers
