@@ -486,8 +486,8 @@ def _sector_strength_columns(result: pd.DataFrame, sector_tickers: dict, micro_s
     out["Sector strength"] = [item[1] for item in rows]
     out["Microsector"] = [item[2] for item in rows]
     out["Microsector strength"] = [item[3] for item in rows]
-    out["Sector 1W RS vs NIFTY 500 (pp)"] = [item[4] for item in rows]
-    out["Microsector 1W RS vs NIFTY 500 (pp)"] = [item[5] for item in rows]
+    out["Sector 1W RS vs NIFTY 50 (pp)"] = [item[4] for item in rows]
+    out["Microsector 1W RS vs NIFTY 50 (pp)"] = [item[5] for item in rows]
     return out
 
 
@@ -604,8 +604,8 @@ def render_hourly_strength_screener(sector_tickers: dict, micro_sectors: dict):
     if view.empty:
         st.info("No stocks match the selected hourly signal categories.")
     else:
-        cols = ["Symbol", "Sector", "Sector strength", "Sector 1W RS vs NIFTY 500 (pp)",
-                "Microsector", "Microsector strength", "Microsector 1W RS vs NIFTY 500 (pp)",
+        cols = ["Symbol", "Sector", "Sector strength", "Sector 1W RS vs NIFTY 50 (pp)",
+                "Microsector", "Microsector strength", "Microsector 1W RS vs NIFTY 50 (pp)",
                 "RS Rank (1–99)", "Weekly Stage", "Price", "Signal", "1H Volume / Prior 20H Avg",
                 "Bull / Bear Volume", "Bullish candles (12H)", "Quiet pullbacks",
                 "Higher highs & lows", "EMA momentum", "Last completed candle"]
@@ -632,8 +632,8 @@ def render_hourly_strength_screener(sector_tickers: dict, micro_sectors: dict):
         styled_view = view[cols].style.apply(
             _style_strength_names, axis=1
         ).format({
-            "Sector 1W RS vs NIFTY 500 (pp)": "{:+.2f}",
-            "Microsector 1W RS vs NIFTY 500 (pp)": "{:+.2f}",
+            "Sector 1W RS vs NIFTY 50 (pp)": "{:+.2f}",
+            "Microsector 1W RS vs NIFTY 50 (pp)": "{:+.2f}",
         })
         st.dataframe(styled_view, use_container_width=True, hide_index=True, height=560)
         st.download_button("Download hourly strength watchlist (CSV)", view[cols].to_csv(index=False).encode("utf-8"),
@@ -726,7 +726,7 @@ def render_hourly_strength_screener(sector_tickers: dict, micro_sectors: dict):
     sector_summary = sector_summary.sort_values(["Strong", "Emerging", "Stocks"], ascending=False)
     st.caption(
         "Stocks = eligible hourly-screened stocks in each sector. Strong and Emerging count the corresponding hourly signals. "
-        "Sector strength uses tracked sector indices where available. Other industry groups use the median 1M/3M return "
+        "Sector and microsector strength use the canonical F&O stock baskets and the shared Main Dashboard rotation zones. "
         "of their available hourly-universe constituents versus NIFTY 500; at least three constituents with sufficient history are required. "
         "Insufficient Data means that minimum was not met. This context does not filter stocks or change hourly stock rankings."
     )
