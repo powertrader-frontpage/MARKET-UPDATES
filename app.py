@@ -4749,6 +4749,17 @@ if active_page == "Main Dashboard":
         
         
         
+# Non-dashboard pages need the same canonical rotation context as Main Dashboard.
+# Initialise it on demand from the canonical universe; do not require a prior visit.
+if active_page in {"1-Hour Strength Screener", "Weakness & Breakdown Radar"}:
+    try:
+        from canonical_rotation_context import ensure_canonical_rotation_context
+        _rotation_ready, _rotation_error = ensure_canonical_rotation_context(MICRO_SECTORS)
+        if not _rotation_ready:
+            st.warning(f"Canonical rotation context remains unavailable: {_rotation_error}")
+    except Exception as _rotation_context_error:
+        st.warning(f"Canonical rotation context could not be initialised: {type(_rotation_context_error).__name__}: {_rotation_context_error}")
+
 if active_page == "1-Hour Strength Screener":
     # Backward-compatible call while Streamlit may still have an older imported module.
     import inspect
