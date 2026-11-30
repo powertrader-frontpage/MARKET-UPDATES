@@ -2250,22 +2250,12 @@ if active_page == "Main Dashboard":
     st.subheader("Market regime & trend strength")
     @st.cache_data(ttl=86400, show_spinner=False)
     def get_nifty500_symbols() -> tuple[list[str], str | None]:
-        """Fetch the official NIFTY 500 constituent list; return NSE Yahoo Finance tickers."""
-        url = "https://www.niftyindices.com/IndexConstituent/ind_nifty500list.csv"
+        """Return only the canonical F&O master tickers for the regime selector."""
         try:
-            response = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=20)
-            response.raise_for_status()
-            frame = pd.read_csv(pd.io.common.BytesIO(response.content))
-            if "Symbol" not in frame.columns:
-                return [], "The NIFTY 500 constituent file did not contain a Symbol column."
-            symbols = sorted({
-                str(value).strip().upper() + ".NS"
-                for value in frame["Symbol"].dropna()
-                if str(value).strip()
-            })
-            return symbols, None
+            _, _, _fno_master = load_canonical_microsectors()
+            return sorted(_fno_master["Yahoo_Symbol"].astype(str).unique().tolist()), None
         except Exception as exc:
-            return [], f"NIFTY 500 constituent list unavailable ({exc.__class__.__name__})."
+            return [], f"Canonical F&O master unavailable ({exc.__class__.__name__})."
 
     nifty500_symbols, nifty500_symbols_error = get_nifty500_symbols()
     regime_options = list(INDEXES.keys())
@@ -2276,7 +2266,7 @@ if active_page == "Main Dashboard":
         regime_options,
         index=0,
         key="overview_regime_symbol",
-        help="Includes the standard indices and the current official NIFTY 500 constituent list."
+        help="Includes the standard indices and the 221 stocks in the canonical F&O master."
     )
     if overview_regime_name in market_data:
         overview_regime_df = market_data[overview_regime_name]
