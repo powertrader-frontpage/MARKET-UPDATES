@@ -1,7 +1,7 @@
 """Shared Canonical rotation context for pages outside Main Dashboard.
 
-Uses the same source universe and classification rules as Main Dashboard.
-Missing source history remains missing; no proxy zones are fabricated.
+The F&O master supplies all stock and sector membership. Existing rotation
+thresholds and momentum rules are retained; benchmark history remains external.
 """
 from __future__ import annotations
 
@@ -10,23 +10,6 @@ import yfinance as yf
 import streamlit as st
 
 from canonical_microsector_runtime import load_canonical_runtime
-
-OFFICIAL_TICKERS = {
-    "IT": "^CNXIT", "Pharma": "^CNXPHARMA", "Auto": "^CNXAUTO",
-    "Metal": "^CNXMETAL", "Energy": "^CNXENERGY", "FMCG": "^CNXFMCG",
-    "Realty": "^CNXREALTY", "Financial Services": "NIFTY_FIN_SERVICE.NS",
-    "PSU Bank": "^CNXPSUBANK", "Media": "^CNXMEDIA", "Infrastructure": "^CNXINFRA",
-    "Consumption": "^CNXCONSUM",
-}
-OFFICIAL_TO_PARENT = {
-    "IT": "Information Technology",
-    "Auto": "Automobile and Auto Components",
-    "Metal": "Metals & Mining",
-    "FMCG": "Fast Moving Consumer Goods",
-    "Realty": "Realty",
-    "Financial Services": "Financial Services",
-    "Media": "Media Entertainment & Publication",
-}
 
 
 def _close(raw: pd.DataFrame, ticker: str) -> pd.Series:
@@ -60,7 +43,7 @@ def _zone(rel1: float, rel3: float) -> str:
 
 
 @st.cache_data(ttl=900, show_spinner=False)
-def _download_rotation_history(symbols: tuple[str, ...], official: tuple[str, ...]):
+def _download_rotation_history(symbols: tuple[str, ...], official: tuple[str, ...] = ()):
     tickers = list(dict.fromkeys([*symbols, "^NSEI", *official]))
     try:
         return yf.download(
@@ -72,19 +55,18 @@ def _download_rotation_history(symbols: tuple[str, ...], official: tuple[str, ..
 
 
 @st.cache_data(ttl=900, show_spinner=False)
-def _build_rotation_maps(_basket_signature: tuple, symbols: tuple[str, ...], official: tuple[str, ...]):
+def _build_rotation_maps(_basket_signature: tuple, symbols: tuple[str, ...], official: tuple[str, ...] = ()):
     raw = _download_rotation_history(symbols, official)
     if raw.empty:
-        return {}, {}, {}, "Yahoo Finance returned no daily history for Canonical rotation context."
-
+        return {}, {}, {}, "Yahoo Finance returned no daily history for F&O rotation context."
     benchmark = _close(raw, "^NSEI")
     if benchmark.empty:
         return {}, {}, {}, "NIFTY 50 benchmark history is unavailable; rotation zones are withheld."
 
-    # Match Main Dashboard's canonical microsector model: equal-weight average
-    # of available member returns, compared with the same NIFTY 50 windows.
     micro_zones, micro_weekly = {}, {}
+    sector_members = {}
     for name, parent, members in _basket_signature:
+        sector_members.setdefault(parent, set()).update(members)
         returns_1m, returns_3m, returns_1w = [], [], []
         for symbol in members:
             close = _close(raw, symbol)
@@ -95,7 +77,6 @@ def _build_rotation_maps(_basket_signature: tuple, symbols: tuple[str, ...], off
                 continue
             s, b = aligned["stock"], aligned["bench"]
             n1, n3 = min(22, len(s)), min(64, len(s))
-            nb1, nb3 = min(22, len(b)), min(64, len(b))
             returns_1m.append((s.iloc[-1] / s.iloc[-n1] - 1) * 100)
             returns_3m.append((s.iloc[-1] / s.iloc[-n3] - 1) * 100)
             returns_1w.append((s.iloc[-1] / s.iloc[-min(6, len(s))] - 1) * 100)
@@ -108,12 +89,21 @@ def _build_rotation_maps(_basket_signature: tuple, symbols: tuple[str, ...], off
         bench1w = (benchmark.iloc[-1] / benchmark.iloc[-min(6, len(benchmark))] - 1) * 100
         micro_weekly[name] = (sum(returns_1w) / len(returns_1w)) - bench1w
 
-    # Official index zones use the approved 20-session RS average and dual
-    # 5/10-session momentum rule. No constituent proxy is used here.
+    # Retain the existing 20-session RS average and dual 5/10-session
+    # momentum zone rules, now calculated on equal-weight F&O sector baskets.
     sector_zones, sector_weekly = {}, {}
-    for sector, ticker in OFFICIAL_TICKERS.items():
-        close = _close(raw, ticker)
-        aligned = pd.concat([close.rename("sector"), benchmark.rename("bench")], axis=1).dropna()
+    for sector, members in sorted(sector_members.items()):
+        rebased = []
+        for symbol in sorted(members):
+            close = _close(raw, symbol)
+            aligned = pd.concat([close.rename("stock"), benchmark.rename("bench")], axis=1).dropna()
+            if len(aligned) < 20:
+                continue
+            rebased.append((aligned["stock"] / aligned["stock"].iloc[0] * 100).rename(symbol))
+        if not rebased:
+            continue
+        sector_index = pd.concat(rebased, axis=1).mean(axis=1).dropna()
+        aligned = pd.concat([sector_index.rename("sector"), benchmark.rename("bench")], axis=1).dropna()
         if len(aligned) < 20:
             continue
         ratio = aligned["sector"] / aligned["bench"]
@@ -127,11 +117,10 @@ def _build_rotation_maps(_basket_signature: tuple, symbols: tuple[str, ...], off
                 last_zone = "Leading" if above else "Improving"
             elif m5 < 0 and m10 < 0:
                 last_zone = "Weakening" if above else "Lagging"
-        parent = OFFICIAL_TO_PARENT.get(sector)
-        if parent and last_zone:
-            sector_zones[parent] = last_zone
+        if last_zone:
+            sector_zones[sector] = last_zone
             if len(aligned) >= 6:
-                sector_weekly[parent] = (
+                sector_weekly[sector] = (
                     (aligned["sector"].iloc[-1] / aligned["sector"].iloc[-6] - 1)
                     - (aligned["bench"].iloc[-1] / aligned["bench"].iloc[-6] - 1)
                 ) * 100
@@ -139,7 +128,7 @@ def _build_rotation_maps(_basket_signature: tuple, symbols: tuple[str, ...], off
 
 
 def ensure_canonical_rotation_context(micro_sectors: dict) -> tuple[bool, str]:
-    """Populate this Streamlit session with the shared canonical rotation maps."""
+    """Populate this Streamlit session with the shared F&O rotation maps."""
     try:
         symbols = tuple(sorted({str(s) for _, members in micro_sectors.values() for s in members}))
         basket_signature = tuple(
@@ -147,7 +136,7 @@ def ensure_canonical_rotation_context(micro_sectors: dict) -> tuple[bool, str]:
             for name, (parent, members) in sorted(micro_sectors.items())
         )
         sector_zones, micro_zones, strengths, error = _build_rotation_maps(
-            basket_signature, symbols, tuple(sorted(set(OFFICIAL_TICKERS.values())))
+            basket_signature, symbols, ()
         )
         if error:
             return False, error
@@ -159,9 +148,8 @@ def ensure_canonical_rotation_context(micro_sectors: dict) -> tuple[bool, str]:
         st.session_state["master_microsector_rotation_weekly_strength"] = {
             k.removeprefix("__MICRO__"): v for k, v in strengths.items() if k.startswith("__MICRO__")
         }
-        st.session_state["master_sector_rotation_asof"] = str(_download_rotation_history(
-            symbols, tuple(sorted(set(OFFICIAL_TICKERS.values())))
-        ).index.max()) if not _download_rotation_history(symbols, tuple(sorted(set(OFFICIAL_TICKERS.values())))).empty else ""
+        history = _download_rotation_history(symbols, ())
+        st.session_state["master_sector_rotation_asof"] = str(history.index.max()) if not history.empty else ""
         return True, ""
     except Exception as exc:
         return False, f"{type(exc).__name__}: {exc}"
