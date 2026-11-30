@@ -2918,186 +2918,102 @@ if active_page == "Main Dashboard":
                 st.session_state["master_sector_rotation_zones"] = {}
                 st.session_state["master_sector_rotation_weekly_strength"] = {}
                 st.session_state["master_sector_rotation_asof"] = ""
-            # Official sector-index rotation is a separate classification layer.
-            # It never feeds canonical constituent or microsector scores/zones.
-            with st.expander("Official sector-index rotation · PRIMARY sector-strength model", expanded=True):
+            # Sector rotation uses equal-weight baskets built from the canonical F&O master.
+            # Preserve the existing 20-session RS average and dual 5/10-session momentum rules.
+            with st.expander("Canonical F&O sector rotation · PRIMARY sector-strength model", expanded=True):
                 st.caption(
-                    "Official sector-index zones use the sector/NIFTY 50 relative-strength ratio, "
-                    "its 20-session average, and 5-session plus 10-session momentum. Mixed momentum "
-                    "holds the last confirmed zone. 1M/3M relative performance is supplementary only. "
-                    "Microsector zones remain exclusively canonical constituent-based."
+                    "Each of the 11 supplied sectors is calculated from its own F&O stock basket. "
+                    "The existing sector/NIFTY 50 relative-strength ratio, 20-session average, "
+                    "and 5-session plus 10-session momentum rules are unchanged. Mixed momentum "
+                    "holds the last confirmed zone."
                 )
-                @st.cache_data(ttl=900, show_spinner=False)
-                def _official_sector_index_download(tickers):
-                    try:
-                        return yf.download(
-                            list(tickers), period="6mo", interval="1d", group_by="ticker",
-                            auto_adjust=True, progress=False, threads=False
-                        )
-                    except Exception:
-                        return pd.DataFrame()
-                official_tickers = tuple(sorted(set(SECTOR_TICKERS.values())))
-                if st.button("↻ Refresh official sector-index data", key="refresh_official_sector_index_data"):
-                    _official_sector_index_download.clear()
-                with st.spinner("Loading official sector-index history…"):
-                    official_sector_raw = _official_sector_index_download(official_tickers)
-
-                def _official_index_close(ticker):
-                    try:
-                        if isinstance(official_sector_raw.columns, pd.MultiIndex):
-                            if (ticker, "Close") in official_sector_raw.columns:
-                                return pd.to_numeric(official_sector_raw[(ticker, "Close")], errors="coerce").dropna()
-                            if ("Close", ticker) in official_sector_raw.columns:
-                                return pd.to_numeric(official_sector_raw[("Close", ticker)], errors="coerce").dropna()
-                        elif "Close" in official_sector_raw.columns and len(official_tickers) == 1:
-                            return pd.to_numeric(official_sector_raw["Close"], errors="coerce").dropna()
-                    except Exception:
-                        pass
-                    return pd.Series(dtype=float)
-
+                if st.button("↻ Refresh canonical F&O sector data", key="refresh_official_sector_index_data"):
+                    _canonical_sector_close_download.clear()
                 official_rows = []
-                if not official_sector_raw.empty and not canonical_benchmark.empty:
-                    for official_name, official_ticker in SECTOR_TICKERS.items():
-                        official_close = _official_index_close(official_ticker)
-                        if official_close.empty:
+                if not canonical_sector_raw.empty and not canonical_benchmark.empty:
+                    for _sector_name, _sector_symbols in sorted(canonical_sector_members.items()):
+                        _rebased_members = []
+                        for _ticker in _sector_symbols:
+                            _close = _canonical_sector_close(_ticker)
+                            _aligned_member = pd.concat(
+                                [_close.rename("stock"), canonical_benchmark.rename("bench")], axis=1
+                            ).dropna().sort_index()
+                            if len(_aligned_member) < 20:
+                                continue
+                            _rebased_members.append(
+                                (_aligned_member["stock"] / _aligned_member["stock"].iloc[0] * 100).rename(_ticker)
+                            )
+                        if not _rebased_members:
                             continue
-                        official_close = official_close.copy()
-                        official_close.index = pd.to_datetime(official_close.index).date
+                        _sector_index = pd.concat(_rebased_members, axis=1).mean(axis=1).dropna()
                         official_aligned = pd.concat(
-                            [official_close.rename("sector_index"), canonical_benchmark.rename("nifty50")],
+                            [_sector_index.rename("sector_index"), canonical_benchmark.rename("nifty50")],
                             axis=1
                         ).dropna().sort_index()
                         if len(official_aligned) < 20:
                             continue
-
-                        # Relative-strength ratio versus NIFTY 50; all three signals use
-                        # the same aligned daily sessions and completed-session history.
                         rs_ratio = official_aligned["sector_index"] / official_aligned["nifty50"]
                         rs_average_20 = rs_ratio.rolling(20, min_periods=20).mean()
                         rs_momentum_5 = rs_ratio.pct_change(5) * 100
                         rs_momentum_10 = rs_ratio.pct_change(10) * 100
                         rs_vs_average = (rs_ratio / rs_average_20 - 1) * 100
-
-                        # Keep 1M/3M relative performance as context only; they no
-                        # longer determine the official sector-index rotation zone.
-                        rel_1m = (
-                            official_aligned["sector_index"] / official_aligned["sector_index"].shift(21) - 1
-                        ) - (
-                            official_aligned["nifty50"] / official_aligned["nifty50"].shift(21) - 1
-                        )
-                        rel_3m = (
-                            official_aligned["sector_index"] / official_aligned["sector_index"].shift(63) - 1
-                        ) - (
-                            official_aligned["nifty50"] / official_aligned["nifty50"].shift(63) - 1
-                        )
-
-                        # Unanimous dual-momentum states set a zone. Mixed/zero momentum
-                        # holds the last confirmed zone; without one, the state is unclassified.
+                        rel_1m = (official_aligned["sector_index"] / official_aligned["sector_index"].shift(21) - 1) - (official_aligned["nifty50"] / official_aligned["nifty50"].shift(21) - 1)
+                        rel_3m = (official_aligned["sector_index"] / official_aligned["sector_index"].shift(63) - 1) - (official_aligned["nifty50"] / official_aligned["nifty50"].shift(63) - 1)
                         zone_values = []
                         last_confirmed_zone = None
-                        for _above_average, _mom5, _mom10 in zip(
-                            (rs_ratio >= rs_average_20), rs_momentum_5, rs_momentum_10
-                        ):
+                        for _above_average, _mom5, _mom10 in zip(rs_ratio >= rs_average_20, rs_momentum_5, rs_momentum_10):
                             if pd.isna(_above_average) or pd.isna(_mom5) or pd.isna(_mom10):
                                 zone_values.append(None)
                                 continue
-                            _both_positive = _mom5 > 0 and _mom10 > 0
-                            _both_negative = _mom5 < 0 and _mom10 < 0
-                            if _both_positive:
+                            if _mom5 > 0 and _mom10 > 0:
                                 last_confirmed_zone = "Leading" if _above_average else "Improving"
-                            elif _both_negative:
+                            elif _mom5 < 0 and _mom10 < 0:
                                 last_confirmed_zone = "Weakening" if _above_average else "Lagging"
-                            # Mixed or flat momentum: retain the previous confirmed zone.
                             zone_values.append(last_confirmed_zone)
-
-                        official_zone_history = pd.Series(
-                            zone_values, index=official_aligned.index, dtype="object"
-                        )
-                        valid_zone_history = official_zone_history.dropna()
+                        zone_history = pd.Series(zone_values, index=official_aligned.index, dtype="object")
+                        valid_zone_history = zone_history.dropna()
                         if valid_zone_history.empty:
                             continue
-                        official_zone = str(valid_zone_history.iloc[-1])
-                        official_zone_days, official_zone_entry_date = _zone_streak_details(official_zone_history)
+                        zone = str(valid_zone_history.iloc[-1])
+                        days_in_zone, zone_entry = _zone_streak_details(zone_history)
                         official_rows.append({
-                            "Sector": official_name,
-                            "Canonical parent sector": OFFICIAL_INDEX_TO_CANONICAL_SECTOR.get(official_name, "Not separately indexed"),
-                            "Official index": official_ticker,
+                            "Sector": _sector_name,
+                            "Canonical parent sector": _sector_name,
+                            "Official index": "Equal-weight F&O basket",
+                            "Stocks in basket": len(_sector_symbols),
                             "RS vs 20-session average (%)": float(rs_vs_average.iloc[-1]) if pd.notna(rs_vs_average.iloc[-1]) else np.nan,
                             "5-session RS momentum (%)": float(rs_momentum_5.iloc[-1]) if pd.notna(rs_momentum_5.iloc[-1]) else np.nan,
                             "10-session RS momentum (%)": float(rs_momentum_10.iloc[-1]) if pd.notna(rs_momentum_10.iloc[-1]) else np.nan,
                             "1M relative strength vs NIFTY 50 (pp)": float(rel_1m.iloc[-1] * 100) if pd.notna(rel_1m.iloc[-1]) else np.nan,
                             "3M relative strength vs NIFTY 50 (pp)": float(rel_3m.iloc[-1] * 100) if pd.notna(rel_3m.iloc[-1]) else np.nan,
-                            "Official index zone": official_zone,
-                            "Official zone entry date": official_zone_entry_date,
-                            "Official days in current zone": official_zone_days,
+                            "Official index zone": zone,
+                            "Official zone entry date": zone_entry,
+                            "Official days in current zone": days_in_zone,
                             "Last common session": pd.to_datetime(official_aligned.index[-1]).strftime("%d %b %Y"),
                         })
                 if official_rows:
                     official_index_board = pd.DataFrame(official_rows)
-                    # Shared parent-sector classifications must come from official indices only.
-                    # Keep this map separate from canonical constituent/microsector calculations.
-                    _official_sector_zone_map = {
-                        str(item["Canonical parent sector"]): str(item["Official index zone"])
-                        for item in official_rows
-                        if item.get("Canonical parent sector") and item.get("Official index zone")
-                    }
-                    _official_sector_strength_map = {
-                        str(item["Canonical parent sector"]): float(item["1M relative strength vs NIFTY 50 (pp)"])
-                        for item in official_rows
-                        if item.get("Canonical parent sector") and pd.notna(item.get("1M relative strength vs NIFTY 50 (pp)"))
-                    }
+                    _official_sector_zone_map = {str(item["Sector"]): str(item["Official index zone"]) for item in official_rows}
+                    _official_sector_strength_map = {str(item["Sector"]): float(item["1M relative strength vs NIFTY 50 (pp)"]) for item in official_rows if pd.notna(item.get("1M relative strength vs NIFTY 50 (pp)"))}
                     st.session_state["master_sector_rotation_zones"] = _official_sector_zone_map
                     st.session_state["master_sector_rotation_weekly_strength"] = _official_sector_strength_map
-                    st.session_state["master_sector_rotation_asof"] = max(
-                        [str(item.get("Last common session", "")) for item in official_rows] or [""]
-                    )
+                    st.session_state["master_sector_rotation_asof"] = max(str(item.get("Last common session", "")) for item in official_rows)
                     official_zone_order = ["Leading", "Improving", "Weakening", "Lagging"]
                     official_zone_cols = st.columns(4)
-                    official_zone_colors = {
-                        "Leading": "#198754", "Improving": "#2864c5",
-                        "Weakening": "#b45309", "Lagging": "#dc3545"
-                    }
+                    official_zone_colors = {"Leading": "#198754", "Improving": "#2864c5", "Weakening": "#b45309", "Lagging": "#dc3545"}
                     for zone_col, zone_name in zip(official_zone_cols, official_zone_order):
-                        zone_data = official_index_board[
-                            official_index_board["Official index zone"] == zone_name
-                        ].sort_values("1M relative strength vs NIFTY 50 (pp)", ascending=False)
+                        zone_data = official_index_board[official_index_board["Official index zone"] == zone_name].sort_values("1M relative strength vs NIFTY 50 (pp)", ascending=False)
                         with zone_col:
-                            st.markdown(
-                                f'<div style="font-weight:800;color:{official_zone_colors[zone_name]};">'
-                                f'{zone_name.upper()} · {len(zone_data)}</div>',
-                                unsafe_allow_html=True
-                            )
+                            st.markdown(f'<div style="font-weight:800;color:{official_zone_colors[zone_name]};">{zone_name.upper()} · {len(zone_data)}</div>', unsafe_allow_html=True)
                             if zone_data.empty:
                                 st.caption("—")
                             else:
                                 for _, zone_item in zone_data.iterrows():
-                                    st.markdown(
-                                        f'**{html.escape(str(zone_item["Sector"]))}**  '
-                                        f'<span style="font-size:12px;">'
-                                        f'{zone_item["1M relative strength vs NIFTY 50 (pp)"]:+.2f} pp</span>',
-                                        unsafe_allow_html=True
-                                    )
-                    st.dataframe(
-                        _style_rotation_table(
-                            official_index_board.sort_values(
-                                ["Official index zone", "1M relative strength vs NIFTY 50 (pp)"],
-                                ascending=[True, False]
-                            )
-                        ),
-                        use_container_width=True, hide_index=True
-                    )
-                    st.caption(
-                        "Zone rule: RS ratio above its 20-session average + both 5D and 10D momentum positive = Leading; "
-                        "above average + both negative = Weakening; below average + both positive = Improving; "
-                        "below average + both negative = Lagging. Mixed/flat momentum holds the previous confirmed zone; "
-                        "without a prior confirmed zone it remains unclassified. 1M/3M relative performance is context only. "
-                        "These official-index classifications are independent of canonical stock-derived microsector classifications."
-                    )
+                                    st.markdown(f'**{html.escape(str(zone_item["Sector"]))}**  <span style="font-size:12px;">{zone_item["1M relative strength vs NIFTY 50 (pp)"]:+.2f} pp</span>', unsafe_allow_html=True)
+                    st.dataframe(_style_rotation_table(official_index_board.sort_values(["Official index zone", "1M relative strength vs NIFTY 50 (pp)"], ascending=[True, False])), use_container_width=True, hide_index=True)
+                    st.caption("Zone rule is unchanged: RS ratio above its 20-session average with both 5D and 10D momentum positive = Leading; above average with both negative = Weakening; below average with both positive = Improving; below average with both negative = Lagging. Mixed/flat momentum holds the previous confirmed zone.")
                 else:
-                    st.warning(
-                        "Official sector-index history is unavailable or insufficient for 20-session RS and dual-momentum classification. "
-                        "No official-index zones are inferred; canonical microsector rotation remains unchanged."
-                    )
+                    st.warning("Insufficient F&O sector-basket or NIFTY 50 history for the existing 20-session RS and dual-momentum classification. No sector zones are inferred.")
 
             if sector_rows:
                 sector_board = pd.DataFrame(sector_rows)
