@@ -341,11 +341,8 @@ def _build_microsector_weakness(price_map, micro_sectors, nifty500):
 
 def render_weakness_breakdown_radar(sector_stocks, sector_tickers, fyers_session=None, micro_sectors=None):
     st.markdown("## 📉 Weakness & Breakdown Radar")
-    st.caption("Independent bearish research page · official Nifty sector-index constituents drive sector context · F&O shortlist is restricted to verified NSE F&O symbols.")
-    fo, fo_error = _fo_symbols()
-    # Radar uses the same 500-stock Sector/Microsector assignments as the
-    # screener and Micro Sector Rotation. Legacy/official index baskets are
-    # not allowed to redefine stock membership here.
+    st.caption("Independent bearish research page · official Nifty sector-index constituents drive sector context · F&O shortlist is restricted to the uploaded 221-stock F&O master.")
+    # The canonical F&O master is the complete stock universe for this page.
     canonical_baskets, canonical_metadata, canonical_rows = load_canonical_microsectors()
     sector_members = {}
     canonical_micro_sectors = {}
@@ -358,13 +355,16 @@ def render_weakness_breakdown_radar(sector_stocks, sector_tickers, fyers_session
         for symbol in basket:
             sector_membership.setdefault(symbol, []).append(sector)
     sector_symbols = set(sector_membership)
+    # Every member of this master is in-scope; do not re-filter against a live NSE file.
+    fo = set(sector_symbols)
+    fo_error = None
     micro_sectors = canonical_micro_sectors
     all_symbols = sorted(sector_symbols)
     with st.expander("Universe & data status", expanded=False):
-        st.write(f"Canonical Nifty 500 mapping: {canonical_metadata.get('master_stocks', 0)} stocks · {canonical_metadata.get('sectors', 0)} sectors · {canonical_metadata.get('canonical_microsectors', 0)} microsectors.")
+        st.write(f"Canonical F&O master: {canonical_metadata.get('master_stocks', 0)} stocks · {canonical_metadata.get('sectors', 0)} sectors · {canonical_metadata.get('canonical_microsectors', 0)} microsectors.")
         st.write(f"Unique canonical constituents: {len(all_symbols)} across {len(sector_map)} parent sectors.")
-        st.write(f"Verified F&O symbols in NSE file: {len(fo)}.")
-        st.write(f"F&O symbols overlapping mapped sector constituents: {len(set(all_symbols) & fo)}.")
+        st.write(f"F&O stocks in canonical master: {len(fo)}.")
+        st.write(f"Canonical F&O stocks mapped to sector baskets: {len(set(all_symbols) & fo)}.")
         st.write("FYERS session: connected" if fyers_session and fyers_session[1] else "FYERS session: not connected · Yahoo fallback will be used.")
         if fo_error: st.warning(fo_error)
         st.caption("Stock history uses FYERS first when authenticated; Yahoo fills failed or insufficient FYERS symbols. NIFTY benchmark history uses Yahoo Finance.")
@@ -479,7 +479,7 @@ def render_weakness_breakdown_radar(sector_stocks, sector_tickers, fyers_session
                     "Below Daily 200 EMA", "Below Weekly 200 EMA", "Fresh bearish 200 EMA cross",
                     "20D low breakdown", "Volume / 20D avg", "Data date"]
     if outside.empty:
-        st.info("No outside-basket F&O stocks have sufficient history in this run, or the verified F&O universe is unavailable.")
+        st.info("No outside-basket stocks are present in the canonical F&O master.")
     else:
         st.dataframe(_style_stock_table(outside[outside_cols].drop_duplicates(subset=["Stock"])),
                      use_container_width=True, hide_index=True)
@@ -492,7 +492,7 @@ def render_weakness_breakdown_radar(sector_stocks, sector_tickers, fyers_session
     }
     fo_stocks["Sector weak"] = fo_stocks["Sector"].map(sector_weak_lookup).fillna(False)
     if fo_stocks.empty:
-        st.warning("No verified F&O stocks overlap the loaded sector universe, or the NSE F&O list is unavailable. Shortlists are withheld.")
+        st.warning("No canonical F&O stocks have sufficient history. Shortlists are withheld.")
         return
     fo_stocks["Bearish confirmations"]=fo_stocks[["Below Daily 200 EMA","Below Weekly 200 EMA","Fresh bearish 200 EMA cross","20D low breakdown"]].sum(axis=1)
     fo_stocks["Classification"]=np.select(
