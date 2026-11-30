@@ -26,65 +26,11 @@ SCREENER_DATA_TTL_SECONDS = 900
 
 @st.cache_data(ttl=86400, show_spinner=False)
 def _constituents():
-    """Load the official Nifty 500 universe with a browser-like request and NSE fallback."""
-    headers = {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0.0.0 Safari/537.36",
-        "Accept": "text/csv,application/json,text/plain,*/*",
-        "Accept-Language": "en-US,en;q=0.9",
-        "Referer": "https://www.niftyindices.com/",
-        "Origin": "https://www.niftyindices.com",
-        "Connection": "keep-alive",
-    }
-    errors = []
-
-    # Primary: official Nifty Indices constituent CSV. Retry transient blocks/timeouts.
-    try:
-        response = requests.get(
-            "https://www.niftyindices.com/IndexConstituent/ind_nifty500list.csv",
-            headers=headers, timeout=25,
-        )
-        response.raise_for_status()
-        frame = pd.read_csv(StringIO(response.text))
-        if not any(str(c).strip().lower() == "symbol" for c in frame.columns):
-            raise ValueError("Nifty Indices response did not contain a Symbol column.")
-        return _normalise_constituents(frame)
-    except Exception as exc:
-        errors.append(f"Nifty Indices CSV: {type(exc).__name__} ({getattr(exc, 'response', None).status_code if getattr(exc, 'response', None) is not None else 'request/parse'})")
-
-    # Fallback: NSE's official NIFTY 500 index API, with a homepage visit to obtain cookies.
-    try:
-        session = requests.Session()
-        nse_headers = {
-            **headers,
-            "Referer": "https://www.nseindia.com/",
-            "Origin": "https://www.nseindia.com",
-            "Accept": "application/json,text/plain,*/*",
-        }
-        session.get("https://www.nseindia.com/", headers=nse_headers, timeout=20)
-        response = session.get(
-            "https://www.nseindia.com/api/equity-stockIndices?index=NIFTY%20500",
-            headers=nse_headers, timeout=25,
-        )
-        response.raise_for_status()
-        payload = response.json()
-        records = payload.get("data", []) if isinstance(payload, dict) else []
-        if not records:
-            raise ValueError("NSE API returned no constituent records.")
-        frame = pd.DataFrame(records).rename(columns={
-            "symbol": "Symbol", "companyName": "Company Name",
-            "microsector": "Industry", "meta": "Meta",
-        })
-        if "Company Name" not in frame.columns and "Meta" in frame.columns:
-            frame["Company Name"] = frame["Meta"].map(
-                lambda item: item.get("companyName", "") if isinstance(item, dict) else ""
-            )
-        if "Industry" not in frame.columns:
-            frame["Industry"] = "Unclassified"
-        frame["Sector"] = frame["Industry"]
-        return _normalise_constituents(frame)
-    except Exception as exc:
-        errors.append(f"NSE API: {type(exc).__name__}")
-    raise RuntimeError("Unable to retrieve the official Nifty 500 constituents from either source. " + "; ".join(errors))
+    """Return the canonical F&O-only stock universe; no live index list is joined."""
+    _, _, master = load_canonical_microsectors()
+    out = master[["Symbol", "Company", "Sector", "Microsector", "Industry", "Yahoo_Symbol"]].copy()
+    out = out.rename(columns={"Yahoo_Symbol": "Ticker"})
+    return out.reset_index(drop=True)
 
 
 def _normalise_constituents(frame: pd.DataFrame) -> pd.DataFrame:
@@ -429,7 +375,7 @@ def _stage_at(weekly, ticker, position, weekly_high, weekly_low):
 
 @st.cache_data(ttl=SCREENER_DATA_TTL_SECONDS, show_spinner=False)
 def _calculate(fyers_app_id="", fyers_access_token=""):
-    # The uploaded 500-stock Sector/Microsector master is the sole screener universe.
+    # The uploaded 221-stock F&O Sector/Microsector master is the sole screener universe.
     # Do not mix a live constituent download with stale/renamed symbols.
     _, _, canonical_universe = load_canonical_microsectors()
     universe = canonical_universe[["Symbol", "Company", "Sector", "Microsector", "Assignment_Status", "Yahoo_Symbol"]].copy()
