@@ -562,7 +562,7 @@ def render_hourly_strength_screener(sector_tickers: dict, micro_sectors: dict):
     try:
         result = _sector_strength_columns(result, sector_tickers, micro_sectors)
         if not st.session_state.get("master_sector_rotation_zones") or not st.session_state.get("master_microsector_rotation_zones"):
-            st.warning("Canonical rotation context is not initialized in this session. Open Main Dashboard once, allow its Sector and Microsector Rotation sections to finish loading, then return here. Hourly signals remain available, but zone/strength labels are provisional-unavailable.")
+            st.warning("Canonical rotation history is unavailable or insufficient for this session. Hourly stock signals remain available; missing sector and microsector strength labels are intentionally withheld.")
     except Exception as exc:
         result = result.copy()
         result["Sector strength"] = "Unavailable"
