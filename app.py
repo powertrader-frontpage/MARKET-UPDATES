@@ -4673,18 +4673,11 @@ if active_page == "Sector Leadership & Heatmap":
     # Explanatory caption removed to save vertical space.
     # Representative liquid stocks by sector; rank only when source history is available.
     SECTOR_LEADING_STOCKS = {
-        "Pharma": [("SUN Pharma", "SUNPHARMA.NS"), ("Dr Reddy's", "DRREDDY.NS"), ("Cipla", "CIPLA.NS"), ("Divi's Labs", "DIVISLAB.NS"), ("Lupin", "LUPIN.NS"), ("Torrent Pharma", "TORNTPHARM.NS")],
-        "IT": [("TCS", "TCS.NS"), ("Infosys", "INFY.NS"), ("HCLTech", "HCLTECH.NS"), ("Wipro", "WIPRO.NS"), ("Tech Mahindra", "TECHM.NS"), ("LTIMindtree", "LTIM.NS")],
-        "Infrastructure": [("Larsen & Toubro", "LT.NS"), ("Bharat Electronics", "BEL.NS"), ("Adani Ports", "ADANIPORTS.NS"), ("Siemens", "SIEMENS.NS"), ("Cummins India", "CUMMINSIND.NS"), ("ABB India", "ABB.NS")],
-        "Auto": [("M&M", "M&M.NS"), ("Maruti Suzuki", "MARUTI.NS"), ("Bajaj Auto", "BAJAJ-AUTO.NS"), ("Eicher Motors", "EICHERMOT.NS"), ("Hero MotoCorp", "HEROMOTOCO.NS"), ("TVS Motor", "TVSMOTOR.NS")],
-        "Metal": [("Tata Steel", "TATASTEEL.NS"), ("Hindalco", "HINDALCO.NS"), ("JSW Steel", "JSWSTEEL.NS"), ("Coal India", "COALINDIA.NS"), ("Vedanta", "VEDL.NS"), ("Jindal Steel", "JINDALSTEL.NS")],
-        "Energy": [("Reliance Industries", "RELIANCE.NS"), ("ONGC", "ONGC.NS"), ("NTPC", "NTPC.NS"), ("Power Grid", "POWERGRID.NS"), ("Coal India", "COALINDIA.NS"), ("Adani Green", "ADANIGREEN.NS")],
-        "FMCG": [("ITC", "ITC.NS"), ("Hindustan Unilever", "HINDUNILVR.NS"), ("Nestle India", "NESTLEIND.NS"), ("Britannia", "BRITANNIA.NS"), ("Tata Consumer", "TATACONSUM.NS"), ("Varun Beverages", "VBL.NS")],
-        "Realty": [("DLF", "DLF.NS"), ("Godrej Properties", "GODREJPROP.NS"), ("Prestige Estates", "PRESTIGE.NS"), ("Phoenix Mills", "PHOENIXLTD.NS"), ("Oberoi Realty", "OBEROIRLTY.NS"), ("Lodha", "LODHA.NS")],
-        "Financial Services": [("HDFC Bank", "HDFCBANK.NS"), ("ICICI Bank", "ICICIBANK.NS"), ("Bajaj Finance", "BAJFINANCE.NS"), ("Shriram Finance", "SHRIRAMFIN.NS"), ("Cholamandalam Finance", "CHOLAFIN.NS"), ("SBI", "SBIN.NS")],
-        "PSU Bank": [("SBI", "SBIN.NS"), ("Bank of Baroda", "BANKBARODA.NS"), ("Canara Bank", "CANBK.NS"), ("Punjab National Bank", "PNB.NS"), ("Union Bank", "UNIONBANK.NS"), ("Indian Bank", "INDIANB.NS")],
-        "Media": [("Sun TV", "SUNTV.NS"), ("Zee Entertainment", "ZEEL.NS"), ("PVR INOX", "PVRINOX.NS"), ("Network18", "NETWORK18.NS"), ("Nazara Technologies", "NAZARA.NS")],
-        "Consumption": [("Trent", "TRENT.NS"), ("Titan", "TITAN.NS"), ("Eternal", "ETERNAL.NS"), ("Avenue Supermarts", "DMART.NS"), ("Bajaj Consumer", "BAJAJCON.NS"), ("Indian Hotels", "INDHOTEL.NS")],
+        str(sector): [
+            (str(row.Company), str(row.Yahoo_Symbol))
+            for row in group.sort_values("Company").head(6).itertuples(index=False)
+        ]
+        for sector, group in CANONICAL_MICROSECTOR_MASTER.groupby("Sector", sort=True)
     }
 
     if st.button("Load / refresh leading-sector rankings", key="load_leading_sector_rankings"):
@@ -4700,18 +4693,29 @@ if active_page == "Sector Leadership & Heatmap":
                     nifty_week_return = (float(weekly_nifty_close.iloc[-1]) / float(weekly_nifty_close.iloc[-6]) - 1) * 100
                     nifty_month_return = (float(weekly_nifty_close.iloc[-1]) / float(weekly_nifty_close.iloc[-22]) - 1) * 100 if len(weekly_nifty_close) >= 22 else np.nan
                     nifty_3m_return = (float(weekly_nifty_close.iloc[-1]) / float(weekly_nifty_close.iloc[-63]) - 1) * 100 if len(weekly_nifty_close) >= 63 else np.nan
-                    for sector, ticker in SECTOR_TICKERS.items():
-                        sector_df, sector_err = get_history(ticker, "3mo", "1d")
-                        if not sector_df.empty:
-                            sector_close = sector_df["Close"].dropna()
-                            if len(sector_close) >= 6 and len(weekly_nifty_close) >= 6:
-                                sector_week_return = (float(sector_close.iloc[-1]) / float(sector_close.iloc[-6]) - 1) * 100
-                                sector_month_return = (float(sector_close.iloc[-1]) / float(sector_close.iloc[-22]) - 1) * 100 if len(sector_close) >= 22 else np.nan
-                                sector_3m_return = (float(sector_close.iloc[-1]) / float(sector_close.iloc[-63]) - 1) * 100 if len(sector_close) >= 63 else np.nan
+                    for sector, member_tickers in SECTOR_STOCKS.items():
+                        _member_series = []
+                        for _ticker in member_tickers:
+                            _member_df, _member_error = get_history(_ticker, "3mo", "1d")
+                            if _member_df.empty or not {"Date", "Close"}.issubset(_member_df.columns):
+                                continue
+                            _member_close = _member_df.dropna(subset=["Date", "Close"]).sort_values("Date").drop_duplicates("Date", keep="last").set_index("Date")["Close"]
+                            _member_close = pd.to_numeric(_member_close, errors="coerce").dropna()
+                            if len(_member_close) >= 6:
+                                _member_series.append(_member_close.rename(_ticker))
+                        if not _member_series:
+                            continue
+                        _member_prices = pd.concat(_member_series, axis=1).sort_index()
+                        _normalised_members = _member_prices.apply(lambda _s: _s / _s.dropna().iloc[0] * 100 if _s.notna().any() else _s)
+                        sector_close = _normalised_members.mean(axis=1).dropna()
+                        if len(sector_close) >= 6 and len(weekly_nifty_close) >= 6:
+                            sector_week_return = (float(sector_close.iloc[-1]) / float(sector_close.iloc[-6]) - 1) * 100
+                            sector_month_return = (float(sector_close.iloc[-1]) / float(sector_close.iloc[-22]) - 1) * 100 if len(sector_close) >= 22 else np.nan
+                            sector_3m_return = (float(sector_close.iloc[-1]) / float(sector_close.iloc[-63]) - 1) * 100 if len(sector_close) >= 63 else np.nan
                                 relative_week = sector_week_return - nifty_week_return
                                 relative_month = sector_month_return - nifty_month_return if pd.notna(sector_month_return) and pd.notna(nifty_month_return) else np.nan
                                 relative_3m = sector_3m_return - nifty_3m_return if pd.notna(sector_3m_return) and pd.notna(nifty_3m_return) else np.nan
-                                # Match the authoritative Main Dashboard sector-index rotation engine:
+                                # Match the authoritative F&O basket sector-rotation engine:
                                 # relative ratio versus its 20-session mean + 5-session RS momentum.
                                 aligned_sector = pd.concat(
                                     [sector_close.rename("sector"), weekly_nifty_close.rename("nifty")],
