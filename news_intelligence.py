@@ -5,6 +5,7 @@ from email.utils import parsedate_to_datetime
 from zoneinfo import ZoneInfo
 from io import BytesIO
 import re
+import time
 import xml.etree.ElementTree as ET
 
 import pandas as pd
@@ -37,6 +38,43 @@ def _nse_session() -> requests.Session:
     return session
 
 
+def _nse_get(url: str, timeout: int = 25, params: dict | None = None) -> requests.Response:
+    """Fetch NSE public resources with a fresh cookie session and archive-host fallback."""
+    candidates = [url]
+    if "nsearchives.nseindia.com" in url:
+        candidates.append(url.replace("nsearchives.nseindia.com", "archives.nseindia.com"))
+    elif "archives.nseindia.com" in url:
+        candidates.append(url.replace("archives.nseindia.com", "nsearchives.nseindia.com"))
+
+    last_error = None
+    for candidate in dict.fromkeys(candidates):
+        for attempt in range(2):
+            session = _nse_session()
+            try:
+                # NSE may reject direct requests without a browser-like landing-page session.
+                for landing in (
+                    "https://www.nseindia.com/",
+                    "https://www.nseindia.com/companies-listing/corporate-filings-announcements",
+                ):
+                    try:
+                        session.get(landing, timeout=12)
+                    except requests.RequestException:
+                        pass
+                response = session.get(candidate, params=params, timeout=timeout)
+                if response.status_code in (403, 429, 500, 502, 503, 504) and attempt == 0:
+                    time.sleep(1.5)
+                    continue
+                response.raise_for_status()
+                return response
+            except requests.RequestException as exc:
+                last_error = exc
+                if attempt == 0:
+                    time.sleep(1.0)
+    if last_error:
+        raise last_error
+    raise requests.RequestException("NSE request failed without an HTTP response")
+
+
 def _normalise_symbol(value: object) -> str | None:
     symbol = str(value or "").strip().upper()
     if not symbol or symbol in {"NAN", "NONE"}:
@@ -57,15 +95,8 @@ def _normalise_company(value: object) -> str:
 @st.cache_data(ttl=900, show_spinner=False)
 def fetch_nse_fo_universe() -> tuple[pd.DataFrame, str | None]:
     """Load the current NSE permitted-lot file; withhold partial universes."""
-    session = _nse_session()
     try:
-        for landing in NSE_FO_LANDING_PAGES:
-            try:
-                session.get(landing, timeout=12)
-            except requests.RequestException:
-                pass
-        response = session.get(NSE_FO_LOTS_URL, timeout=25)
-        response.raise_for_status()
+        response = _nse_get(NSE_FO_LOTS_URL, timeout=25)
         content = response.content
         content_type = response.headers.get("Content-Type", "unknown")
         if len(content) < 500 or b"<html" in content[:500].lower():
@@ -98,15 +129,14 @@ def fetch_nse_fo_universe() -> tuple[pd.DataFrame, str | None]:
         result["Universe source"] = "NSE permitted-lot CSV"
         return result, None
     except Exception as exc:
-        return pd.DataFrame(), f"NSE F&O universe request failed ({type(exc).__name__})."
+        return pd.DataFrame(), f"NSE F&O universe request failed ({type(exc).__name__}: {str(exc)[:180]})."
 
 
 @st.cache_data(ttl=21600, show_spinner=False)
 def fetch_nse_company_master() -> tuple[pd.DataFrame, str | None]:
     """Map NSE trading symbols to registered company names for RSS matching."""
     try:
-        response = _nse_session().get(NSE_EQUITY_MASTER_URL, timeout=25)
-        response.raise_for_status()
+        response = _nse_get(NSE_EQUITY_MASTER_URL, timeout=25)
         frame = pd.read_csv(BytesIO(response.content), dtype=str, encoding="utf-8-sig")
         frame.columns = [str(c).strip().upper() for c in frame.columns]
         if not {"SYMBOL", "NAME OF COMPANY"}.issubset(frame.columns):
@@ -119,7 +149,7 @@ def fetch_nse_company_master() -> tuple[pd.DataFrame, str | None]:
         frame["Company key"] = frame["Company"].map(_normalise_company)
         return frame[["Symbol", "Company", "Company key"]].dropna(subset=["Symbol"]), None
     except Exception as exc:
-        return pd.DataFrame(), f"NSE equity master request failed ({type(exc).__name__})."
+        return pd.DataFrame(), f"NSE equity master request failed ({type(exc).__name__}: {str(exc)[:180]})."
 
 
 def _localise_feed_time(value: str) -> datetime | None:
@@ -145,8 +175,7 @@ def _xml_text(parent: ET.Element, tag: str) -> str:
 def fetch_nse_rss_feed(feed_url: str, feed_label: str) -> tuple[pd.DataFrame, str | None]:
     """Read one NSE RSS feed and preserve the original item title, date and link."""
     try:
-        response = _nse_session().get(feed_url, timeout=25)
-        response.raise_for_status()
+        response = _nse_get(feed_url, timeout=25)
         root = ET.fromstring(response.content)
         items = root.findall(".//item")
         rows = []
@@ -166,7 +195,7 @@ def fetch_nse_rss_feed(feed_url: str, feed_label: str) -> tuple[pd.DataFrame, st
             })
         return pd.DataFrame(rows), None
     except Exception as exc:
-        return pd.DataFrame(), f"{feed_label} feed unavailable ({type(exc).__name__})."
+        return pd.DataFrame(), f"{feed_label} feed unavailable ({type(exc).__name__}: {str(exc)[:180]})."
 
 
 def match_fno_announcements(feed_frame: pd.DataFrame, universe: pd.DataFrame,
@@ -223,10 +252,7 @@ def fetch_nse_json_announcements(days_back: int = 7) -> tuple[pd.DataFrame, str 
         "to_date": today.strftime("%d-%m-%Y"),
     }
     try:
-        session = _nse_session()
-        session.headers.update({"Accept": "application/json, text/plain, */*"})
-        response = session.get(NSE_ANNOUNCEMENTS_API, params=params, timeout=60)
-        response.raise_for_status()
+        response = _nse_get(NSE_ANNOUNCEMENTS_API, params=params, timeout=60)
         payload = response.json()
         if isinstance(payload, dict):
             if payload.get("data") == [] or "no data found" in str(payload.get("msg", "")).lower():
@@ -270,7 +296,7 @@ def fetch_nse_json_announcements(days_back: int = 7) -> tuple[pd.DataFrame, str 
             frame = frame.sort_values("Published", ascending=False).reset_index(drop=True)
         return frame, None
     except Exception as exc:
-        return pd.DataFrame(), f"NSE JSON announcements request failed ({type(exc).__name__})."
+        return pd.DataFrame(), f"NSE JSON announcements request failed ({type(exc).__name__}: {str(exc)[:180]})."
 
 
 def _filter_fo_announcements(frame: pd.DataFrame, universe: pd.DataFrame) -> pd.DataFrame:
