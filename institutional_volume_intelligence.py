@@ -19,12 +19,13 @@ def _cached_stock_history(app_id: str, access_token: str, symbol: str):
 
 
 def _latest_completed_session(frame: pd.DataFrame) -> pd.DataFrame:
+    """Use prior completed sessions before 15:00 IST; include today's live candle from 15:00 onward."""
     data = frame.copy()
     if "Date" in data:
         data["Date"] = pd.to_datetime(data["Date"], errors="coerce")
         data = data.dropna(subset=["Date"]).sort_values("Date")
         now_ist = pd.Timestamp.now(tz="Asia/Kolkata")
-        if not data.empty and data["Date"].iloc[-1].date() == now_ist.date() and now_ist.hour < 16:
+        if not data.empty and data["Date"].iloc[-1].date() == now_ist.date() and (now_ist.hour, now_ist.minute) < (15, 0):
             data = data.iloc[:-1]
     for col in ["Open", "High", "Low", "Close", "Volume"]:
         if col in data:
@@ -80,6 +81,8 @@ def render_institutional_volume_intelligence(app_id: str | None, access_token: s
 
     scan = st.button("Run / refresh HVQ + PPV scan", type="primary", key="run_institutional_volume_scan")
     if scan:
+        # A manual refresh must bypass the six-hour successful-candle cache.
+        _cached_stock_history.clear()
         master, error = load_nse_futures_master()
         if master.empty:
             st.error(error or "NFO stock universe unavailable.")
@@ -97,12 +100,16 @@ def render_institutional_volume_intelligence(app_id: str | None, access_token: s
             for value in master["_underlying"].tolist()
         ))
         rows, failures, insufficient = [], [], 0
+        data_session_dates = []
         progress = st.progress(0.0, text="Checking underlying stock volumes…")
         total = len(symbols)
 
         for idx, symbol in enumerate(symbols):
             try:
                 candles = _cached_stock_history(app_id, access_token, symbol)
+                usable_candles = _latest_completed_session(candles)
+                if not usable_candles.empty:
+                    data_session_dates.append(pd.Timestamp(usable_candles["Date"].iloc[-1]).date())
                 hvq, ppv, diagnostic = _volume_signals(candles)
                 if diagnostic:
                     insufficient += 1
@@ -138,12 +145,25 @@ def render_institutional_volume_intelligence(app_id: str | None, access_token: s
         st.session_state["ivi_compact_failures"] = failures
         st.session_state["ivi_compact_insufficient"] = insufficient
         st.session_state["ivi_compact_universe"] = total
+        latest_data_date = max(data_session_dates) if data_session_dates else None
+        st.session_state["ivi_compact_data_date"] = latest_data_date.isoformat() if latest_data_date else None
+        scan_clock = datetime.now(ZoneInfo("Asia/Kolkata"))
+        st.session_state["ivi_compact_data_provisional"] = bool(
+            latest_data_date == scan_clock.date() and (scan_clock.hour, scan_clock.minute) < (15, 30)
+        )
         st.session_state["ivi_compact_time"] = datetime.now(ZoneInfo("Asia/Kolkata")).strftime("%d %b %Y, %H:%M IST")
 
     if "ivi_compact_results" in st.session_state:
         result = st.session_state["ivi_compact_results"]
+        data_date = st.session_state.get("ivi_compact_data_date")
+        data_status = (
+            " · TODAY'S INTRADAY SNAPSHOT (PROVISIONAL)"
+            if st.session_state.get("ivi_compact_data_provisional")
+            else " · completed session"
+        ) if data_date else " · price-data date unavailable"
         st.caption(
-            f"Last scan: {st.session_state['ivi_compact_time']} · "
+            f"Scan run: {st.session_state['ivi_compact_time']} · "
+            f"Latest price-data session: {data_date or 'unavailable'}{data_status} · "
             f"NFO stocks: {st.session_state['ivi_compact_universe']} · Qualifying stocks: {len(result)}"
         )
         if result.empty:
