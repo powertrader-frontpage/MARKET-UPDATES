@@ -1,7 +1,7 @@
-"""Canonical 500-stock Sector/Microsector rotation universe for Market Terminal.
+"""Canonical F&O Sector/Microsector universe for Market Terminal.
 
-The Nifty 500 mapping is the sole source for rotation grouping. The detailed
-stock-classification master is joined only for descriptive stock metadata.
+The uploaded F&O master is the sole source of stock membership and
+classification. Price, benchmark and scoring calculations remain in callers.
 """
 from __future__ import annotations
 
@@ -10,9 +10,9 @@ from pathlib import Path
 
 import pandas as pd
 
-
 ROOT = Path(__file__).resolve().parent
-ROTATION_PATH = ROOT / "data" / "nse500_sector_microsector_master.csv"
+ROTATION_PATH = ROOT / "data" / "fno_sector_microsector_master.csv"
+
 
 def rotation_zone_from_relative_strength(rel1: float, rel3: float) -> str:
     """Apply the dashboard's existing four-quadrant relative-strength thresholds."""
@@ -46,33 +46,35 @@ def relative_rotation_zone(aligned: pd.DataFrame, position: int | None = None) -
 
 @lru_cache(maxsize=1)
 def load_canonical_microsectors():
-    """Load the single authoritative 500-stock Sector/Microsector master."""
+    """Load and validate the one authoritative 221-stock F&O master."""
     if not ROTATION_PATH.is_file():
-        raise FileNotFoundError("The canonical Nifty 500 Sector/Microsector master is missing.")
-
+        raise FileNotFoundError(f"The canonical F&O master is missing: {ROTATION_PATH}")
     master = pd.read_csv(ROTATION_PATH, dtype=str, keep_default_na=False, encoding="utf-8-sig")
-    required = {"Symbol", "Company", "Sector", "Microsector", "Assignment_Status"}
+    required = {"Symbol", "Company", "Sector", "Microsector"}
     missing = required.difference(master.columns)
     if missing:
-        raise ValueError("Canonical master is missing columns: " + ", ".join(sorted(missing)))
-
+        raise ValueError("F&O master is missing columns: " + ", ".join(sorted(missing)))
     for column in required:
         master[column] = master[column].astype(str).str.strip()
     master["Symbol"] = master["Symbol"].str.upper()
     duplicate_symbols = sorted(master.loc[master["Symbol"].duplicated(keep=False), "Symbol"].unique())
     if duplicate_symbols:
-        raise ValueError("Duplicate NSE symbols in canonical master: " + ", ".join(duplicate_symbols))
-    if len(master) != 500 or master["Symbol"].eq("").any():
-        raise ValueError("Canonical master must contain exactly 500 unique, nonblank NSE symbols.")
+        raise ValueError("Duplicate NSE symbols in F&O master: " + ", ".join(duplicate_symbols))
+    if len(master) != 221 or master["Symbol"].eq("").any():
+        raise ValueError("F&O master must contain exactly 221 unique, nonblank NSE symbols.")
     for column in ("Company", "Sector", "Microsector"):
         if master[column].eq("").any():
-            raise ValueError(f"Canonical master contains blank {column} values.")
-
+            raise ValueError(f"F&O master contains blank {column} values.")
     conflicts = master.groupby("Microsector")["Sector"].nunique()
     conflicting = sorted(conflicts[conflicts.ne(1)].index.tolist())
     if conflicting:
         raise ValueError("A Microsector maps to multiple Sectors: " + ", ".join(conflicting))
+    if master["Sector"].nunique() != 11 or master["Microsector"].nunique() != 54:
+        raise ValueError("F&O master taxonomy changed: expected 11 sectors and 54 microsectors.")
 
+    # Compatibility columns used by existing pages; they do not alter source labels.
+    master["Assignment_Status"] = "Verified · uploaded F&O master"
+    master["Industry"] = master["Microsector"]
     master["Yahoo_Symbol"] = master["Symbol"] + ".NS"
     master["Canonical_Microsector"] = master["Microsector"]
     master["Reference_Group"] = master["Sector"]
@@ -81,7 +83,6 @@ def load_canonical_microsectors():
     for microsector, rows in master.groupby("Microsector", sort=True):
         parent = rows["Sector"].iloc[0]
         baskets[str(microsector)] = (str(parent), sorted(rows["Yahoo_Symbol"].tolist()))
-
     sizes = master.groupby("Microsector").size()
     metadata = {
         "master_stocks": int(len(master)),
@@ -94,53 +95,53 @@ def load_canonical_microsectors():
         "microsectors_with_3plus_stocks": int((sizes >= 3).sum()),
         "microsectors_without_price_coverage": 0,
         "assignment_status_counts": master["Assignment_Status"].value_counts().to_dict(),
-        "draft_assignments": int(master["Assignment_Status"].str.casefold().eq("draft - verify").sum()),
-        "price_symbols_are_provisional": True,
+        "draft_assignments": 0,
+        "price_symbols_are_provisional": False,
     }
     return baskets, metadata, master
 
 
 @lru_cache(maxsize=1)
 def canonical_microsector_lookup():
-    """Map each Nifty 500 NSE symbol and its direct Yahoo ticker to one Microsector."""
-    _, _, joined = load_canonical_microsectors()
-    lookup = dict(zip(joined["Symbol"], joined["Microsector"]))
+    """Map each F&O NSE symbol and Yahoo ticker to its supplied Microsector."""
+    _, _, master = load_canonical_microsectors()
+    lookup = dict(zip(master["Symbol"], master["Microsector"]))
     lookup.update({symbol + ".NS": micro for symbol, micro in lookup.copy().items()})
     return lookup
 
 
 @lru_cache(maxsize=1)
 def canonical_sector_lookup():
-    """Map each Nifty 500 NSE symbol and its direct Yahoo ticker to one Sector."""
-    _, _, joined = load_canonical_microsectors()
-    lookup = dict(zip(joined["Symbol"], joined["Sector"]))
+    """Map each F&O NSE symbol and Yahoo ticker to its supplied Sector."""
+    _, _, master = load_canonical_microsectors()
+    lookup = dict(zip(master["Symbol"], master["Sector"]))
     lookup.update({symbol + ".NS": sector for symbol, sector in lookup.copy().items()})
     return lookup
 
 
 @lru_cache(maxsize=1)
 def canonical_classification_lookup():
-    """Return the shared Sector, Microsector and assignment status for each stock."""
-    _, _, joined = load_canonical_microsectors()
+    """Return the shared Sector and Microsector for every F&O stock."""
+    _, _, master = load_canonical_microsectors()
     return {
         row.Symbol: {
             "Sector": row.Sector,
             "Microsector": row.Microsector,
             "Assignment_Status": row.Assignment_Status,
         }
-        for row in joined.itertuples(index=False)
+        for row in master.itertuples(index=False)
     }
 
 
 @lru_cache(maxsize=1)
 def canonical_price_ticker_lookup():
-    """Return direct NSE-to-Yahoo symbol mappings for the 500-stock trial universe."""
-    _, _, joined = load_canonical_microsectors()
-    return dict(zip(joined["Symbol"], joined["Yahoo_Symbol"]))
+    """Return direct NSE-to-Yahoo ticker mappings for the F&O universe."""
+    _, _, master = load_canonical_microsectors()
+    return dict(zip(master["Symbol"], master["Yahoo_Symbol"]))
 
 
 def map_to_canonical_price_ticker(symbol: str) -> str:
-    """Map a stock to its current trial-universe Yahoo ticker."""
+    """Map a known F&O symbol to its Yahoo ticker; preserve benchmark tickers."""
     value = str(symbol).strip().upper()
     if not value:
         return value
