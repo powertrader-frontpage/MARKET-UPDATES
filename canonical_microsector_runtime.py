@@ -1,74 +1,53 @@
-"""Validated master-driven microsector runtime for shadow migration.
+"""Compatibility adapter over the one canonical F&O master.
 
-This module centralizes the canonical classification consumed by dashboard
-sections. It is deliberately independent of pricing, scoring, breadth, zones,
-and ranking calculations. Callers can use it in shadow mode before switching
-any live consumer.
+All stock membership and Sector/Microsector labels come from
+canonical_microsector.load_canonical_microsectors. No legacy classification
+master or alias crosswalk is read here.
 """
 from pathlib import Path
 from typing import Dict, List, Tuple
 
 import pandas as pd
 
-from classification_master import load_classification_master, primary_microsector_map
-from canonical_microsectors import (
-    load_microsector_alias_map,
-    build_canonical_classification,
-    validate_alias_symbol_coverage,
-    canonical_microsector_baskets,
-)
+from canonical_microsector import load_canonical_microsectors
 
 ROOT = Path(__file__).resolve().parent
-MASTER_PATH = ROOT / "data" / "stock_classification_master.csv"
-ALIAS_PATH = ROOT / "data" / "microsector_canonical_alias_map.csv"
+MASTER_PATH = ROOT / "data" / "fno_sector_microsector_master.csv"
 
 
 def load_canonical_runtime(
     master_path: str | Path = MASTER_PATH,
-    alias_path: str | Path = ALIAS_PATH,
+    alias_path: str | Path | None = None,
     suffix: str = ".NS",
 ) -> Tuple[pd.DataFrame, Dict[str, str], Dict[str, List[str]], dict]:
-    """Load, validate and return one canonical primary microsector per symbol.
+    """Return the F&O master, symbol map, microsector baskets and audit.
 
-    Raises on invalid master/alias data. It never guesses classifications or
-    modifies source rows. NSE hierarchy completeness is reported separately
-    because MIT microsector verification does not imply NSE hierarchy review.
+    The optional legacy parameters remain accepted for call compatibility but
+    are intentionally ignored: there is no alias layer in the new taxonomy.
     """
-    master = load_classification_master(master_path)
-    aliases = load_microsector_alias_map(alias_path)
-    alias_errors = validate_alias_symbol_coverage(master, aliases)
-    if alias_errors:
-        raise ValueError("Alias symbol coverage failed: " + " | ".join(alias_errors))
-
-    canonical = build_canonical_classification(master, aliases)
+    if Path(master_path).resolve() != MASTER_PATH.resolve():
+        raise ValueError("Canonical runtime only accepts the uploaded F&O master.")
+    baskets, metadata, master = load_canonical_microsectors()
+    canonical = master.copy()
+    canonical["Canonical_Microsector"] = canonical["Microsector"]
     mapping = dict(zip(canonical["Symbol"], canonical["Canonical_Microsector"]))
-    if len(mapping) != len(canonical):
-        raise ValueError("Canonical runtime must contain exactly one row per symbol.")
-
-    baskets = canonical_microsector_baskets(canonical, suffix=suffix)
-    basket_symbols = [ticker.removesuffix(suffix) for members in baskets.values() for ticker in members]
-    if len(basket_symbols) != len(set(basket_symbols)):
-        raise ValueError("A stock appears in more than one canonical primary basket.")
-    if set(basket_symbols) != set(mapping):
-        raise ValueError("Canonical basket symbols do not exactly match verified master symbols.")
-
-    nse_fields = [
-        "NSE_Macro_Economic_Sector", "NSE_Sector",
-        "NSE_Industry", "NSE_Basic_Industry",
-    ]
-    nse_missing = {
-        field: int(master[field].astype(str).str.strip().eq("").sum())
-        for field in nse_fields
+    ticker_baskets = {
+        name: [ticker.replace(".NS", suffix) if suffix != ".NS" else ticker for ticker in members]
+        for name, (_parent, members) in baskets.items()
     }
+    basket_symbols = [ticker.removesuffix(suffix) for members in ticker_baskets.values() for ticker in members]
+    if len(mapping) != len(canonical) or len(basket_symbols) != len(set(basket_symbols)):
+        raise ValueError("F&O canonical membership is not one-to-one.")
+    if set(basket_symbols) != set(mapping):
+        raise ValueError("Canonical baskets do not exactly match the F&O master symbols.")
     audit = {
         "master_rows": int(len(master)),
         "verified_rows": int(len(canonical)),
-        "canonical_microsectors": int(canonical["Canonical_Microsector"].nunique()),
+        "sectors": int(metadata["sectors"]),
+        "canonical_microsectors": int(metadata["canonical_microsectors"]),
         "primary_memberships": int(len(basket_symbols)),
         "duplicate_primary_memberships": 0,
-        "alias_rows": int(len(aliases)),
-        "alias_coverage_errors": 0,
-        "nse_hierarchy_blank_by_field": nse_missing,
-        "nse_hierarchy_complete": all(value == 0 for value in nse_missing.values()),
+        "legacy_aliases_used": 0,
+        "source": "data/fno_sector_microsector_master.csv",
     }
-    return canonical, mapping, baskets, audit
+    return canonical, mapping, ticker_baskets, audit
