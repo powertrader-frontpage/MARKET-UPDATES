@@ -106,7 +106,7 @@ def volume_record_flags(frame: pd.DataFrame) -> dict:
         data["Date"] = pd.to_datetime(data["Date"], errors="coerce")
         data = data.dropna(subset=["Date"]).sort_values("Date")
         now_ist = pd.Timestamp.now(tz="Asia/Kolkata")
-        if not data.empty and data["Date"].iloc[-1].date() == now_ist.date() and now_ist.hour < 16:
+        if not data.empty and data["Date"].iloc[-1].date() == now_ist.date() and (now_ist.hour, now_ist.minute) < (15, 0):
             data = data.iloc[:-1]
     volume = pd.to_numeric(data["Volume"], errors="coerce").dropna().reset_index(drop=True)
     n = len(volume)
