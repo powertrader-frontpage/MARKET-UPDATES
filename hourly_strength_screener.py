@@ -14,7 +14,7 @@ WEEKLY_STAGES = ["Stage 1 · Base", "Stage 2 · Uptrend", "Stage 3 · Top", "Sta
 
 
 def _weekly_stage_and_rs_lookup(fyers_app_id: str, fyers_access_token: str):
-    """Reuse the NSE 500 screener's exact weekly Stage and RS results when available."""
+    """Reuse the F&O Universe screener's exact weekly Stage and RS results when available."""
     results = st.session_state.get("nse500_rs_stage_results")
     if not isinstance(results, pd.DataFrame) or results.empty or not {"Symbol", "Stage", "RS Rank"}.issubset(results.columns):
         from nse500_screener import _calculate
@@ -493,13 +493,13 @@ def _sector_strength_columns(result: pd.DataFrame, sector_tickers: dict, micro_s
 
 def render_hourly_strength_screener(sector_tickers: dict, micro_sectors: dict):
     st.title("1-Hour Price–Volume Strength Screener")
-    st.caption("NSE 500 · Completed 60-minute candles only · Yahoo Finance intraday data · Research watchlist, not a buy signal")
+    st.caption("F&O Universe · Completed 60-minute candles only · Yahoo Finance intraday data · Research watchlist, not a buy signal")
     st.info("This page is independent of the weekly Stage 2 screener. It looks for hourly demand and momentum, including stocks that may still be in weekly Stage 1.")
 
     try:
         universe = _nse500_universe()
     except Exception as exc:
-        st.error("The Nifty 500 constituent list could not be fetched. The hourly scanner has stopped safely instead of crashing. Please retry shortly; the official Nifty Indices CSV and NSE API are both attempted. (" + str(exc) + ")")
+        st.error("The canonical F&O master could not be loaded. The hourly scanner has stopped safely instead of using a fallback universe. (" + str(exc) + ")")
         return
 
     # Resolve the existing weekly Stage 1/Stage 2 universe BEFORE requesting
@@ -514,24 +514,24 @@ def render_hourly_strength_screener(sector_tickers: dict, micro_sectors: dict):
         stage_map, rs_map = _weekly_stage_and_rs_lookup(fyers_app_id, fyers_access_token)
     except Exception as exc:
         stage_map, rs_map = {}, {}
-        st.warning(f"Weekly stage / RS context is temporarily unavailable. Hourly download is paused to avoid fetching an unfiltered NSE 500 universe. ({type(exc).__name__})")
+        st.warning(f"Weekly stage / RS context is temporarily unavailable. Hourly download is paused to avoid fetching an unfiltered F&O Universe universe. ({type(exc).__name__})")
     eligible_stages = ["Stage 1 · Base", "Stage 2 · Uptrend"]
     if not stage_map:
-        st.info("Weekly Stage 1/Stage 2 data is not available yet. Load the weekly NSE 500 screener first, then return here.")
+        st.info("Weekly Stage 1/Stage 2 data is not available yet. Load the weekly F&O Universe screener first, then return here.")
         return
 
     eligible_symbols = {symbol for symbol, stage in stage_map.items() if stage in eligible_stages}
     eligible_universe = universe[universe["Symbol"].astype(str).isin(eligible_symbols)].copy()
     tickers = tuple(eligible_universe["Ticker"].dropna().astype(str).unique())
     if not tickers:
-        st.info("No NSE 500 stocks currently have a confirmed weekly Stage 1 or Stage 2 classification.")
+        st.info("No F&O Universe stocks currently have a confirmed weekly Stage 1 or Stage 2 classification.")
         return
 
     refresh = st.button("↻ Refresh hourly data", key="hourly_strength_refresh")
     if refresh:
         _download_hourly.clear()
 
-    with st.spinner(f"Loading completed 1-hour candles for {len(tickers)} weekly Stage 1/2 stocks (from NSE 500)…"):
+    with st.spinner(f"Loading completed 1-hour candles for {len(tickers)} weekly Stage 1/2 stocks (from F&O Universe)…"):
         data, failures = _download_hourly(tickers)
     if data.empty:
         st.error("No usable hourly OHLCV data was returned. The source may be temporarily unavailable or throttling requests. No sample data is shown.")
@@ -575,7 +575,7 @@ def render_hourly_strength_screener(sector_tickers: dict, micro_sectors: dict):
     result["RS Rank (1–99)"] = result["Symbol"].astype(str).map(rs_map)
     result = result[result["Weekly Stage"].isin(eligible_stages)].copy()
     if result.empty:
-        st.info("No NSE 500 stocks with a confirmed weekly Stage 1 or Stage 2 classification are available.")
+        st.info("No F&O Universe stocks with a confirmed weekly Stage 1 or Stage 2 classification are available.")
         return
 
     latest = completed["Datetime"].max()
