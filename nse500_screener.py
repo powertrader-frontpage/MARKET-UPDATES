@@ -40,7 +40,7 @@ def _normalise_constituents(frame: pd.DataFrame) -> pd.DataFrame:
     microsector_col = cols.get("microsector")
     sector_col = cols.get("sector")
     if symbol_col is None:
-        raise ValueError("Official Nifty 500 data has no Symbol column.")
+        raise ValueError("Official F&O master data has no Symbol column.")
     symbols = frame[symbol_col].astype(str).str.strip()
     microsector_values = frame[microsector_col].astype(str).str.strip() if microsector_col else (
         frame[sector_col].astype(str).str.strip() if sector_col else pd.Series("Unclassified", index=frame.index)
@@ -230,7 +230,7 @@ def _daily_ohlc(tickers, fyers_app_id="", fyers_access_token=""):
 
 @st.cache_data(ttl=SCREENER_DATA_TTL_SECONDS, show_spinner=False)
 def _nifty500_benchmark_daily_close():
-    """Fetch NIFTY 500 benchmark separately; it is not an NSE 500 constituent."""
+    """Fetch NIFTY 500 benchmark separately; it is not an F&O Universe constituent."""
     raw = yf.download(
         tickers="^CRSLDX", period="2y", interval="1d", auto_adjust=True,
         group_by="column", threads=False, progress=False, timeout=25,
@@ -575,7 +575,7 @@ def _calculate(fyers_app_id="", fyers_access_token=""):
 
     result = pd.DataFrame(records)
     if result.empty:
-        raise ValueError("No NSE 500 symbols had enough usable weekly price history.")
+        raise ValueError("No F&O Universe symbols had enough usable weekly price history.")
     # The price scan and group labels share the exact same 500-stock source rows.
     canonical_rows = universe.set_index("Symbol")
     result_symbols = result["Symbol"].astype(str).str.upper()
@@ -602,18 +602,18 @@ def _calculate(fyers_app_id="", fyers_access_token=""):
         _sector_4w=("4W Return %", "median"),
         _sector_12w=("12W Return %", "median"),
     )
-    sector_medians["Sector 4W RS vs NSE 500 (pp)"] = sector_medians["_sector_4w"] - universe_median_4w
-    sector_medians["Sector 12W RS vs NSE 500 (pp)"] = sector_medians["_sector_12w"] - universe_median_12w
+    sector_medians["Sector 4W RS vs F&O Universe (pp)"] = sector_medians["_sector_4w"] - universe_median_4w
+    sector_medians["Sector 12W RS vs F&O Universe (pp)"] = sector_medians["_sector_12w"] - universe_median_12w
     sector_medians["Sector Strength"] = np.select(
         [
-            (sector_medians["Sector 4W RS vs NSE 500 (pp)"] > 0) & (sector_medians["Sector 12W RS vs NSE 500 (pp)"] > 0),
-            (sector_medians["Sector 4W RS vs NSE 500 (pp)"] > 0) & (sector_medians["Sector 12W RS vs NSE 500 (pp)"] <= 0),
-            (sector_medians["Sector 4W RS vs NSE 500 (pp)"] <= 0) & (sector_medians["Sector 12W RS vs NSE 500 (pp)"] > 0),
+            (sector_medians["Sector 4W RS vs F&O Universe (pp)"] > 0) & (sector_medians["Sector 12W RS vs F&O Universe (pp)"] > 0),
+            (sector_medians["Sector 4W RS vs F&O Universe (pp)"] > 0) & (sector_medians["Sector 12W RS vs F&O Universe (pp)"] <= 0),
+            (sector_medians["Sector 4W RS vs F&O Universe (pp)"] <= 0) & (sector_medians["Sector 12W RS vs F&O Universe (pp)"] > 0),
         ],
         ["Leading", "Improving", "Weakening"],
         default="Lagging",
     )
-    result = result.join(sector_medians[["Sector 4W RS vs NSE 500 (pp)", "Sector 12W RS vs NSE 500 (pp)", "Sector Strength"]], on="Sector")
+    result = result.join(sector_medians[["Sector 4W RS vs F&O Universe (pp)", "Sector 12W RS vs F&O Universe (pp)", "Sector Strength"]], on="Sector")
 
     sector_rows = []
     for sector, group in result.groupby("Sector", dropna=False):
@@ -641,13 +641,13 @@ def _calculate(fyers_app_id="", fyers_access_token=""):
             "Median RS Rank": round(float(group["RS Rank"].median()), 1),
             "4W Return %": round(float(ret4.median()), 2) if len(ret4) else np.nan,
             "12W Return %": round(float(ret12.median()), 2) if len(ret12) else np.nan,
-            "4W RS vs NSE 500 (pp)": round(float(ret4.median() - universe_median_4w), 2) if len(ret4) else np.nan,
-            "12W RS vs NSE 500 (pp)": round(float(ret12.median() - universe_median_12w), 2) if len(ret12) else np.nan,
+            "4W RS vs F&O Universe (pp)": round(float(ret4.median() - universe_median_4w), 2) if len(ret4) else np.nan,
+            "12W RS vs F&O Universe (pp)": round(float(ret12.median() - universe_median_12w), 2) if len(ret12) else np.nan,
             "Stage 2 %": round(float((group["Stage"] == STAGE_2).mean() * 100), 1),
             "Advancing Stocks %": round(float((daily > 0).mean() * 100), 1) if len(daily) else np.nan,
         })
     industries = pd.DataFrame(microsector_rows).sort_values(
-        ["12W RS vs NSE 500 (pp)", "4W RS vs NSE 500 (pp)", "Median RS Rank"],
+        ["12W RS vs F&O Universe (pp)", "4W RS vs F&O Universe (pp)", "Median RS Rank"],
         ascending=False, na_position="last"
     )
     result["Sector Median RS"] = result["Sector"].map(sector_rs_map).fillna(0)
@@ -720,9 +720,9 @@ def render_nse500_screener():
     except Exception:
         fyers_app_id = ""
     fyers_access_token = str(st.session_state.get("fyers_access_token", "") or "")
-    with st.expander("NSE 500 · Relative Strength & Weinstein Stage Screener", expanded=False):
-        st.markdown("""<div style="font-size:clamp(24px,3vw,34px);font-weight:850;background:linear-gradient(90deg,#f97316,#facc15,#22c55e);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">NSE 500 · Relative Strength & Weinstein Stage Screener</div>""", unsafe_allow_html=True)
-        st.markdown("**Find market leaders, fresh Stage 2 breakouts and sector participation across the full NSE 500.**")
+    with st.expander("F&O Universe · Relative Strength & Weinstein Stage Screener", expanded=False):
+        st.markdown("""<div style="font-size:clamp(24px,3vw,34px);font-weight:850;background:linear-gradient(90deg,#f97316,#facc15,#22c55e);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">F&O Universe · Relative Strength & Weinstein Stage Screener</div>""", unsafe_allow_html=True)
+        st.markdown("**Find market leaders, fresh Stage 2 breakouts and sector participation across the full F&O Universe.**")
         _fyers_state = _fyers_history_state()
         _fyers_cached_count = len(_fyers_state.get("frames", {}))
         if fyers_app_id and fyers_access_token:
@@ -734,14 +734,14 @@ def render_nse500_screener():
             st.caption("Data pipeline: Yahoo Finance fallback · Connect FYERS in the sidebar to enable the primary historical-data feed.")
 
         st.caption(
-            "RS is a 1–99 percentile rank using a 3M/6M/12M momentum blend versus the scanned NSE 500 universe. "
+            "RS is a 1–99 percentile rank using a 3M/6M/12M momentum blend versus the scanned F&O Universe universe. "
             "Weinstein stages match the supplied weekly Pine engine: 30-week SMA, two-week SMA slope and ATR(14) flatness. "
             "A fresh Stage 2 entry means the stock was Stage 1 in the previous completed week and is Stage 2 now."
         )
         # Explicit refresh clears computed/data caches and session results. Keep the
         # process-wide FYERS history cache: it contains validated histories for prior
         # 20-stock batches and is needed to retain FYERS coverage across the universe.
-        force_refresh = st.button("↻ Refresh NSE 500 prices and rotation now", key="nse500_force_refresh")
+        force_refresh = st.button("↻ Refresh F&O Universe prices and rotation now", key="nse500_force_refresh")
         if force_refresh:
             _calculate.clear()
             _daily_ohlc.clear()
@@ -765,7 +765,7 @@ def render_nse500_screener():
             or session_data_expired
         )
         if needs_peer_rs_refresh:
-            with st.spinner("Loading NSE 500 screener and calculating peer-relative strength…"):
+            with st.spinner("Loading F&O Universe screener and calculating peer-relative strength…"):
                 try:
                     results, sectors, industries, universe_count, priced_count, current_week, previous_week, price_date = _calculate(fyers_app_id, fyers_access_token)
                     st.session_state["nse500_rs_stage_results"] = results
@@ -779,7 +779,7 @@ def render_nse500_screener():
                     st.session_state["nse500_rs_stage_weeks"] = (current_week.strftime("%d %b %Y"), previous_week.strftime("%d %b %Y"))
                 except Exception as exc:
                     st.session_state["nse500_rs_stage_last_error"] = f"{exc.__class__.__name__}: {exc}"
-                    st.warning(f"NSE 500 screener refresh failed: {exc.__class__.__name__}: {exc}")
+                    st.warning(f"F&O Universe screener refresh failed: {exc.__class__.__name__}: {exc}")
 
         results = st.session_state.get("nse500_rs_stage_results", pd.DataFrame())
         sectors = st.session_state.get("nse500_rs_stage_sectors", pd.DataFrame())
@@ -812,7 +812,7 @@ def render_nse500_screener():
             daily_breakouts = results[(results["Stage"] == STAGE_2) & results["Daily Breakout"]].copy()
             daily_breakouts = daily_breakouts.sort_values(["Daily Breakout Volume / 20D", "RS Rank"], ascending=[False, False], na_position="last")
             st.markdown("#### Daily Stage 2 Breakout Watch · confirmed closes")
-            st.caption("Only existing Weinstein Stage 2 stocks. A signal requires the latest completed daily close to finish above the highest high of the prior 20 trading sessions. Sector Strength is context based on sector median 4W/12W returns versus the NSE 500 median: Leading (both positive), Improving (4W positive only), Weakening (12W positive only), or Lagging (both non-positive). It never removes a breakout candidate. Yahoo Finance daily data may be delayed.")
+            st.caption("Only existing Weinstein Stage 2 stocks. A signal requires the latest completed daily close to finish above the highest high of the prior 20 trading sessions. Sector Strength is context based on sector median 4W/12W returns versus the F&O Universe median: Leading (both positive), Improving (4W positive only), Weakening (12W positive only), or Lagging (both non-positive). It never removes a breakout candidate. Yahoo Finance daily data may be delayed.")
             if daily_breakouts.empty:
                 st.info("No confirmed daily 20-session resistance breakouts among current Stage 2 stocks.")
             else:
@@ -821,7 +821,7 @@ def render_nse500_screener():
                 summary_cols = st.columns(4)
                 for col, label in zip(summary_cols, ["Leading", "Improving", "Weakening", "Lagging"]):
                     col.metric(label, int(strength_counts.get(label, 0)))
-                daily_breakout_cols = ["Symbol", "Company", "Sector", "Microsector", "Sector Strength", "Sector 4W RS vs NSE 500 (pp)", "Sector 12W RS vs NSE 500 (pp)", "Price", "Daily Breakout Date", "Daily Breakout Close", "Daily Breakout Resistance", "Daily Breakout Volume / 20D", "RS Rank", "Base Setup"]
+                daily_breakout_cols = ["Symbol", "Company", "Sector", "Microsector", "Sector Strength", "Sector 4W RS vs F&O Universe (pp)", "Sector 12W RS vs F&O Universe (pp)", "Price", "Daily Breakout Date", "Daily Breakout Close", "Daily Breakout Resistance", "Daily Breakout Volume / 20D", "RS Rank", "Base Setup"]
                 def _highlight_sector_strength(value):
                     if value == "Leading":
                         return "background-color: #D9F2E3; color: #14532D; font-weight: 700;"
@@ -875,7 +875,7 @@ def render_nse500_screener():
             daily_fallers = results.sort_values("Daily Change %", ascending=True).head(6)
             board_left, board_right = st.columns(2, gap="medium")
             with board_left:
-                st.markdown("**RS LEADERS · NSE 500**")
+                st.markdown("**RS LEADERS · F&O Universe**")
                 for pos, (_, stock) in enumerate(leaders.iterrows(), 1):
                     st.markdown(
                         f'<div style="display:flex;justify-content:space-between;gap:10px;padding:9px 11px;border-bottom:1px solid #34413a;background:rgba(255,255,255,.025);">'
@@ -1060,7 +1060,7 @@ def render_nse500_screener():
                 )
 
             st.markdown("#### Current Stage 2 watchlist · all confirmed uptrends")
-            st.caption(f"{len(current_stage2)} NSE 500 stocks currently meet the Stage 2 rules; fresh entries are flagged separately above.")
+            st.caption(f"{len(current_stage2)} F&O Universe stocks currently meet the Stage 2 rules; fresh entries are flagged separately above.")
             stage2_cols = ["Symbol", "Company", "Sector", "Price", "RS Rank", "Base Setup", "Fresh B2", "Gap vs 30W %", "Extension", "New Stage 2"]
             st.dataframe(current_stage2[stage2_cols], use_container_width=True, hide_index=True, height=360)
             st.download_button(
@@ -1082,10 +1082,10 @@ def render_nse500_screener():
             st.dataframe(sectors, use_container_width=True, hide_index=True, height=230)
 
             st.markdown("""<div style="font-size:22px;font-weight:800;background:linear-gradient(90deg,#a78bfa,#38bdf8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Microsector-level rotation · leaders and laggards</div>""", unsafe_allow_html=True)
-            st.caption("Microsectors ranked by median 4W/12W performance relative to the NSE 500 universe, with Stage 2 participation and advancing-stock breadth. Uses completed weekly bars.")
+            st.caption("Microsectors ranked by median 4W/12W performance relative to the F&O Universe universe, with Stage 2 participation and advancing-stock breadth. Uses completed weekly bars.")
             if isinstance(industries, pd.DataFrame) and not industries.empty:
                 microsector_period = st.segmented_control("Microsector rotation ranking", ["4W", "12W"], default="12W", key="nse500_microsector_rotation_period")
-                microsector_metric = "4W RS vs NSE 500 (pp)" if microsector_period == "4W" else "12W RS vs NSE 500 (pp)"
+                microsector_metric = "4W RS vs F&O Universe (pp)" if microsector_period == "4W" else "12W RS vs F&O Universe (pp)"
                 microsector_view = industries.sort_values([microsector_metric, "Median RS Rank"], ascending=False, na_position="last")
                 top_microsectors = microsector_view.head(6)
                 bottom_microsectors = microsector_view.tail(6).sort_values(microsector_metric)
@@ -1134,7 +1134,7 @@ def render_nse500_screener():
                 st.dataframe(b2_sector_summary, use_container_width=True, hide_index=True, height=min(320, 45 + 38 * len(b2_sector_summary)))
 
             st.markdown('<div id="full-nse-500-stock-screener"></div>', unsafe_allow_html=True)
-            st.markdown("""<div style="font-size:22px;font-weight:800;background:linear-gradient(90deg,#fbbf24,#fb7185);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Full NSE 500 stock screener</div>""", unsafe_allow_html=True)
+            st.markdown("""<div style="font-size:22px;font-weight:800;background:linear-gradient(90deg,#fbbf24,#fb7185);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Full F&O Universe stock screener</div>""", unsafe_allow_html=True)
             stage_selection = st.selectbox(
                 "Select Stage",
                 ["All Stage 2", "Fresh Stage 2 (B1)", "Stage 2 – B2 Stocks (Fresh)", "Stage 2 – B2 Stocks"],
@@ -1169,7 +1169,7 @@ def render_nse500_screener():
             columns = ["Symbol", "Company", "Sector", "Price", "RS Rank", "Stage", "Previous Stage", "New Stage 2", "Reclaimed 10W", "Gap vs 10W %", "Base Count", "Fresh B2", "Breakout Quality", "Volume vs 10W Avg", "Gap vs 30W %", "Extension", "Daily Change %"]
             st.dataframe(filtered[columns], use_container_width=True, hide_index=True, height=520)
             st.download_button(
-                "Download filtered NSE 500 screener (CSV)",
+                "Download filtered F&O Universe screener (CSV)",
                 filtered[columns].to_csv(index=False).encode("utf-8"),
                 "nse500_relative_strength_weinstein_stage.csv", "text/csv",
                 key="download_nse500_rs_stage",
@@ -1181,7 +1181,7 @@ def render_nse500_screener():
                 "Weinstein stages remain based on completed weekly candles."
             )
         else:
-            st.info("Run the scan to calculate the full NSE 500 universe. The first run may take several minutes; no illustrative stock scores are substituted.")
+            st.info("Run the scan to calculate the full F&O Universe universe. The first run may take several minutes; no illustrative stock scores are substituted.")
         st.markdown(
             '<div style="display:flex;justify-content:center;margin:14px 0 4px;">'
             '<a href="#full-nse-500-stock-screener" '
