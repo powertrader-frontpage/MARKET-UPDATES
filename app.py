@@ -3827,7 +3827,8 @@ if active_page == "Main Dashboard":
                             _member_weekly_returns = []
                             for _ticker in _sector_symbols:
                                 try:
-                                    _close = pd.to_numeric(_sector_breadth_close(_ticker), errors="coerce").dropna().sort_index()
+                                    _close = pd.to_numeric(_canonical_sector_close(_ticker), errors="coerce").dropna().sort_index()
+                                    _close.index = pd.to_datetime(_close.index, errors="coerce").date
                                     _aligned = pd.concat([_close.rename("Stock close"), _weekly_nifty.rename("NIFTY close")], axis=1).dropna().sort_index()
                                     if len(_aligned) < 10:
                                         continue
