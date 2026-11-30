@@ -211,6 +211,8 @@ def render_institutional_volume_intelligence(app_id: str | None, access_token: s
                     for name in dict.fromkeys(str(value).split(";")) if name.strip()
                 )
             )
+            # Keep Microsector internally for zone lookup, but show only the zone column.
+            display_result = display_result.drop(columns=["Microsector"])
             zone_css = {
                 "Leading": "color: #22C55E; background-color: rgba(34,197,94,.16); font-weight: 700;",
                 "Improving": "color: #60A5FA; background-color: rgba(59,130,246,.16); font-weight: 700;",
@@ -255,7 +257,6 @@ def render_institutional_volume_intelligence(app_id: str | None, access_token: s
                 )
                 .format({"Daily Change %": lambda value: "—" if pd.isna(value) else f"{float(value):+.2f}%"})
                 .map(lambda _: "color: #7DD3FC; font-weight: 600;", subset=["Sector"])
-                .map(lambda _: "color: #C4B5FD; font-weight: 600;", subset=["Microsector"])
                 .map(_zone_style, subset=["Sector Zone", "Microsector Zone"])
             )
             if not sector_zones or not micro_zones:
@@ -267,7 +268,6 @@ def render_institutional_volume_intelligence(app_id: str | None, access_token: s
                     "Signal": st.column_config.TextColumn("Signal", width="small"),
                     "Daily Change %": st.column_config.TextColumn("Daily %", width="small"),
                     "Sector": st.column_config.TextColumn("Sector", width="medium"),
-                    "Microsector": st.column_config.TextColumn("Microsector", width="large"),
                     "Sector Zone": st.column_config.TextColumn("Sector Zone", width="medium"),
                     "Microsector Zone": st.column_config.TextColumn("Microsector Zone", width="large"),
                 },
