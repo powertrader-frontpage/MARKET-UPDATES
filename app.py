@@ -4712,54 +4712,54 @@ if active_page == "Sector Leadership & Heatmap":
                             sector_week_return = (float(sector_close.iloc[-1]) / float(sector_close.iloc[-6]) - 1) * 100
                             sector_month_return = (float(sector_close.iloc[-1]) / float(sector_close.iloc[-22]) - 1) * 100 if len(sector_close) >= 22 else np.nan
                             sector_3m_return = (float(sector_close.iloc[-1]) / float(sector_close.iloc[-63]) - 1) * 100 if len(sector_close) >= 63 else np.nan
-                                relative_week = sector_week_return - nifty_week_return
-                                relative_month = sector_month_return - nifty_month_return if pd.notna(sector_month_return) and pd.notna(nifty_month_return) else np.nan
-                                relative_3m = sector_3m_return - nifty_3m_return if pd.notna(sector_3m_return) and pd.notna(nifty_3m_return) else np.nan
-                                # Match the authoritative F&O basket sector-rotation engine:
-                                # relative ratio versus its 20-session mean + 5-session RS momentum.
-                                aligned_sector = pd.concat(
-                                    [sector_close.rename("sector"), weekly_nifty_close.rename("nifty")],
-                                    axis=1,
-                                ).dropna()
-                                relative_series = (aligned_sector["sector"] / aligned_sector["nifty"]) * 100
-                                relative_mean = relative_series.rolling(20, min_periods=8).mean()
-                                relative_momentum = relative_series.pct_change(5) * 100
+                            relative_week = sector_week_return - nifty_week_return
+                            relative_month = sector_month_return - nifty_month_return if pd.notna(sector_month_return) and pd.notna(nifty_month_return) else np.nan
+                            relative_3m = sector_3m_return - nifty_3m_return if pd.notna(sector_3m_return) and pd.notna(nifty_3m_return) else np.nan
+                            # Match the authoritative F&O basket sector-rotation engine:
+                            # relative ratio versus its 20-session mean + 5-session RS momentum.
+                            aligned_sector = pd.concat(
+                                [sector_close.rename("sector"), weekly_nifty_close.rename("nifty")],
+                                axis=1,
+                            ).dropna()
+                            relative_series = (aligned_sector["sector"] / aligned_sector["nifty"]) * 100
+                            relative_mean = relative_series.rolling(20, min_periods=8).mean()
+                            relative_momentum = relative_series.pct_change(5) * 100
 
-                                def _rotation_zone_at(position):
-                                    if position < 0 or position >= len(relative_series):
-                                        return "Insufficient data"
-                                    if pd.isna(relative_mean.iloc[position]) or pd.isna(relative_momentum.iloc[position]):
-                                        return "Insufficient data"
-                                    strong = relative_series.iloc[position] >= relative_mean.iloc[position]
-                                    accelerating = relative_momentum.iloc[position] >= 0
-                                    if strong and accelerating:
-                                        return "Leading"
-                                    if strong:
-                                        return "Weakening"
-                                    if accelerating:
-                                        return "Improving"
-                                    return "Lagging"
+                            def _rotation_zone_at(position):
+                                if position < 0 or position >= len(relative_series):
+                                    return "Insufficient data"
+                                if pd.isna(relative_mean.iloc[position]) or pd.isna(relative_momentum.iloc[position]):
+                                    return "Insufficient data"
+                                strong = relative_series.iloc[position] >= relative_mean.iloc[position]
+                                accelerating = relative_momentum.iloc[position] >= 0
+                                if strong and accelerating:
+                                    return "Leading"
+                                if strong:
+                                    return "Weakening"
+                                if accelerating:
+                                    return "Improving"
+                                return "Lagging"
 
-                                # Prefer the Main Dashboard's shared authoritative snapshot.
-                                # The local calculation is the same formula and is only a fallback
-                                # when this tab is opened before Main Dashboard has been loaded.
-                                _shared_sector_zones = st.session_state.get("master_sector_rotation_zones", {})
-                                current_zone = _shared_sector_zones.get(sector, "Not separately indexed")
-                                previous_zone = _rotation_zone_at(max(0, len(relative_series) - 6))
-                                rotation_zone_rows.append({"Sector": sector, "Previous zone": previous_zone, "Current zone": current_zone})
-                                score_parts = [(relative_week, 0.30), (relative_month, 0.40), (relative_3m, 0.30)]
-                                valid_parts = [(value, weight) for value, weight in score_parts if pd.notna(value)]
-                                leadership_score = sum(value * weight for value, weight in valid_parts) / sum(weight for _, weight in valid_parts) if valid_parts else np.nan
-                                if pd.notna(leadership_score):
-                                    leading_sector_rows.append({
-                                        "Sector": sector,
-                                        "Sector 1W (%)": sector_week_return,
-                                        "NIFTY 1W (%)": nifty_week_return,
-                                        "1W outperformance (pp)": relative_week,
-                                        "1M outperformance (pp)": relative_month,
-                                        "3M outperformance (pp)": relative_3m,
-                                        "Multi-timeframe score (pp)": leadership_score,
-                                    })
+                            # Prefer the Main Dashboard's shared authoritative snapshot.
+                            # The local calculation is the same formula and is only a fallback
+                            # when this tab is opened before Main Dashboard has been loaded.
+                            _shared_sector_zones = st.session_state.get("master_sector_rotation_zones", {})
+                            current_zone = _shared_sector_zones.get(sector, "Not separately indexed")
+                            previous_zone = _rotation_zone_at(max(0, len(relative_series) - 6))
+                            rotation_zone_rows.append({"Sector": sector, "Previous zone": previous_zone, "Current zone": current_zone})
+                            score_parts = [(relative_week, 0.30), (relative_month, 0.40), (relative_3m, 0.30)]
+                            valid_parts = [(value, weight) for value, weight in score_parts if pd.notna(value)]
+                            leadership_score = sum(value * weight for value, weight in valid_parts) / sum(weight for _, weight in valid_parts) if valid_parts else np.nan
+                            if pd.notna(leadership_score):
+                                leading_sector_rows.append({
+                                    "Sector": sector,
+                                    "Sector 1W (%)": sector_week_return,
+                                    "NIFTY 1W (%)": nifty_week_return,
+                                    "1W outperformance (pp)": relative_week,
+                                    "1M outperformance (pp)": relative_month,
+                                    "3M outperformance (pp)": relative_3m,
+                                    "Multi-timeframe score (pp)": leadership_score,
+                                })
             if leading_sector_rows:
                 leading_df = pd.DataFrame(leading_sector_rows)
                 ranked_sectors = leading_df.sort_values("Multi-timeframe score (pp)", ascending=False).copy()
