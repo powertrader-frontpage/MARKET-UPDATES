@@ -109,7 +109,7 @@ def _weekly_stage_and_b1(daily: pd.DataFrame):
     stage.loc[other] = "Stage 3"
     stage.loc[sma.isna() | atr.isna()] = "Unclassified"
 
-    # Exact Pine-port rules used by the live NSE 500 screener: Stage 2 reset,
+    # Exact Pine-port rules used by the live F&O screener: Stage 2 reset,
     # stage-low invalidation, >=4 weeks (or >=2 weeks with >=90% range),
     # and >=10% advance from the prior breakout price.
     count = 0
@@ -363,7 +363,7 @@ def run_historical_breakout_postmortem():
         from nse500_screener import _constituents
         universe = _constituents()[["Symbol", "Company", "Sector"]].drop_duplicates("Symbol")
     except Exception as exc:
-        return pd.DataFrame(), pd.DataFrame(), f"Could not load current NIFTY 500 constituents ({exc.__class__.__name__}).", pd.DataFrame()
+        return pd.DataFrame(), pd.DataFrame(), f"Could not load canonical F&O master constituents ({exc.__class__.__name__}).", pd.DataFrame()
     symbols = tuple(universe["Symbol"].astype(str).str.strip().tolist())
     prices = _history_5y(symbols)
     if prices.empty:
@@ -446,15 +446,15 @@ def run_historical_breakout_postmortem():
     note = (
         f"Explosive winners cohort: {len(summary)} stocks with at least +100% subsequent return "
         "within 26, 52 or 78 weeks after a valid B1. Earliest qualifying B1 per stock is shown. "
-        "Universe is today's NIFTY 500 constituents, not point-in-time historical constituents; "
+        "Universe is today's canonical 221-stock F&O master, not point-in-time historical constituents; "
         "the five-year sample can miss older B1 events. Winner selection uses future returns by design."
     )
     return summary, filing_df, note, failures
 
 
 def render_historical_breakout_postmortem():
-    st.subheader("Historical Explosive Winners · NIFTY 500")
-    st.caption("Finds NIFTY 500 stocks that gained at least 100% within 26, 52 or 78 weeks after a historical B1, then studies the earliest qualifying B1 and the 4–12 weeks before it.")
+    st.subheader("Historical Explosive Winners · F&O Universe")
+    st.caption("Finds canonical F&O stocks that gained at least 100% within 26, 52 or 78 weeks after a historical B1, then studies the earliest qualifying B1 and the 4–12 weeks before it.")
     st.info("This is a hindsight-selected winners study for discovering pre-breakout patterns, not a validated trading strategy. A dated filing near B1 is evidence to investigate, not proof of causation.")
     if st.button("Run / refresh Explosive Winners study", key="run_six_stock_postmortem"):
         # Explicit refresh invalidates the five-year price batches and filing lookups.
@@ -477,7 +477,7 @@ def render_historical_breakout_postmortem():
                                    "nifty500_explosive_winners_b1_study.csv", "text/csv", key="download_six_stock_postmortem")
             with signature_tab:
                 st.markdown("**What was happening before the first qualifying B1?**")
-                st.caption("All pre-breakout measurements use price data available on or before the B1 week. Sector strength is the median return of current NIFTY 500 constituents classified in that sector; it is a research proxy, not a historical point-in-time sector index.")
+                st.caption("All pre-breakout measurements use price data available on or before the B1 week. Sector strength is the median return of current canonical F&O constituents classified in that sector; it is a research proxy, not a historical point-in-time sector index.")
                 signature_cols = [
                     "Symbol", "Company", "Sector", "B1 date",
                     "Prior 4W return %", "Prior 8W return %", "Prior 12W return %",
@@ -527,4 +527,4 @@ def render_historical_breakout_postmortem():
         elif not summary.empty:
             st.caption("Official NSE filing lookups are deferred so the price-history and pre-breakout analysis can finish quickly. The price study is complete; filings can be checked separately if needed.")
     else:
-        st.caption("Run this separately from the live NSE 500 screener. It does not change any live scanner filters, scores or watchlists.")
+        st.caption("Run this separately from the live F&O screener. It does not change any live scanner filters, scores or watchlists.")
