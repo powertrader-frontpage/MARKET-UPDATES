@@ -2589,9 +2589,12 @@ if active_page == "Main Dashboard":
                 if _ema_name not in selected_emas:
                     continue
                 _ema_period = int(_ema_name.split()[-1])
+                _ema_values = pd.to_numeric(trend_visible[_ema_name], errors="coerce").dropna()
+                _ema_latest = f"{_ema_values.iloc[-1]:,.2f}" if not _ema_values.empty else "N/A"
+                _ema_legend_label = f"{_ema_name} ({_ema_latest})"
                 trend_fig.add_trace(go.Scatter(
                     x=trend_visible["Date"], y=trend_visible[_ema_name],
-                    name=_ema_name, mode="lines",
+                    name=_ema_legend_label, mode="lines",
                     line=dict(color=trend_colors[_ema_name], width=1.55),
                     hovertemplate=f"%{{x|%d %b %Y}}<br>{_ema_name}: %{{y:,.2f}}<extra></extra>",
                 ))
