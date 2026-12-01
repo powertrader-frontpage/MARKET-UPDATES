@@ -36,7 +36,7 @@ from urllib.parse import urlencode
 
 st.set_page_config(page_title="Market Intelligence Terminal", page_icon="📈", layout="wide")
 
-# The final Nifty 500 master is loaded below and is the only stock classification source.
+# The uploaded 221-stock F&O master is the only stock membership and classification source.
 
 # Weekly rotation history is stored in the repository; the token is read only from Streamlit Secrets.
 ROTATION_ZONE_CELL_COLORS = {
@@ -307,27 +307,9 @@ INDEXES = {
     "RELIANCE": "RELIANCE.NS",
     "HDFCBANK": "HDFCBANK.NS",
 }
-SECTOR_TICKERS = {
-    "IT": "^CNXIT", "Pharma": "^CNXPHARMA", "Auto": "^CNXAUTO",
-    "Metal": "^CNXMETAL", "Energy": "^CNXENERGY", "FMCG": "^CNXFMCG",
-    "Realty": "^CNXREALTY", "Financial Services": "NIFTY_FIN_SERVICE.NS",
-    "PSU Bank": "^CNXPSUBANK", "Media": "^CNXMEDIA", "Infrastructure": "^CNXINFRA",
-    "Consumption": "^CNXCONSUM",
-}
-
-# Strict one-to-one crosswalk only; broad and sub-sector indices are not forced
-# onto a different canonical parent sector.
-OFFICIAL_INDEX_TO_CANONICAL_SECTOR = {
-    "IT": "Information Technology",
-    "Auto": "Automobile and Auto Components",
-    "Metal": "Metals & Mining",
-    "FMCG": "Fast Moving Consumer Goods",
-    "Realty": "Realty",
-    "Financial Services": "Financial Services",
-    "Media": "Media Entertainment & Publication",
-}
-
-
+# Compatibility argument for the hourly screener; stock and group membership
+# are derived entirely from the canonical F&O microsector baskets.
+SECTOR_TICKERS = {}
 
 @st.cache_data(ttl=21600, show_spinner=False)
 def fetch_latest_fpi_sector_report():
@@ -573,10 +555,7 @@ MICRO_SECTORS = {
      "Healthcare Services": ("Healthcare", ["SAGILITY.NS"]),
 }
 
-# Canonical primary microsectors are the single source of truth for every
-# dashboard consumer. Legacy baskets remain available only as a fallback
-# reference if canonical data cannot load; that condition is surfaced clearly.
-LEGACY_MICRO_SECTORS = MICRO_SECTORS
+# Canonical primary microsectors are the single source of truth for every dashboard consumer.
 try:
     (
         CANONICAL_MICROSECTOR_BASKETS,
@@ -3169,7 +3148,7 @@ if active_page == "Main Dashboard":
                     change = f"{prior_stock_zone} → {current_stock_zone}" if prior_stock_zone and current_stock_zone and prior_stock_zone != current_stock_zone else "No zone change"
                     if prior_stock_zone and current_stock_zone and prior_stock_zone != current_stock_zone:
                         constituent_transitions.append({"Stock":symbol.replace(".NS",""),"Transition":change})
-                    constituent_rows.append({"Stock":symbol.replace(".NS",""),"Microsector":CANONICAL_MICROSECTOR_SYMBOL_MAP.get(symbol.replace(".NS","").upper(), "Not in Nifty 500 mapping"),"Zone entry date":stock_zone_entry or "—","Days in current zone":stock_zone_days if stock_zone_days else "Insufficient history","Rotation zone":current_stock_zone,"Zone change (5 sessions)":change,"1D %":(last_close/previous_close-1)*100 if previous_close else np.nan,"1M %":(last_close/float(close.iloc[-min(22,len(close))])-1)*100,"3M %":(last_close/float(close.iloc[-min(64,len(close))])-1)*100,"1M vs NIFTY 50 (pp)":rel1_now,"3M vs NIFTY 50 (pp)":rel3_now,"Above 50 EMA":bool(last_close>ema50) if pd.notna(ema50) else "Insufficient history"})
+                    constituent_rows.append({"Stock":symbol.replace(".NS",""),"Microsector":CANONICAL_MICROSECTOR_SYMBOL_MAP.get(symbol.replace(".NS","").upper(), "Not in F&O master"),"Zone entry date":stock_zone_entry or "—","Days in current zone":stock_zone_days if stock_zone_days else "Insufficient history","Rotation zone":current_stock_zone,"Zone change (5 sessions)":change,"1D %":(last_close/previous_close-1)*100 if previous_close else np.nan,"1M %":(last_close/float(close.iloc[-min(22,len(close))])-1)*100,"3M %":(last_close/float(close.iloc[-min(64,len(close))])-1)*100,"1M vs NIFTY 50 (pp)":rel1_now,"3M vs NIFTY 50 (pp)":rel3_now,"Above 50 EMA":bool(last_close>ema50) if pd.notna(ema50) else "Insufficient history"})
                 if constituent_rows:
                     constituent_df = pd.DataFrame(constituent_rows)
                     st.caption(f"{sector_choice} · {len(constituent_df)} of {len(sector_symbols)} mapped constituents with usable price history. Stock zones compare relative 1M and 3M returns against NIFTY 50.")
@@ -5850,23 +5829,8 @@ if active_page == "News Intelligence":
 if active_page == "Weakness & Breakdown Radar":
     from weakness_breakdown_radar import render_weakness_breakdown_radar
 
-    # Keep this page independent of Main Dashboard's local variables and preserve
-    # the existing conventional-sector constituent definitions for breadth context.
-    WEAKNESS_SECTOR_STOCKS = {
-        "IT": ["TCS.NS","INFY.NS","HCLTECH.NS","WIPRO.NS","TECHM.NS","LTIM.NS","PERSISTENT.NS","COFORGE.NS","MPHASIS.NS","OFSS.NS"],
-        "Pharma": ["SUNPHARMA.NS","DRREDDY.NS","CIPLA.NS","DIVISLAB.NS","TORNTPHARM.NS","LUPIN.NS","AUROPHARMA.NS","ALKEM.NS","ZYDUSLIFE.NS","MANKIND.NS"],
-        "Auto": ["MARUTI.NS","M&M.NS","TATAMOTORS.NS","BAJAJ-AUTO.NS","EICHERMOT.NS","HEROMOTOCO.NS","TVSMOTOR.NS","ASHOKLEY.NS","BOSCHLTD.NS","MOTHERSON.NS"],
-        "Metal": ["TATASTEEL.NS","JSWSTEEL.NS","HINDALCO.NS","VEDL.NS","COALINDIA.NS","JINDALSTEL.NS","NMDC.NS","SAIL.NS","NATIONALUM.NS","HINDZINC.NS"],
-        "Energy": ["RELIANCE.NS","ONGC.NS","NTPC.NS","POWERGRID.NS","BPCL.NS","IOC.NS","GAIL.NS","TATAPOWER.NS","ADANIGREEN.NS","JSWENERGY.NS"],
-        "FMCG": ["HINDUNILVR.NS","ITC.NS","NESTLEIND.NS","BRITANNIA.NS","TATACONSUM.NS","GODREJCP.NS","DABUR.NS","MARICO.NS","COLPAL.NS","UNITDSPR.NS"],
-        "Realty": ["DLF.NS","GODREJPROP.NS","OBEROIRLTY.NS","PRESTIGE.NS","PHOENIXLTD.NS","LODHA.NS","BRIGADE.NS","SOBHA.NS","MAHLIFE.NS","ANANTRAJ.NS"],
-        "Financial Services": ["HDFCBANK.NS","ICICIBANK.NS","SBIN.NS","AXISBANK.NS","KOTAKBANK.NS","BAJFINANCE.NS","BAJAJFINSV.NS","SHRIRAMFIN.NS","CHOLAFIN.NS","PFC.NS"],
-        "PSU Bank": ["SBIN.NS","BANKBARODA.NS","CANBK.NS","PNB.NS","UNIONBANK.NS","INDIANB.NS","IOB.NS","MAHABANK.NS","CENTRALBK.NS","UCOBANK.NS"],
-        "Media": ["SUNTV.NS","ZEEL.NS","NETWORK18.NS","TVTODAY.NS","PVRINOX.NS","SAREGAMA.NS","NAZARA.NS","DBCORP.NS"],
-        "Infrastructure": ["LT.NS","ADANIPORTS.NS","ADANIENT.NS","SIEMENS.NS","ABB.NS","BHEL.NS","IRB.NS","KEC.NS","KALPATPOWR.NS","NBCC.NS"],
-        "Consumption": ["TITAN.NS","TRENT.NS","DMART.NS","ETERNAL.NS","NYKAA.NS","INDIGO.NS","JUBLFOOD.NS","PAGEIND.NS","ASIANPAINT.NS","HAVELLS.NS"],
-    }
+    # Membership and taxonomy are loaded internally from the canonical F&O master.
     _weak_fyers_config = fyers_credentials()
     _weak_fyers_token = st.session_state.get("fyers_access_token")
     _weak_fyers_session = (_weak_fyers_config[0], _weak_fyers_token) if _weak_fyers_config and _weak_fyers_token else None
-    render_weakness_breakdown_radar(WEAKNESS_SECTOR_STOCKS, SECTOR_TICKERS, _weak_fyers_session, MICRO_SECTORS)
+    render_weakness_breakdown_radar({}, {}, _weak_fyers_session, MICRO_SECTORS)
