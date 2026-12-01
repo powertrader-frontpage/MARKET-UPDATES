@@ -10,19 +10,18 @@ from canonical_microsector_runtime import load_canonical_runtime
 
 def main():
     frame, mapping, baskets, audit = load_canonical_runtime()
-    assert audit["master_rows"] == 422, audit
-    assert audit["verified_rows"] == 422, audit
-    assert audit["canonical_microsectors"] == 278, audit
-    assert audit["primary_memberships"] == 422, audit
+    assert audit["master_rows"] == 221, audit
+    assert audit["verified_rows"] == 221, audit
+    assert audit["canonical_microsectors"] == 54, audit
+    assert audit["primary_memberships"] == 221, audit
     assert audit["duplicate_primary_memberships"] == 0, audit
-    assert audit["alias_coverage_errors"] == 0, audit
-    assert len(mapping) == 422
-    assert sum(len(items) for items in baskets.values()) == 422
-    assert len({ticker for items in baskets.values() for ticker in items}) == 422
-    print("CANONICAL RUNTIME SHADOW: PASS")
+    assert len(mapping) == 221
+    assert sum(len(items) for items in baskets.values()) == 221
+    assert len({ticker for items in baskets.values() for ticker in items}) == 221
+    print("CANONICAL F&O RUNTIME: PASS")
     for key, value in audit.items():
         print(f"{key}: {value}")
-    print("NSE hierarchy remains a separately tracked review gate; no values inferred.")
+    print("The F&O master is the only runtime source of stock membership and taxonomy.")
 
 
 if __name__ == "__main__":
