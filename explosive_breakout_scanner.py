@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
-from io import StringIO
+from canonical_microsector import load_canonical_microsectors
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import xml.etree.ElementTree as ET
 from urllib.parse import quote_plus
@@ -16,35 +16,17 @@ import yfinance as yf
 
 @st.cache_data(ttl=21600, show_spinner=False)
 def _breakout_universe():
-    sources = {
-        "Mid-cap": "https://www.niftyindices.com/IndexConstituent/ind_niftymidcap150list.csv",
-        "Small-cap": "https://www.niftyindices.com/IndexConstituent/ind_niftysmallcap250list.csv",
-    }
-    rows, errors = [], []
-    for segment, url in sources.items():
-        try:
-            response = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=20)
-            response.raise_for_status()
-            frame = pd.read_csv(StringIO(response.text))
-            symbol_col = next((c for c in frame.columns if str(c).strip().lower() == "symbol"), None)
-            name_col = next((c for c in frame.columns if str(c).strip().lower() in ("company name", "companyname")), None)
-            sector_col = next((c for c in frame.columns if str(c).strip().lower() in ("industry", "sector")), None)
-            if not symbol_col:
-                errors.append(f"{segment}: Symbol column missing")
-                continue
-            for _, row in frame.iterrows():
-                symbol = str(row.get(symbol_col, "")).strip()
-                if symbol and symbol.lower() != "nan":
-                    rows.append({
-                        "Symbol": symbol, "Company": str(row.get(name_col, symbol)).strip() if name_col else symbol,
-                        "Segment": segment, "Sector": str(row.get(sector_col, "—")).strip() if sector_col else "—",
-                        "Ticker": symbol + ".NS",
-                    })
-        except Exception as exc:
-            errors.append(f"{segment} constituent list unavailable ({exc.__class__.__name__})")
-    if not rows:
-        return pd.DataFrame(), "; ".join(errors) or "No constituents returned"
-    return pd.DataFrame(rows).drop_duplicates("Ticker").reset_index(drop=True), "; ".join(errors) if errors else None
+    """Use only the uploaded canonical F&O master for breakout scanning."""
+    try:
+        _, metadata, master = load_canonical_microsectors()
+        frame = master[["Symbol", "Company", "Sector", "Microsector", "Yahoo_Symbol"]].copy()
+        frame = frame.rename(columns={"Yahoo_Symbol": "Ticker"})
+        frame["Segment"] = "F&O Universe"
+        if len(frame) != 221 or frame["Symbol"].nunique() != 221:
+            return pd.DataFrame(), "Canonical F&O master failed its 221-stock integrity check."
+        return frame.reset_index(drop=True), None
+    except Exception as exc:
+        return pd.DataFrame(), f"Canonical F&O master unavailable ({type(exc).__name__}: {str(exc)[:180]})."
 
 
 @st.cache_data(ttl=300, show_spinner=False)
