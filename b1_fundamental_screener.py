@@ -168,7 +168,7 @@ def _load_b1_fundamentals(candidates):
 
 
 def render_b1_fundamentals_tab():
-    st.markdown("### Smallcap & Midcap · Stage 2 B1 Fundamentals")
+    st.markdown("### F&O Universe · Stage 2 B1 Fundamentals")
     st.caption("Fresh B1 candidates from the completed-week Weinstein scanner · Screener.in fundamentals · 6-hour cache.")
     scan_data = st.session_state.get("explosive_breakout_scan_data")
     if not scan_data or len(scan_data) < 1:
