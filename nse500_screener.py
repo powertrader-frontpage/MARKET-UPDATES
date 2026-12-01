@@ -576,12 +576,12 @@ def _calculate(fyers_app_id="", fyers_access_token=""):
     result = pd.DataFrame(records)
     if result.empty:
         raise ValueError("No F&O Universe symbols had enough usable weekly price history.")
-    # The price scan and group labels share the exact same 500-stock source rows.
+    # The price scan and group labels share the exact same canonical F&O master rows.
     canonical_rows = universe.set_index("Symbol")
     result_symbols = result["Symbol"].astype(str).str.upper()
     missing_symbols = sorted(set(result_symbols) - set(canonical_rows.index))
     if missing_symbols:
-        raise ValueError("Price history returned symbols outside the canonical 500-stock universe: " + ", ".join(missing_symbols))
+        raise ValueError("Price history returned symbols outside the canonical F&O universe: " + ", ".join(missing_symbols))
     result["Sector"] = result_symbols.map(canonical_rows["Sector"])
     result["Microsector"] = result_symbols.map(canonical_rows["Microsector"])
     result["Classification Status"] = result_symbols.map(canonical_rows["Assignment_Status"])
@@ -1078,7 +1078,7 @@ def render_nse500_screener():
                 selected_rs_sector = st.selectbox("Choose sector group", ["All sector groups"] + sorted(results["Sector"].dropna().astype(str).unique()), key="nse500_rs_sector_group")
                 sector_stock_view = sector_rs_view if selected_rs_sector == "All sector groups" else sector_rs_view[sector_rs_view["Sector"].astype(str) == selected_rs_sector]
                 st.dataframe(sector_stock_view[sector_rs_cols], use_container_width=True, hide_index=True, height=440)
-                st.download_button("Download stock RS versus sector (CSV)", sector_stock_view[sector_rs_cols].to_csv(index=False).encode("utf-8"), "nse500_stock_rs_vs_sector.csv", "text/csv", key="download_nse500_rs_vs_sector")
+                st.download_button("Download stock RS versus sector (CSV)", sector_stock_view[sector_rs_cols].to_csv(index=False).encode("utf-8"), "fno_stock_rs_vs_sector.csv", "text/csv", key="download_nse500_rs_vs_sector")
             st.dataframe(sectors, use_container_width=True, hide_index=True, height=230)
 
             st.markdown("""<div style="font-size:22px;font-weight:800;background:linear-gradient(90deg,#a78bfa,#38bdf8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Microsector-level rotation · leaders and laggards</div>""", unsafe_allow_html=True)
@@ -1133,7 +1133,7 @@ def render_nse500_screener():
             else:
                 st.dataframe(b2_sector_summary, use_container_width=True, hide_index=True, height=min(320, 45 + 38 * len(b2_sector_summary)))
 
-            st.markdown('<div id="full-nse-500-stock-screener"></div>', unsafe_allow_html=True)
+            st.markdown('<div id="full-fno-stock-screener"></div>', unsafe_allow_html=True)
             st.markdown("""<div style="font-size:22px;font-weight:800;background:linear-gradient(90deg,#fbbf24,#fb7185);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Full F&O Universe stock screener</div>""", unsafe_allow_html=True)
             stage_selection = st.selectbox(
                 "Select Stage",
@@ -1184,7 +1184,7 @@ def render_nse500_screener():
             st.info("Run the scan to calculate the full F&O Universe universe. The first run may take several minutes; no illustrative stock scores are substituted.")
         st.markdown(
             '<div style="display:flex;justify-content:center;margin:14px 0 4px;">'
-            '<a href="#full-nse-500-stock-screener" '
+            '<a href="#full-fno-stock-screener" '
             'style="display:inline-block;background:#16a34a;color:white;text-decoration:none;font-weight:750;'
             'border-radius:9px;padding:10px 20px;">Explore the screener free ↗</a></div>',
             unsafe_allow_html=True,
