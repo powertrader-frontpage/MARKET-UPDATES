@@ -2528,26 +2528,28 @@ if active_page == "Main Dashboard":
             if getattr(trend_dates.dt, "tz", None) is not None:
                 trend_dates = trend_dates.dt.tz_convert("Asia/Kolkata")
             trend_visible = trend_frame.loc[trend_dates >= trend_cutoff.tz_localize(None) if getattr(trend_dates.dt, "tz", None) is None else trend_dates >= trend_cutoff].copy()
-            ema_options = ["EMA 10", "EMA 20", "EMA 33", "EMA 50", "EMA 100", "EMA 200"]
+            # EMA 10 and EMA 33 are permanent overlays. Only the other
+            # four EMA periods remain user-selectable.
+            ema_options = ["EMA 20", "EMA 50", "EMA 100", "EMA 200"]
             with trend_col:
                 selected_emas = st.segmented_control(
-                    "EMA overlays",
+                    "Additional EMA overlays",
                     options=ema_options,
                     selection_mode="multi",
                     default=[],
-                    key=f"overview_regime_trend_emas_v2_{trend_timeframe.lower()}",
+                    key=f"overview_regime_trend_emas_v3_{trend_timeframe.lower()}",
                     label_visibility="collapsed",
                 ) or []
+            selected_emas = ["EMA 10", "EMA 33", *selected_emas]
             trend_fig = go.Figure()
-            # Keep this as a clean line chart: price is visually dominant and
-            # All EMA overlays, including EMA 20 and EMA 50, are optional and off by default.
+            # EMA 10 and EMA 33 always remain visible; optional overlays add context.
             trend_fig.add_trace(go.Scatter(
                 x=trend_visible["Date"], y=trend_visible["Close"],
                 name="Close", mode="lines",
                 line=dict(color="#60a5fa", width=2.7),
                 hovertemplate="%{x|%d %b %Y}<br>Close: %{y:,.2f}<extra></extra>",
             ))
-            trend_colors = {"EMA 10": "#38bdf8", "EMA 20": "#f59e0b", "EMA 33": "#fb923c", "EMA 50": "#a78bfa", "EMA 100": "#22c55e", "EMA 200": "#f87171"}
+            trend_colors = {"EMA 10": "#22c55e", "EMA 20": "#f59e0b", "EMA 33": "#fb923c", "EMA 50": "#a78bfa", "EMA 100": "#c084fc", "EMA 200": "#f87171"}
             for _ema_name in ema_options:
                 if _ema_name not in selected_emas:
                     continue
