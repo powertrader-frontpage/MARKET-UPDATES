@@ -13,6 +13,8 @@ import requests
 import streamlit as st
 import yfinance as yf
 
+from canonical_microsector import load_canonical_microsectors
+
 
 NSE_FO_LOTS_URL = "https://nsearchives.nseindia.com/content/fo/fo_mktlots.csv"
 NSE_EQUITY_MASTER_URL = "https://nsearchives.nseindia.com/content/equities/EQUITY_L.csv"
@@ -93,42 +95,17 @@ def _normalise_company(value: object) -> str:
 
 @st.cache_data(ttl=900, show_spinner=False)
 def fetch_nse_fo_universe() -> tuple[pd.DataFrame, str | None]:
-    """Load the current NSE permitted-lot file; withhold partial universes."""
+    """Return the exact canonical 221-stock F&O master; never fetch a competing universe."""
     try:
-        response = _nse_get(NSE_FO_LOTS_URL, timeout=25)
-        content = response.content
-        content_type = response.headers.get("Content-Type", "unknown")
-        if len(content) < 500 or b"<html" in content[:500].lower():
-            return pd.DataFrame(), f"NSE permitted-lot download did not return CSV ({len(content)} bytes; {content_type})."
-
-        best: set[str] = set()
-        selected_column = None
-        for encoding in ("utf-8-sig", "utf-8", "cp1252", "latin1"):
-            for skip in (2, 0, 1, 3):
-                try:
-                    frame = pd.read_csv(BytesIO(content), encoding=encoding, skiprows=skip, dtype=str)
-                    frame.columns = [str(c).replace("\ufeff", "").strip().upper() for c in frame.columns]
-                    column = "SYMBOL" if "SYMBOL" in frame.columns else next(
-                        (c for c in frame.columns if c in {"UNDERLYING_SYMBOL", "UNDERLYING SYMBOL"}), None
-                    )
-                    if column:
-                        symbols = {_normalise_symbol(v) for v in frame[column].dropna()}
-                        symbols.discard(None)
-                        if len(symbols) > len(best):
-                            best, selected_column = symbols, column
-                except Exception:
-                    continue
-        if len(best) < 50:
-            return pd.DataFrame(), (
-                f"NSE CSV yielded only {len(best)} valid symbols in {selected_column or 'the symbol column'}. "
-                "Incomplete F&O universe withheld."
-            )
-        result = pd.DataFrame({"Symbol": sorted(best)})
-        result["Ticker"] = result["Symbol"] + ".NS"
-        result["Universe source"] = "NSE permitted-lot CSV"
-        return result, None
+        _, metadata, master = load_canonical_microsectors()
+        result = master[["Symbol", "Company", "Sector", "Microsector", "Yahoo_Symbol"]].copy()
+        result = result.rename(columns={"Yahoo_Symbol": "Ticker"})
+        result["Universe source"] = "Canonical uploaded F&O master"
+        if len(result) != 221 or result["Symbol"].nunique() != 221:
+            return pd.DataFrame(), "Canonical F&O master failed its 221-stock integrity check."
+        return result.reset_index(drop=True), None
     except Exception as exc:
-        return pd.DataFrame(), f"NSE F&O universe request failed ({type(exc).__name__}: {str(exc)[:180]})."
+        return pd.DataFrame(), f"Canonical F&O master unavailable ({type(exc).__name__}: {str(exc)[:180]})."
 
 
 @st.cache_data(ttl=21600, show_spinner=False)
@@ -473,14 +450,14 @@ def render_news_intelligence(micro_sectors=None) -> None:
         st.link_button("NSE RSS feed directory", "https://www.nseindia.in/static/rss-feed")
         st.link_button("NSE Equity Derivatives Contract Information",
                        "https://www.nseindia.com/products-services/equity-derivatives-contract-information")
-        st.caption("F&O universe cache: 15 minutes · NSE JSON filing cache: 5 minutes · RSS fallback cache: 5 minutes.")
+        st.caption("Canonical 221-stock F&O universe · NSE JSON filing cache: 5 minutes · RSS fallback cache: 5 minutes.")
         if st.button("Refresh source data", key="news_refresh_all_sources"):
             fetch_nse_fo_universe.clear()
             fetch_nse_company_master.clear()
             fetch_nse_rss_feed.clear()
             fetch_nse_json_announcements.clear()
 
-    with st.spinner("Loading NSE F&O universe and company-name master…"):
+    with st.spinner("Loading canonical F&O universe and NSE company-name enrichment…"):
         universe, universe_error = fetch_nse_fo_universe()
         company_master, master_error = fetch_nse_company_master()
 
@@ -502,7 +479,7 @@ def render_news_intelligence(micro_sectors=None) -> None:
     announcements = _filter_fo_announcements(market_announcements, universe)
 
     if not universe.empty:
-        st.metric("Verified NSE F&O underlyings", f"{len(universe):,}")
+        st.metric("Canonical F&O stocks", f"{len(universe):,}")
     st.caption(
         f"F&O corporate filings matched by NSE symbol: {len(announcements)} · "
         f"All-market NSE JSON rows received: {len(market_announcements)}"
