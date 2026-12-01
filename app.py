@@ -2550,7 +2550,7 @@ if active_page == "Main Dashboard":
                 hovertemplate="%{x|%d %b %Y}<br>Close: %{y:,.2f}<extra></extra>",
             ))
             trend_colors = {"EMA 10": "#22c55e", "EMA 20": "#f59e0b", "EMA 33": "#fb923c", "EMA 50": "#a78bfa", "EMA 100": "#c084fc", "EMA 200": "#f87171"}
-            for _ema_name in ema_options:
+            for _ema_name in ["EMA 10", "EMA 33", *ema_options]:
                 if _ema_name not in selected_emas:
                     continue
                 _ema_period = int(_ema_name.split()[-1])
