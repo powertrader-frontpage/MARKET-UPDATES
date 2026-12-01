@@ -1,4 +1,4 @@
-"""Validation for the final 500-stock, 20-sector, 63-microsector master."""
+"""Validation for the uploaded 221-stock F&O, 11-sector, 54-microsector master."""
 import sys
 from pathlib import Path
 
@@ -19,15 +19,15 @@ def main():
     sector_lookup = canonical_sector_lookup()
     classification_lookup = canonical_classification_lookup()
 
-    assert len(master) == 500, metadata
-    assert master["Symbol"].nunique() == 500
-    assert master["Sector"].nunique() == 20
-    assert master["Microsector"].nunique() == 63
-    assert len(baskets) == 63
+    assert len(master) == 221, metadata
+    assert master["Symbol"].nunique() == 221
+    assert master["Sector"].nunique() == 11
+    assert master["Microsector"].nunique() == 54
+    assert len(baskets) == 54
     assert not master[["Symbol", "Company", "Sector", "Microsector"]].eq("").any().any()
     assert not master["Symbol"].duplicated().any()
     assert master.groupby("Microsector")["Sector"].nunique().eq(1).all()
-    assert sum(len(tickers) for _, tickers in baskets.values()) == 500
+    assert sum(len(tickers) for _, tickers in baskets.values()) == 221
 
     # Every stock resolves to exactly the same canonical classification.
     for row in master.itertuples(index=False):
@@ -40,7 +40,7 @@ def main():
 
     assert map_to_canonical_price_ticker("TCS") == "TCS.NS"
     assert map_to_canonical_price_ticker("TCS.NS") == "TCS.NS"
-    print("PASS: 500 stocks, 20 sectors, 63 microsectors; single-source symbol and parent consistency verified.")
+    print("PASS: 221 F&O stocks, 11 sectors, 54 microsectors; single-source symbol and parent consistency verified.")
     print("Assignment statuses:", metadata["assignment_status_counts"])
 
 
