@@ -303,7 +303,7 @@ def _style_stock_table(frame):
 
 
 def _build_microsector_weakness(price_map, micro_sectors, nifty500):
-    """Use shared Main Dashboard microsector baskets and NIFTY 500 relative-strength zones."""
+    """Use canonical F&O microsector baskets and NIFTY 500 benchmark-relative zones."""
     membership = {}
     rows = []
     bench = pd.to_numeric(nifty500, errors="coerce").dropna().sort_index()
@@ -341,7 +341,7 @@ def _build_microsector_weakness(price_map, micro_sectors, nifty500):
 
 def render_weakness_breakdown_radar(sector_stocks, sector_tickers, fyers_session=None, micro_sectors=None):
     st.markdown("## 📉 Weakness & Breakdown Radar")
-    st.caption("Independent bearish research page · official Nifty sector-index constituents drive sector context · F&O shortlist is restricted to the uploaded 221-stock F&O master.")
+    st.caption("Independent bearish research page · sector and microsector membership comes exclusively from the uploaded 221-stock F&O master. NIFTY 500 is retained only as a broad-market benchmark.")
     # The canonical F&O master is the complete stock universe for this page.
     canonical_baskets, canonical_metadata, canonical_rows = load_canonical_microsectors()
     sector_members = {}
@@ -455,7 +455,7 @@ def render_weakness_breakdown_radar(sector_stocks, sector_tickers, fyers_session
     sectors=sectors.sort_values("Weakness score",ascending=False).reset_index(drop=True)
     sectors.insert(0,"Rank",np.arange(1,len(sectors)+1))
     st.markdown("### 1. Weak Sector Ranking")
-    st.caption("Sector membership comes only from the final canonical 500-stock master. The ranking metrics are a separate bearish-risk score; the Sector weak confirmation below follows the Main Dashboard canonical rotation zone.")
+    st.caption("Sector membership comes only from the canonical 221-stock F&O master. The ranking metrics are a separate bearish-risk score; the Sector weak confirmation below follows the Main Dashboard canonical rotation zone.")
     st.dataframe(_style_sector_table(sectors).format({c:"{:.1f}" for c in sectors.select_dtypes(include="number").columns if c not in {"Rank","Stocks measured","Fresh bearish crosses"}}),use_container_width=True,hide_index=True)
     st.download_button("⬇ Download weak sector ranking",sectors.to_csv(index=False).encode("utf-8-sig"),"weak_sector_ranking.csv","text/csv",key="weak_sector_csv")
     st.markdown("### 2. Microsector Weakness Confirmation")
@@ -466,14 +466,14 @@ def render_weakness_breakdown_radar(sector_stocks, sector_tickers, fyers_session
         micro_display = micro_df.copy()
         micro_display["_order"] = micro_display["Zone"].map(zone_order).fillna(4)
         micro_display = micro_display.sort_values(["_order", "1M RS vs NIFTY 500 (pp)"], ascending=[True, True]).drop(columns="_order")
-        st.caption("Uses the shared MICRO_SECTORS baskets and Main Dashboard NIFTY 500 relative-strength zones. Weak = Lagging or Weakening. For stocks with multiple microsector memberships, every mapped microsector must be weak; mixed or insufficient memberships do not qualify.")
+        st.caption("Uses the shared canonical F&O microsector baskets and Main Dashboard rotation zones. NIFTY 500 is used only as a benchmark. Weak = Lagging or Weakening. For stocks with multiple microsector memberships, every mapped microsector must be weak; mixed or insufficient memberships do not qualify.")
         st.dataframe(micro_display, use_container_width=True, hide_index=True)
         st.download_button("⬇ Download microsector weakness ranking", micro_display.to_csv(index=False).encode("utf-8-sig"), "weak_microsector_ranking.csv", "text/csv", key="weak_microsector_csv")
     st.markdown("### 3. Weak F&O Stocks")
     outside = stocks[(stocks["F&O eligible"]) & (stocks["Sector"] == "Outside mapped sector baskets")].copy()
     outside = outside.sort_values(["1M RS vs NIFTY 500 (pp)", "3M RS vs NIFTY 500 (pp)"], ascending=[True, True])
     st.markdown("#### F&O Stocks – Outside Sector Baskets")
-    st.caption("Verified F&O underlyings that are not constituents of the loaded sector baskets are included separately; they are not assigned an artificial weak-sector confirmation.")
+    st.caption("All 221 master stocks are assigned to their supplied sector and microsector; this section is retained for any future unassigned master entries.")
     outside_cols = ["Stock", "Microsector(s)", "Microsector zone(s)", "Microsector status", "Price", "1W %", "1M %", "3M %", "1M RS vs NIFTY (pp)",
                     "1M RS vs NIFTY 500 (pp)", "Daily 200 EMA gap %", "Weekly 200 EMA gap %",
                     "Below Daily 200 EMA", "Below Weekly 200 EMA", "Fresh bearish 200 EMA cross",
