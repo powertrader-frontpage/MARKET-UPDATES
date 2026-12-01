@@ -174,54 +174,54 @@ def _classify_symbol(frame: pd.DataFrame) -> dict | None:
 
 
 def _pocket_pivot_labels(frame: pd.DataFrame) -> pd.Series:
-    """Classify volume bars, splitting low-volume grey bars by price-candle body colour."""
+    """Match TradingView volume colours using candle-body direction and prior-10 PPV."""
     opens = pd.to_numeric(frame["Open"], errors="coerce")
     closes = pd.to_numeric(frame["Close"], errors="coerce")
     volumes = pd.to_numeric(frame["Volume"], errors="coerce")
     volume_sma50 = volumes.rolling(50, min_periods=50).mean()
     labels = []
+
     for i in range(len(frame)):
-        if i == 0 or pd.isna(closes.iloc[i]) or pd.isna(closes.iloc[i - 1]) or pd.isna(volumes.iloc[i]) or pd.isna(opens.iloc[i]):
+        open_price = opens.iloc[i]
+        close_price = closes.iloc[i]
+        volume = volumes.iloc[i]
+        sma50 = volume_sma50.iloc[i]
+        if pd.isna(open_price) or pd.isna(close_price) or pd.isna(volume):
             labels.append("Grey · Neutral")
             continue
-        up_hour = closes.iloc[i] > closes.iloc[i - 1]
-        down_hour = closes.iloc[i] < closes.iloc[i - 1]
-        green_price = closes.iloc[i] > opens.iloc[i]
-        red_price = closes.iloc[i] < opens.iloc[i]
-        if up_hour:
-            # TradingView's published definition uses the prior 10 chart bars,
-            # then compares the current up-bar volume with the highest down-bar
-            # volume found inside that 10-bar window (not the last 10 down-bars).
+
+        green_price = close_price > open_price
+        red_price = close_price < open_price
+
+        # Dry volume is independent of candle direction.
+        if pd.notna(sma50) and volume < (sma50 / 5):
+            labels.append("Orange · Dry")
+            continue
+
+        if green_price:
+            # PPV compares this green candle with red-body candle volumes
+            # in the previous 10 chart bars.
             window_start = max(0, i - 10)
-            prior_window_closes = closes.iloc[window_start:i]
-            prior_window_volumes = volumes.iloc[window_start:i]
-            prior_window_down = prior_window_volumes[
-                closes.diff().iloc[window_start:i] < 0
-            ].dropna()
-            is_ppv = (
-                len(prior_window_down) > 0
-                and volumes.iloc[i] > prior_window_down.max()
-            )
+            prior_opens = opens.iloc[window_start:i]
+            prior_closes = closes.iloc[window_start:i]
+            prior_volumes = volumes.iloc[window_start:i]
+            prior_red = (prior_closes < prior_opens) & prior_volumes.notna()
+            prior_red_volumes = prior_volumes[prior_red]
+            is_ppv = not prior_red_volumes.empty and volume > prior_red_volumes.max()
             if is_ppv:
                 labels.append("Dark blue · PPV")
-            elif pd.notna(volume_sma50.iloc[i]) and volumes.iloc[i] > volume_sma50.iloc[i]:
+            elif pd.notna(sma50) and volume > sma50:
                 labels.append("Light blue")
-            elif green_price:
-                labels.append("Grey · Green price")
-            elif red_price:
-                labels.append("Grey · Red price")
             else:
-                labels.append("Grey · Neutral")
-        elif down_hour and pd.notna(volume_sma50.iloc[i]) and volumes.iloc[i] > volume_sma50.iloc[i]:
-            labels.append("Red")
-        elif pd.notna(volume_sma50.iloc[i]) and volumes.iloc[i] < (volume_sma50.iloc[i] / 5):
-            labels.append("Orange · Dry")
-        elif green_price:
-            labels.append("Grey · Green price")
+                labels.append("Grey · Green price")
         elif red_price:
-            labels.append("Grey · Red price")
+            if pd.notna(sma50) and volume > sma50:
+                labels.append("Red")
+            else:
+                labels.append("Grey · Red price")
         else:
             labels.append("Grey · Neutral")
+
     return pd.Series(labels, index=frame.index)
 
 
@@ -229,9 +229,9 @@ def _base_setup_for_symbol(frame: pd.DataFrame) -> dict | None:
     """Find a compact hourly base or a breakout from the immediately preceding base."""
     # Keep enough history for the 50-hour volume average and prior 10-bar PPV window.
     frame = frame.sort_values("Datetime").drop_duplicates("Datetime").tail(120).copy()
-    for col in ("High", "Low", "Close", "Volume"):
+    for col in ("Open", "High", "Low", "Close", "Volume"):
         frame[col] = pd.to_numeric(frame[col], errors="coerce")
-    frame = frame.dropna(subset=["High", "Low", "Close", "Volume"]).reset_index(drop=True)
+    frame = frame.dropna(subset=["Open", "High", "Low", "Close", "Volume"]).reset_index(drop=True)
     if len(frame) < 13:
         return None
 
@@ -542,7 +542,7 @@ def render_hourly_strength_screener(sector_tickers: dict, micro_sectors: dict):
         st.warning("No completed hourly candles are available yet. Check again after the next hourly candle closes.")
         return
 
-    lookup = eligible_universe.set_index("Ticker")[["Symbol", "Company", "Sector", "Industry"]].to_dict("index")
+    lookup = eligible_universe.set_index("Ticker")[["Symbol", "Company", "Sector", "Microsector", "Industry"]].to_dict("index")
     rows = []
     for ticker, group in completed.groupby("Ticker", sort=False):
         metrics = _classify_symbol(group)
@@ -644,9 +644,11 @@ def render_hourly_strength_screener(sector_tickers: dict, micro_sectors: dict):
     st.caption("12 completed 1-hour candles · Dark blue = PPV · Light blue = up-hour above 50-hour volume SMA · Red = down-hour above 50-hour volume SMA · Orange = volume below 1/5 of 50-hour SMA · Grey split by green/red/neutral price-candle body")
     st.info("PPV: an up-hour whose volume exceeds the highest down-hour volume within the previous 10 chart bars. Light blue: other up-hours above the 50-hour volume SMA. Red: down-hours above the 50-hour volume SMA. Orange: volume below 1/5 of the 50-hour volume SMA. Remaining grey bars are split by price-candle body. Only dark-blue PPV and light-blue high-up bars count toward total blue qualification.")
     # Reuse the same sector-rotation strength already calculated for the full hourly universe.
-    sector_strength_map = (
-        result.groupby("Sector")["Sector strength"].first().to_dict()
-        if "Sector strength" in result.columns else {}
+    # Reuse per-stock canonical rotation context so the base/PPV table shows
+    # the same sector and microsector labels/zones as the hourly strength table.
+    rotation_context_by_symbol = (
+        result.set_index("Symbol")[["Sector strength", "Microsector", "Microsector strength"]].to_dict("index")
+        if {"Sector strength", "Microsector", "Microsector strength"}.issubset(result.columns) else {}
     )
     base_rows = []
     for ticker, group in completed.groupby("Ticker", sort=False):
@@ -658,7 +660,9 @@ def render_hourly_strength_screener(sector_tickers: dict, micro_sectors: dict):
         base_rows.append({
             "Symbol": symbol,
             "Sector": meta.get("Sector", "Unclassified"),
-            "Sector strength": sector_strength_map.get(meta.get("Sector", "Unclassified"), "Unavailable"),
+            "Sector strength": rotation_context_by_symbol.get(symbol, {}).get("Sector strength", "Unavailable"),
+            "Microsector": meta.get("Microsector", "Unclassified"),
+            "Microsector strength": rotation_context_by_symbol.get(symbol, {}).get("Microsector strength", "Unavailable"),
             "Weekly Stage": stage_map.get(symbol, "Unavailable"),
             "RS Rank (1–99)": rs_map.get(symbol, np.nan),
             **setup_metrics,
@@ -692,6 +696,8 @@ def render_hourly_strength_screener(sector_tickers: dict, micro_sectors: dict):
             def _blue_tier_symbol_style(row, col):
                 if col == "Sector":
                     return _zone_style(row.get("Sector strength", "Unavailable"))
+                if col == "Microsector":
+                    return _zone_style(row.get("Microsector strength", "Unavailable"))
                 if col != "Symbol":
                     return ""
                 blue_count = int(row.get("PPV bars (12H)", 0)) + int(row.get("Light-blue bars (12H)", 0))
@@ -706,12 +712,12 @@ def render_hourly_strength_screener(sector_tickers: dict, micro_sectors: dict):
             styled_base = base_result.style.apply(
                 lambda row: [_blue_tier_symbol_style(row, col) for col in row.index],
                 axis=1
-            ).hide(axis="columns", subset=["Sector strength"])
+            ).hide(axis="columns", subset=["Sector strength", "Microsector strength"])
             st.dataframe(styled_base, use_container_width=True, hide_index=True, height=440)
             st.download_button(
                 "Download hourly base & PPV watchlist (CSV)",
                 base_result.to_csv(index=False).encode("utf-8"),
-                "nse500_hourly_base_pocket_pivot_watchlist.csv", "text/csv",
+                "fno_hourly_base_pocket_pivot_watchlist.csv", "text/csv",
                 key="download_hourly_base_ppv"
             )
     else:
