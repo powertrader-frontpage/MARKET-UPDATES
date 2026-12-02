@@ -1491,7 +1491,7 @@ def quote_snapshot(df: pd.DataFrame):
     return last, change, pct
 
 if active_page == "Main Dashboard":
-    dashboard_tab, hvq_tab, hourly_tab, weakness_tab = st.tabs(["Sector & Microsector Dashboard", "HVQ Scanner", "1-Hour Strength Screener", "Weakness & Breakdown Radar"])
+    dashboard_tab, hvq_tab, hourly_tab, weakness_tab, fresh_breakdown_tab = st.tabs(["Sector & Microsector Dashboard", "HVQ Scanner", "1-Hour Strength Screener", "Weakness & Breakdown Radar", "Fresh Breakdown"])
     with dashboard_tab:
         # Pull key instruments. The sidebar interval controls intraday bars; daily history is used for indicators.
         market_data: dict[str, pd.DataFrame] = {}
@@ -4657,6 +4657,25 @@ if active_page == "Main Dashboard":
             render_weakness_breakdown_radar({}, {}, _weak_fyers_session, MICRO_SECTORS)
         except Exception as _weakness_error:
             st.error(f"Weakness & Breakdown Radar failed: {type(_weakness_error).__name__}: {_weakness_error}")
+
+
+    with fresh_breakdown_tab:
+        st.header("Fresh Breakdown")
+        try:
+            from canonical_rotation_context import ensure_canonical_rotation_context
+            _rotation_ready, _rotation_error = ensure_canonical_rotation_context(MICRO_SECTORS)
+            if not _rotation_ready:
+                st.warning(f"Canonical rotation context remains unavailable: {_rotation_error}")
+        except Exception as _rotation_context_error:
+            st.warning(f"Canonical rotation context could not be initialised: {type(_rotation_context_error).__name__}: {_rotation_context_error}")
+        try:
+            from weakness_breakdown_radar import render_fresh_breakdown_scan
+            _fresh_fyers_config = fyers_credentials()
+            _fresh_fyers_token = st.session_state.get("fyers_access_token")
+            _fresh_fyers_session = (_fresh_fyers_config[0], _fresh_fyers_token) if _fresh_fyers_config and _fresh_fyers_token else None
+            render_fresh_breakdown_scan(_fresh_fyers_session)
+        except Exception as _fresh_breakdown_error:
+            st.error(f"Fresh Breakdown scanner failed: {type(_fresh_breakdown_error).__name__}: {_fresh_breakdown_error}")
 
 if active_page == "Breakout Scanners":
     from explosive_breakout_scanner import render_explosive_breakout_scanner
