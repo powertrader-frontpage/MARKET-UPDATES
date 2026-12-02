@@ -580,8 +580,6 @@ with st.sidebar:
         [
             "Main Dashboard",
             "News Intelligence",
-            "Weakness & Breakdown Radar",
-            "1-Hour Strength Screener",
             "Breakout Scanners",
             "Stage 2 B1 Fundamentals",
             "Sector Leadership & Heatmap",
@@ -1493,7 +1491,7 @@ def quote_snapshot(df: pd.DataFrame):
     return last, change, pct
 
 if active_page == "Main Dashboard":
-    dashboard_tab, hvq_tab = st.tabs(["Sector & Microsector Dashboard", "HVQ Scanner"])
+    dashboard_tab, hvq_tab, hourly_tab, weakness_tab = st.tabs(["Sector & Microsector Dashboard", "HVQ Scanner", "1-Hour Strength Screener", "Weakness & Breakdown Radar"])
     with dashboard_tab:
         # Pull key instruments. The sidebar interval controls intraday bars; daily history is used for indicators.
         market_data: dict[str, pd.DataFrame] = {}
@@ -4622,26 +4620,43 @@ if active_page == "Main Dashboard":
             render_institutional_volume_intelligence(_ivi_app_id, _ivi_token, MICRO_SECTORS)
         except Exception as ivi_error:
             st.error(f"HVQ Scanner failed: {type(ivi_error).__name__}: {ivi_error}")
-            st.caption("The sector and microsector dashboard remains available. Share this exact error if it appears.")
-# Non-dashboard pages need the same canonical rotation context as Main Dashboard.
-# Initialise it on demand from the canonical universe; do not require a prior visit.
-if active_page in {"1-Hour Strength Screener", "Weakness & Breakdown Radar"}:
-    try:
-        from canonical_rotation_context import ensure_canonical_rotation_context
-        _rotation_ready, _rotation_error = ensure_canonical_rotation_context(MICRO_SECTORS)
-        if not _rotation_ready:
-            st.warning(f"Canonical rotation context remains unavailable: {_rotation_error}")
-    except Exception as _rotation_context_error:
-        st.warning(f"Canonical rotation context could not be initialised: {type(_rotation_context_error).__name__}: {_rotation_context_error}")
 
-if active_page == "1-Hour Strength Screener":
-    # Backward-compatible call while Streamlit may still have an older imported module.
-    import inspect
-    _hourly_params = inspect.signature(render_hourly_strength_screener).parameters
-    if len(_hourly_params) >= 2:
-        render_hourly_strength_screener(SECTOR_TICKERS, MICRO_SECTORS)
-    else:
-        render_hourly_strength_screener()
+            st.caption("The sector and microsector dashboard remains available. Share this exact error if it appears.")
+
+    with hourly_tab:
+        st.header("1-Hour Strength Screener")
+        try:
+            from canonical_rotation_context import ensure_canonical_rotation_context
+            _rotation_ready, _rotation_error = ensure_canonical_rotation_context(MICRO_SECTORS)
+            if not _rotation_ready:
+                st.warning(f"Canonical rotation context remains unavailable: {_rotation_error}")
+        except Exception as _rotation_context_error:
+            st.warning(f"Canonical rotation context could not be initialised: {type(_rotation_context_error).__name__}: {_rotation_context_error}")
+        # Keep the existing screener renderer and its canonical sector/microsector inputs.
+        import inspect
+        _hourly_params = inspect.signature(render_hourly_strength_screener).parameters
+        if len(_hourly_params) >= 2:
+            render_hourly_strength_screener(SECTOR_TICKERS, MICRO_SECTORS)
+        else:
+            render_hourly_strength_screener()
+
+    with weakness_tab:
+        st.header("Weakness & Breakdown Radar")
+        try:
+            from canonical_rotation_context import ensure_canonical_rotation_context
+            _rotation_ready, _rotation_error = ensure_canonical_rotation_context(MICRO_SECTORS)
+            if not _rotation_ready:
+                st.warning(f"Canonical rotation context remains unavailable: {_rotation_error}")
+        except Exception as _rotation_context_error:
+            st.warning(f"Canonical rotation context could not be initialised: {type(_rotation_context_error).__name__}: {_rotation_context_error}")
+        try:
+            from weakness_breakdown_radar import render_weakness_breakdown_radar
+            _weak_fyers_config = fyers_credentials()
+            _weak_fyers_token = st.session_state.get("fyers_access_token")
+            _weak_fyers_session = (_weak_fyers_config[0], _weak_fyers_token) if _weak_fyers_config and _weak_fyers_token else None
+            render_weakness_breakdown_radar({}, {}, _weak_fyers_session, MICRO_SECTORS)
+        except Exception as _weakness_error:
+            st.error(f"Weakness & Breakdown Radar failed: {type(_weakness_error).__name__}: {_weakness_error}")
 
 if active_page == "Breakout Scanners":
     from explosive_breakout_scanner import render_explosive_breakout_scanner
@@ -5831,11 +5846,3 @@ if active_page == "News Intelligence":
         )
         st.caption("The rest of the Market Terminal remains available. Please share this exact error if it appears.")
 
-if active_page == "Weakness & Breakdown Radar":
-    from weakness_breakdown_radar import render_weakness_breakdown_radar
-
-    # Membership and taxonomy are loaded internally from the canonical F&O master.
-    _weak_fyers_config = fyers_credentials()
-    _weak_fyers_token = st.session_state.get("fyers_access_token")
-    _weak_fyers_session = (_weak_fyers_config[0], _weak_fyers_token) if _weak_fyers_config and _weak_fyers_token else None
-    render_weakness_breakdown_radar({}, {}, _weak_fyers_session, MICRO_SECTORS)
