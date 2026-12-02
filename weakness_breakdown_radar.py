@@ -547,6 +547,31 @@ def render_weakness_breakdown_radar(sector_stocks, sector_tickers, fyers_session
         st.caption("Uses the shared canonical F&O microsector baskets and Main Dashboard rotation zones. NIFTY 500 is used only as a benchmark. Weak = Lagging or Weakening. For stocks with multiple microsector memberships, every mapped microsector must be weak; mixed or insufficient memberships do not qualify.")
         st.dataframe(micro_display, use_container_width=True, hide_index=True)
         st.download_button("⬇ Download microsector weakness ranking", micro_display.to_csv(index=False).encode("utf-8-sig"), "weak_microsector_ranking.csv", "text/csv", key="weak_microsector_csv")
+    st.markdown("### 4. Weak F&O Stocks")
+    outside = stocks[(stocks["F&O eligible"]) & (stocks["Sector"] == "Outside mapped sector baskets")].copy()
+    outside = outside.sort_values(["1M RS vs NIFTY 500 (pp)", "3M RS vs NIFTY 500 (pp)"], ascending=[True, True])
+    st.markdown("#### F&O Stocks – Outside Sector Baskets")
+    st.caption("All 221 master stocks are assigned to their supplied sector and microsector; this section is retained for any future unassigned master entries.")
+    outside_cols = ["Stock", "Microsector(s)", "Microsector zone(s)", "Microsector status", "Price", "1W %", "1M %", "3M %", "1M RS vs NIFTY (pp)",
+                    "1M RS vs NIFTY 500 (pp)", "Daily 200 EMA gap %", "Weekly 200 EMA gap %",
+                    "Below Daily 200 EMA", "Below Weekly 200 EMA", "Fresh bearish 200 EMA cross",
+                    "20D low breakdown", "Volume / 20D avg", "Data date"]
+    if outside.empty:
+        st.info("No outside-basket stocks are present in the canonical F&O master.")
+    else:
+        st.dataframe(_style_stock_table(outside[outside_cols].drop_duplicates(subset=["Stock"])),
+                     use_container_width=True, hide_index=True)
+
+    fo_stocks=stocks[stocks["F&O eligible"]].copy()
+    st.caption(f"F&O coverage: {fo_stocks['Stock'].nunique()} verified F&O stocks with usable price history across {fo_stocks['Sector'].nunique()} mapped sector baskets.")
+    sector_weak_lookup = {
+        sector: zone in {"Weakening", "Lagging"}
+        for sector, zone in canonical_sector_zones.items()
+    }
+    fo_stocks["Sector weak"] = fo_stocks["Sector"].map(sector_weak_lookup).fillna(False)
+    if fo_stocks.empty:
+        st.warning("No canonical F&O stocks have sufficient history. Shortlists are withheld.")
+        return
     st.markdown("### 3. Early Weakness — Technical + Sector/Microsector Confirmation")
     st.caption("Exact conjunction of the supplied daily 16-condition setup, additionally gated by the shared canonical rotation zones. A stock appears only when its parent sector AND every mapped microsector are Weakening or Lagging. Mixed, strong, or insufficient zone data is excluded.")
     early = fo_stocks[
@@ -586,31 +611,6 @@ def render_weakness_breakdown_radar(sector_stocks, sector_tickers, fyers_session
         13. Close ≥ 93% of EMA20
         14. Close ≥ 90% of the close five sessions ago
         """)
-    st.markdown("### 4. Weak F&O Stocks")
-    outside = stocks[(stocks["F&O eligible"]) & (stocks["Sector"] == "Outside mapped sector baskets")].copy()
-    outside = outside.sort_values(["1M RS vs NIFTY 500 (pp)", "3M RS vs NIFTY 500 (pp)"], ascending=[True, True])
-    st.markdown("#### F&O Stocks – Outside Sector Baskets")
-    st.caption("All 221 master stocks are assigned to their supplied sector and microsector; this section is retained for any future unassigned master entries.")
-    outside_cols = ["Stock", "Microsector(s)", "Microsector zone(s)", "Microsector status", "Price", "1W %", "1M %", "3M %", "1M RS vs NIFTY (pp)",
-                    "1M RS vs NIFTY 500 (pp)", "Daily 200 EMA gap %", "Weekly 200 EMA gap %",
-                    "Below Daily 200 EMA", "Below Weekly 200 EMA", "Fresh bearish 200 EMA cross",
-                    "20D low breakdown", "Volume / 20D avg", "Data date"]
-    if outside.empty:
-        st.info("No outside-basket stocks are present in the canonical F&O master.")
-    else:
-        st.dataframe(_style_stock_table(outside[outside_cols].drop_duplicates(subset=["Stock"])),
-                     use_container_width=True, hide_index=True)
-
-    fo_stocks=stocks[stocks["F&O eligible"]].copy()
-    st.caption(f"F&O coverage: {fo_stocks['Stock'].nunique()} verified F&O stocks with usable price history across {fo_stocks['Sector'].nunique()} mapped sector baskets.")
-    sector_weak_lookup = {
-        sector: zone in {"Weakening", "Lagging"}
-        for sector, zone in canonical_sector_zones.items()
-    }
-    fo_stocks["Sector weak"] = fo_stocks["Sector"].map(sector_weak_lookup).fillna(False)
-    if fo_stocks.empty:
-        st.warning("No canonical F&O stocks have sufficient history. Shortlists are withheld.")
-        return
     fo_stocks["Bearish confirmations"]=fo_stocks[["Below Daily 200 EMA","Below Weekly 200 EMA","Fresh bearish 200 EMA cross","20D low breakdown"]].sum(axis=1)
     fo_stocks["Classification"]=np.select(
         [(fo_stocks["Sector weak"] & fo_stocks["Microsector weak"] & fo_stocks["Below Daily 200 EMA"] & fo_stocks["Below Weekly 200 EMA"] & (fo_stocks["Volume / 20D avg"]>=1.2) & (fo_stocks["1M RS vs NIFTY 500 (pp)"]<0)),
