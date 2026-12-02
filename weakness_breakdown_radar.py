@@ -637,3 +637,113 @@ def render_weakness_breakdown_radar(sector_stocks, sector_tickers, fyers_session
         st.dataframe(_style_stock_table(shortlist[display]),use_container_width=True,hide_index=True)
     st.download_button("⬇ Download analysis shortlist",shortlist.to_csv(index=False).encode("utf-8-sig"),"weakness_analysis_shortlist.csv","text/csv",key="weakness_shortlist_csv")
     st.info("Research filter only, not a short-entry instruction. Confirm liquidity, event risk, derivative constraints and price structure before acting. Extended declines can reverse sharply.")
+
+
+def render_fresh_breakdown_scan(fyers_session=None):
+    """Dedicated strict fresh-breakdown scan using the canonical F&O master and shared rotation zones."""
+    st.markdown("## Fresh Breakdown Scanner")
+    st.caption("Strict fresh 20-session low breakdown scan. A candidate must pass every price/volume/relative-strength condition and have both its parent sector and all mapped microsectors in Weakening or Lagging zones.")
+    canonical_baskets, metadata, _ = load_canonical_microsectors()
+    sector_members, micro_membership = {}, {}
+    for microsector, (parent, symbols) in canonical_baskets.items():
+        sector_members.setdefault(parent, set()).update(symbols)
+        for symbol in symbols:
+            micro_membership.setdefault(symbol, []).append(microsector)
+    sector_membership = {}
+    for sector, symbols in sector_members.items():
+        for symbol in symbols:
+            sector_membership.setdefault(symbol, []).append(sector)
+    universe = sorted(sector_membership)
+    if not universe:
+        st.warning("The canonical F&O master returned no constituents. Scan withheld.")
+        return
+    sector_zones = st.session_state.get("master_sector_rotation_zones", {})
+    micro_zones = st.session_state.get("master_microsector_rotation_zones", {})
+    if not sector_zones or not micro_zones:
+        st.error("Canonical sector/microsector rotation zones are not initialized. Open the Sector & Microsector Dashboard, allow its rotation calculations to finish, then return to this tab.")
+        return
+    with st.spinner(f"Scanning {len(universe)} canonical F&O stocks for fresh breakdowns…"):
+        price_map, fyers_count, yahoo_count = _build_price_matrix(universe, fyers_session)
+        benchmark_raw = _download_daily(("^CRSLDX",))
+    benchmark = _series(benchmark_raw, "^CRSLDX", "Close")
+    if len(benchmark) < 22:
+        st.error("NIFTY 500 benchmark history is unavailable. Relative-strength confirmation cannot be calculated; scan withheld.")
+        return
+    benchmark_return = (float(benchmark.iloc[-1]) / float(benchmark.iloc[-22]) - 1) * 100
+    weak_zones = {"Weakening", "Lagging"}
+    rows = []
+    for symbol in universe:
+        frame = price_map.get(symbol, pd.DataFrame())
+        if frame.empty or not all(col in frame.columns for col in ("High", "Low", "Close", "Volume")):
+            continue
+        close = pd.to_numeric(frame["Close"], errors="coerce")
+        low = pd.to_numeric(frame["Low"], errors="coerce")
+        volume = pd.to_numeric(frame["Volume"], errors="coerce")
+        clean = pd.concat({"Close": close, "Low": low, "Volume": volume}, axis=1).dropna().sort_index()
+        if len(clean) < 55:
+            continue
+        c, lo, vol = clean["Close"], clean["Low"], clean["Volume"]
+        ema20 = c.ewm(span=20, adjust=False, min_periods=20).mean()
+        prior20_low = lo.shift(1).rolling(20, min_periods=20).min()
+        avg20_volume = vol.shift(1).rolling(20, min_periods=20).mean()
+        if len(c) < 22 or pd.isna(prior20_low.iloc[-1]) or pd.isna(avg20_volume.iloc[-1]) or avg20_volume.iloc[-1] <= 0:
+            continue
+        price = float(c.iloc[-1])
+        ema = float(ema20.iloc[-1])
+        low20 = float(prior20_low.iloc[-1])
+        vol_ratio = float(vol.iloc[-1] / avg20_volume.iloc[-1])
+        stock_return = (price / float(c.iloc[-22]) - 1) * 100
+        relative_strength = stock_return - benchmark_return
+        fresh_low = price < low20
+        below_ema = price < ema
+        volume_confirmed = vol_ratio > 1.2
+        rs_confirmed = relative_strength < 0
+        sectors = sector_membership.get(symbol, [])
+        micros = micro_membership.get(symbol, [])
+        sector_states = [sector_zones.get(x, "Insufficient data") for x in sectors]
+        micro_states = [micro_zones.get(x, "Insufficient data") for x in micros]
+        sector_confirmed = bool(sector_states) and all(x in weak_zones for x in sector_states)
+        micro_confirmed = bool(micro_states) and all(x in weak_zones for x in micro_states)
+        if not (fresh_low and below_ema and volume_confirmed and rs_confirmed and sector_confirmed and micro_confirmed):
+            continue
+        breakdown_depth = (low20 - price) / low20 * 100 if low20 else 0.0
+        # Rank deeper fresh breaks, stronger relative underperformance and volume expansion first.
+        strength = (max(0.0, breakdown_depth) * 2.0) + (max(0.0, -relative_strength) * 1.5) + (vol_ratio * 2.0)
+        rows.append({
+            "Stock": symbol.removesuffix(".NS"),
+            "Sector": ", ".join(sectors),
+            "Sector zone": ", ".join(sector_states),
+            "Microsector": ", ".join(micros),
+            "Microsector zone": ", ".join(micro_states),
+            "Price": price,
+            "EMA 20": ema,
+            "Volume ratio": vol_ratio,
+            "Relative strength vs NIFTY 500 (pp)": relative_strength,
+            "Prior 20D low": low20,
+            "Breakdown depth %": breakdown_depth,
+            "Fresh breakdown date": clean.index[-1].strftime("%d %b %Y"),
+            "Confirmation status": "Confirmed · all 6 checks",
+            "Breakdown strength score": strength,
+        })
+    result = pd.DataFrame(rows)
+    count = len(result)
+    st.metric("Fresh breakdown count", count)
+    st.caption(f"Universe: {len(universe)} canonical F&O stocks · usable price histories: {len(price_map)} · FYERS primary: {fyers_count} · Yahoo fallback attempts: {yahoo_count} · NIFTY 500 benchmark return (1M): {benchmark_return:+.2f}%.")
+    st.caption("All six checks are mandatory: fresh 20-session low, close below EMA 20, volume >1.2× prior 20-session average, negative 1M relative strength vs NIFTY 500, weak/lagging parent sector, and weak/lagging microsector(s).")
+    if result.empty:
+        st.info("No stock currently meets all fresh-breakdown conditions. No partial matches are included.")
+        return
+    result = result.sort_values(
+        ["Breakdown strength score", "Relative strength vs NIFTY 500 (pp)", "Volume ratio"],
+        ascending=[False, True, False]
+    ).reset_index(drop=True)
+    result.insert(0, "Rank", np.arange(1, len(result) + 1))
+    st.markdown("### Strongest fresh breakdown candidates")
+    st.dataframe(result.head(20).style.format({
+        "Price": "₹{:.2f}", "EMA 20": "₹{:.2f}", "Volume ratio": "{:.2f}x",
+        "Relative strength vs NIFTY 500 (pp)": "{:+.2f}", "Prior 20D low": "₹{:.2f}",
+        "Breakdown depth %": "{:.2f}%", "Breakdown strength score": "{:.2f}"
+    }), use_container_width=True, hide_index=True)
+    st.download_button("⬇ Download all fresh breakdown candidates",
+        result.to_csv(index=False).encode("utf-8-sig"),
+        "fresh_breakdown_candidates.csv", "text/csv", key="dedicated_fresh_breakdown_csv")
