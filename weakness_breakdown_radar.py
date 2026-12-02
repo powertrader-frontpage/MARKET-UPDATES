@@ -122,7 +122,8 @@ def _build_price_matrix(symbols, fyers_session):
             close=_series(raw,sym,"Close")
             if close.empty: continue
             part=pd.DataFrame({"Close":close})
-            part["Volume"]=_series(raw,sym,"Volume").reindex(part.index)
+            for field in ("Open", "High", "Low", "Volume"):
+                part[field]=_series(raw,sym,field).reindex(part.index)
             prices[sym]=part
     return prices, len(symbols)-len(failed), len(failed)
 
@@ -339,6 +340,81 @@ def _build_microsector_weakness(price_map, micro_sectors, nifty500):
                      "Zone": zone, "Microsector weak": zone in {"Weakening", "Lagging"}})
     return pd.DataFrame(rows), membership
 
+
+def _early_weakness_signal(frame):
+    """Replicate the supplied daily Chartink-style early-weakness conditions."""
+    if frame is None or frame.empty:
+        return {"Early weakness technical setup": False}
+    data = frame.copy()
+    required = ["Open", "High", "Low", "Close", "Volume"]
+    if not all(col in data.columns for col in required):
+        return {"Early weakness technical setup": False}
+    for col in required:
+        data[col] = pd.to_numeric(data[col], errors="coerce")
+    data = data.dropna(subset=required).sort_index()
+    if len(data) < 60:
+        return {"Early weakness technical setup": False}
+    o, h, low, c, v = (data[x] for x in required)
+    ema20 = c.ewm(span=20, adjust=False, min_periods=20).mean()
+    sma14v = v.rolling(14, min_periods=14).mean()
+    sma20v = v.rolling(20, min_periods=20).mean()
+    sma14c = c.rolling(14, min_periods=14).mean()
+    sma50c = c.rolling(50, min_periods=50).mean()
+
+    delta = c.diff()
+    gain = delta.clip(lower=0).ewm(alpha=1/14, adjust=False, min_periods=14).mean()
+    loss = (-delta.clip(upper=0)).ewm(alpha=1/14, adjust=False, min_periods=14).mean()
+    rs = gain / loss.replace(0, np.nan)
+    rsi = 100 - (100 / (1 + rs))
+    rsi = rsi.where(loss.ne(0), 100)
+
+    lowest5 = low.rolling(5, min_periods=5).min()
+    highest5 = h.rolling(5, min_periods=5).max()
+    fast_k = 100 * (c - lowest5) / (highest5 - lowest5).replace(0, np.nan)
+    slow_k = fast_k.rolling(3, min_periods=3).mean()
+    slow_d = slow_k.rolling(3, min_periods=3).mean()
+
+    previous_close = c.shift(1)
+    true_range = pd.concat([(h-low), (h-previous_close).abs(), (low-previous_close).abs()], axis=1).max(axis=1)
+    up_move = h.diff()
+    down_move = -low.diff()
+    plus_dm = up_move.where((up_move > down_move) & (up_move > 0), 0.0)
+    minus_dm = down_move.where((down_move > up_move) & (down_move > 0), 0.0)
+    atr = true_range.ewm(alpha=1/14, adjust=False, min_periods=14).mean()
+    plus_di = 100 * plus_dm.ewm(alpha=1/14, adjust=False, min_periods=14).mean() / atr.replace(0, np.nan)
+    minus_di = 100 * minus_dm.ewm(alpha=1/14, adjust=False, min_periods=14).mean() / atr.replace(0, np.nan)
+
+    i = len(data) - 1
+    prior10_low = low.shift(1).rolling(10, min_periods=10).min()
+    checks = {
+        "14D avg volume >= 100,000": sma14v.iloc[i] >= 100000,
+        "14D avg close >= ₹25": sma14c.iloc[i] >= 25,
+        "Previous close above EMA20": c.iloc[i-1] > ema20.iloc[i-1],
+        "Close below EMA20": c.iloc[i] < ema20.iloc[i],
+        "Close below previous 10D low": c.iloc[i] < prior10_low.iloc[i],
+        "Volume > 1.5x 20D average": v.iloc[i] > 1.5 * sma20v.iloc[i],
+        "Open equals high": np.isclose(o.iloc[i], h.iloc[i], rtol=0, atol=0.000001),
+        "Close in bottom 25% of range": (c.iloc[i] - low.iloc[i]) <= 0.25 * (h.iloc[i] - low.iloc[i]),
+        "RSI crossed below 50": rsi.iloc[i-1] >= 50 and rsi.iloc[i] < 50,
+        "Slow stochastic K crossed below D": slow_k.iloc[i-1] >= slow_d.iloc[i-1] and slow_k.iloc[i] < slow_d.iloc[i],
+        "Slow stochastic K > 40": slow_k.iloc[i] > 40,
+        "Slow stochastic D > 40": slow_d.iloc[i] > 40,
+        "Close below SMA50": c.iloc[i] < sma50c.iloc[i],
+        "-DI above +DI": minus_di.iloc[i] > plus_di.iloc[i],
+        "Close >= 93% of EMA20": c.iloc[i] >= 0.93 * ema20.iloc[i],
+        "Close >= 90% of close 5 sessions ago": c.iloc[i] >= 0.90 * c.iloc[i-5],
+    }
+    valid = all(pd.notna(value) and bool(value) for value in checks.values())
+    return {
+        "Early weakness technical setup": bool(valid),
+        "Early weakness conditions passed": int(sum(pd.notna(x) and bool(x) for x in checks.values())),
+        "Early weakness conditions total": len(checks),
+        "Early weakness RSI": float(rsi.iloc[i]) if pd.notna(rsi.iloc[i]) else np.nan,
+        "Early weakness EMA20": float(ema20.iloc[i]) if pd.notna(ema20.iloc[i]) else np.nan,
+        "Early weakness volume / 20D avg": float(v.iloc[i] / sma20v.iloc[i]) if pd.notna(sma20v.iloc[i]) and sma20v.iloc[i] > 0 else np.nan,
+        "Early weakness data date": data.index[-1].strftime("%d %b %Y"),
+    }
+
 def render_weakness_breakdown_radar(sector_stocks, sector_tickers, fyers_session=None, micro_sectors=None):
     st.markdown("## 📉 Weakness & Breakdown Radar")
     st.caption("Independent bearish research page · sector and microsector membership comes exclusively from the uploaded 221-stock F&O master. NIFTY 500 is retained only as a broad-market benchmark.")
@@ -423,6 +499,8 @@ def render_weakness_breakdown_radar(sector_stocks, sector_tickers, fyers_session
         for sector in memberships:
             row = dict(m)
             micro_names, micro_zones, micro_weak, micro_status = _stock_micro_status(symbol)
+            early_weakness = _early_weakness_signal(frame)
+            row.update(early_weakness)
             row.update({"Stock":symbol.removesuffix(".NS"),"Sector":sector,
                 "Microsector(s)": micro_names, "Microsector zone(s)": micro_zones,
                 "Microsector status": micro_status, "Microsector weak": micro_weak,
@@ -469,7 +547,46 @@ def render_weakness_breakdown_radar(sector_stocks, sector_tickers, fyers_session
         st.caption("Uses the shared canonical F&O microsector baskets and Main Dashboard rotation zones. NIFTY 500 is used only as a benchmark. Weak = Lagging or Weakening. For stocks with multiple microsector memberships, every mapped microsector must be weak; mixed or insufficient memberships do not qualify.")
         st.dataframe(micro_display, use_container_width=True, hide_index=True)
         st.download_button("⬇ Download microsector weakness ranking", micro_display.to_csv(index=False).encode("utf-8-sig"), "weak_microsector_ranking.csv", "text/csv", key="weak_microsector_csv")
-    st.markdown("### 3. Weak F&O Stocks")
+    st.markdown("### 3. Early Weakness — Technical + Sector/Microsector Confirmation")
+    st.caption("Exact conjunction of the supplied daily 16-condition setup, additionally gated by the shared canonical rotation zones. A stock appears only when its parent sector AND every mapped microsector are Weakening or Lagging. Mixed, strong, or insufficient zone data is excluded.")
+    early = fo_stocks[
+        fo_stocks["Early weakness technical setup"].fillna(False)
+        & fo_stocks["Sector weak"].fillna(False)
+        & fo_stocks["Microsector weak"].fillna(False)
+    ].copy()
+    early_cols = ["Stock", "Sector", "Sector weak", "Microsector(s)", "Microsector zone(s)",
+                  "Microsector status", "Early weakness conditions passed", "Early weakness RSI",
+                  "Early weakness EMA20", "Early weakness volume / 20D avg",
+                  "1W %", "1M %", "Price", "Early weakness data date"]
+    if early.empty:
+        st.info("No stocks currently satisfy all technical conditions plus weak/lagging parent-sector and microsector confirmation. No partial matches are promoted.")
+    else:
+        early = early.sort_values(
+            ["Early weakness conditions passed", "Early weakness volume / 20D avg"],
+            ascending=[False, False]
+        ).drop_duplicates(subset=["Stock"])
+        st.dataframe(_style_stock_table(early[early_cols]), use_container_width=True, hide_index=True)
+    st.download_button("⬇ Download early weakness confirmed stocks",
+        early.to_csv(index=False).encode("utf-8-sig"),
+        "early_weakness_sector_microsector_confirmed.csv", "text/csv", key="early_weakness_confirmed_csv")
+    with st.expander("View the 16 technical conditions used"):
+        st.markdown("""
+        1. 14-day average volume ≥ 100,000
+        2. 14-day average close ≥ ₹25
+        3. Previous close above EMA20; current close below EMA20
+        4. Current close below the previous 10-session low
+        5. Volume > 1.5 × 20-day average volume
+        6. Open equals high
+        7. Close lies in the bottom 25% of the day's range
+        8. RSI(14) crosses below 50
+        9. Slow stochastic %K(5,3) crosses below %D(5,3)
+        10. Slow stochastic %K and %D both remain above 40
+        11. Close below SMA50
+        12. -DI(14) > +DI(14)
+        13. Close ≥ 93% of EMA20
+        14. Close ≥ 90% of the close five sessions ago
+        """)
+    st.markdown("### 4. Weak F&O Stocks")
     outside = stocks[(stocks["F&O eligible"]) & (stocks["Sector"] == "Outside mapped sector baskets")].copy()
     outside = outside.sort_values(["1M RS vs NIFTY 500 (pp)", "3M RS vs NIFTY 500 (pp)"], ascending=[True, True])
     st.markdown("#### F&O Stocks – Outside Sector Baskets")
@@ -504,7 +621,7 @@ def render_weakness_breakdown_radar(sector_stocks, sector_tickers, fyers_session
     fo_display = fo_stocks[display].drop_duplicates(subset=["Stock"]).head(150)
     st.dataframe(_style_stock_table(fo_display),use_container_width=True,hide_index=True)
     st.download_button("⬇ Download weak F&O stocks",fo_stocks.to_csv(index=False).encode("utf-8-sig"),"weak_fo_stocks.csv","text/csv",key="weak_fo_csv")
-    st.markdown("### 4. Fresh Breakdown Watchlist")
+    st.markdown("### 5. Fresh Breakdown Watchlist")
     fresh=fo_stocks[fo_stocks["Fresh bearish 200 EMA cross"] | fo_stocks["20D low breakdown"]].copy()
     fresh_display = fresh[display].drop_duplicates(subset=["Stock"])
     if fresh_display.empty:
@@ -512,7 +629,7 @@ def render_weakness_breakdown_radar(sector_stocks, sector_tickers, fyers_session
     else:
         st.dataframe(_style_stock_table(fresh_display),use_container_width=True,hide_index=True)
     st.download_button("⬇ Download fresh breakdown watchlist",fresh.to_csv(index=False).encode("utf-8-sig"),"fresh_breakdown_watchlist.csv","text/csv",key="fresh_breakdown_csv")
-    st.markdown("### 5. Shortlist for Analysis")
+    st.markdown("### 6. Shortlist for Analysis")
     shortlist=fo_stocks[fo_stocks["Classification"]=="A · High-conviction weakness"].drop_duplicates(subset=["Stock"]).head(20)
     if shortlist.empty:
         st.info(f"No stock meets all high-conviction conditions: weak sector and weak microsector, below daily and weekly 200 EMA, volume at least 1.2× its prior 20-day average, and negative 1M relative strength versus NIFTY 500. {fo_stocks['Stock'].nunique()} F&O stocks were evaluated; no qualifying setup is being forced.")
