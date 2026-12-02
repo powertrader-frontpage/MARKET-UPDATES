@@ -642,7 +642,7 @@ def render_weakness_breakdown_radar(sector_stocks, sector_tickers, fyers_session
 def render_fresh_breakdown_scan(fyers_session=None):
     """Dedicated strict fresh-breakdown scan using the canonical F&O master and shared rotation zones."""
     st.markdown("## Fresh Breakdown Scanner")
-    st.caption("Strict fresh 20-session low breakdown scan. A candidate must pass every price/volume/relative-strength condition and have both its parent sector and all mapped microsectors in Weakening or Lagging zones.")
+    st.caption("Strict fresh 20-session low breakdown scan. The CURRENT parent-sector zone and every mapped microsector CURRENT zone must be Weakening or Lagging. Prior zone does not matter: Leading → Weakening and Improving → Weakening transitions qualify once the current zone is Weakening.")
     canonical_baskets, metadata, _ = load_canonical_microsectors()
     sector_members, micro_membership = {}, {}
     for microsector, (parent, symbols) in canonical_baskets.items():
@@ -670,6 +670,8 @@ def render_fresh_breakdown_scan(fyers_session=None):
         st.error("NIFTY 500 benchmark history is unavailable. Relative-strength confirmation cannot be calculated; scan withheld.")
         return
     benchmark_return = (float(benchmark.iloc[-1]) / float(benchmark.iloc[-22]) - 1) * 100
+    # Evaluate the current canonical zone only. A transition from Leading or Improving
+    # into Weakening qualifies immediately; no prior-zone restriction is applied.
     weak_zones = {"Weakening", "Lagging"}
     rows = []
     for symbol in universe:
@@ -700,8 +702,8 @@ def render_fresh_breakdown_scan(fyers_session=None):
         rs_confirmed = relative_strength < 0
         sectors = sector_membership.get(symbol, [])
         micros = micro_membership.get(symbol, [])
-        sector_states = [sector_zones.get(x, "Insufficient data") for x in sectors]
-        micro_states = [micro_zones.get(x, "Insufficient data") for x in micros]
+        sector_states = [str(sector_zones.get(x, "Insufficient data")).strip() for x in sectors]
+        micro_states = [str(micro_zones.get(x, "Insufficient data")).strip() for x in micros]
         sector_confirmed = bool(sector_states) and all(x in weak_zones for x in sector_states)
         micro_confirmed = bool(micro_states) and all(x in weak_zones for x in micro_states)
         if not (fresh_low and below_ema and volume_confirmed and rs_confirmed and sector_confirmed and micro_confirmed):
@@ -729,7 +731,7 @@ def render_fresh_breakdown_scan(fyers_session=None):
     count = len(result)
     st.metric("Fresh breakdown count", count)
     st.caption(f"Universe: {len(universe)} canonical F&O stocks · usable price histories: {len(price_map)} · FYERS primary: {fyers_count} · Yahoo fallback attempts: {yahoo_count} · NIFTY 500 benchmark return (1M): {benchmark_return:+.2f}%.")
-    st.caption("All six checks are mandatory: fresh 20-session low, close below EMA 20, volume >1.2× prior 20-session average, negative 1M relative strength vs NIFTY 500, weak/lagging parent sector, and weak/lagging microsector(s).")
+    st.caption("All six checks are mandatory. Sector and microsector confirmation uses their CURRENT canonical zones only: Weakening or Lagging qualifies, including fresh transitions from Leading or Improving into Weakening. Leading, Improving, Mixed and Insufficient Data do not qualify.")
     if result.empty:
         st.info("No stock currently meets all fresh-breakdown conditions. No partial matches are included.")
         return
