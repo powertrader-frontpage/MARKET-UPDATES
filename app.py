@@ -1495,7 +1495,6 @@ def quote_snapshot(df: pd.DataFrame):
 if active_page == "Main Dashboard":
     dashboard_tab, hvq_tab = st.tabs(["Sector & Microsector Dashboard", "HVQ Scanner"])
     with dashboard_tab:
-    if active_page == "Main Dashboard":
         # Pull key instruments. The sidebar interval controls intraday bars; daily history is used for indicators.
         market_data: dict[str, pd.DataFrame] = {}
         market_errors: dict[str, str | None] = {}
