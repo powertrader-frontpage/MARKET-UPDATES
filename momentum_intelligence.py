@@ -272,7 +272,12 @@ def _weekly_close_frame(daily: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame({"Date": weekly.index, "Close": weekly.values})
 
 
-def _fetch_universe_snapshot(master: pd.DataFrame, snapshot_at: datetime) -> tuple[pd.DataFrame, int, list[str]]:
+def _fetch_universe_snapshot(
+    master: pd.DataFrame,
+    snapshot_at: datetime,
+    sector_zones: dict[str, str] | None = None,
+    microsector_zones: dict[str, str] | None = None,
+) -> tuple[pd.DataFrame, int, list[str]]:
     tickers = [str(symbol).strip().upper() + ".NS" for symbol in master["Symbol"]]
     daily_frames: dict[str, pd.DataFrame] = {}
     intraday_frames: dict[str, pd.DataFrame] = {}
@@ -330,7 +335,79 @@ def _fetch_universe_snapshot(master: pd.DataFrame, snapshot_at: datetime) -> tup
                 "Data status": "OK" if not data_error else data_error,
             })
         rows.append(base)
-    return pd.DataFrame(rows), valid_count, errors
+    result = _apply_rotation_eligibility(pd.DataFrame(rows), sector_zones, microsector_zones)
+    return result, valid_count, errors
+
+
+def _apply_rotation_eligibility(
+    frame: pd.DataFrame,
+    sector_zones: dict[str, str] | None,
+    microsector_zones: dict[str, str] | None,
+) -> pd.DataFrame:
+    """Gate MACD entry/re-entry signals on simultaneous parent and child rotation zones."""
+    result = frame.copy()
+    sector_zones = sector_zones or {}
+    microsector_zones = microsector_zones or {}
+    buy_zones = {"Leading", "Improving"}
+    sell_zones = {"Weakening", "Lagging"}
+    buy_signals = {"BUY", "RE-BUY"}
+    sell_signals = {"SELL", "RE-SELL"}
+    exit_signals = {"EXIT BUY", "EXIT SELL"}
+
+    sector_values, micro_values = [], []
+    qualified_values, qualified_events, eligibility_values, reason_values = [], [], [], []
+
+    for row in result.to_dict("records"):
+        sector = str(row.get("Sector", "")).strip()
+        microsector = str(row.get("Microsector", "")).strip()
+        sector_zone = str(sector_zones.get(sector, "Insufficient data")).strip()
+        micro_zone = str(microsector_zones.get(microsector, "Insufficient data")).strip()
+        raw_signal = str(row.get("Signal", "NO SIGNAL")).strip()
+        raw_event = str(row.get("Event at snapshot") or "").strip()
+
+        bullish_aligned = sector_zone in buy_zones and micro_zone in buy_zones
+        bearish_aligned = sector_zone in sell_zones and micro_zone in sell_zones
+
+        def qualify(signal: str) -> tuple[str, str, str]:
+            if signal in buy_signals:
+                if bullish_aligned:
+                    return signal, "ELIGIBLE", "Parent sector and microsector are Leading/Improving"
+                return f"BLOCKED · {signal}", "BLOCKED", (
+                    f"BUY/RE-BUY requires both zones Leading/Improving; "
+                    f"current: sector={sector_zone}, microsector={micro_zone}"
+                )
+            if signal in sell_signals:
+                if bearish_aligned:
+                    return signal, "ELIGIBLE", "Parent sector and microsector are Weakening/Lagging"
+                return f"BLOCKED · {signal}", "BLOCKED", (
+                    f"SELL/RE-SELL requires both zones Weakening/Lagging; "
+                    f"current: sector={sector_zone}, microsector={micro_zone}"
+                )
+            if signal in exit_signals:
+                return signal, "EXIT ALLOWED", "Protective exit is not blocked by rotation filters"
+            return signal, "NO ENTRY SIGNAL", "No new entry/re-entry event"
+
+        qualified, eligibility, reason = qualify(raw_signal)
+        qualified_event = ""
+        if raw_event:
+            qualified_event, _, _ = qualify(raw_event)
+            if qualified_event.startswith("BLOCKED"):
+                qualified_event = ""
+
+        sector_values.append(sector_zone)
+        micro_values.append(micro_zone)
+        qualified_values.append(qualified)
+        qualified_events.append(qualified_event or None)
+        eligibility_values.append(eligibility)
+        reason_values.append(reason)
+
+    result["Sector zone"] = sector_values
+    result["Microsector zone"] = micro_values
+    result["Qualified signal"] = qualified_values
+    result["Qualified event at snapshot"] = qualified_events
+    result["Rotation eligibility"] = eligibility_values
+    result["Eligibility reason"] = reason_values
+    return result
 
 
 def _token() -> str | None:
@@ -465,12 +542,12 @@ def _render_signal_table(payload: dict | None, timeframe: str) -> None:
         f"Signal cutoff: {snapshot_at} · Captured: {captured_at} · Source: {payload.get('source', 'Unknown')} · "
         f"Usable data: {payload.get('stocks_with_usable_data', 0)}/{payload.get('master_rows', len(frame))} stocks"
     )
-    counts = frame["Event at snapshot"].dropna().value_counts() if "Event at snapshot" in frame else pd.Series(dtype=int)
+    counts = frame["Qualified event at snapshot"].dropna().value_counts() if "Qualified event at snapshot" in frame else pd.Series(dtype=int)
     metrics = st.columns(6)
     for col, signal_name in zip(metrics, SIGNAL_ORDER):
         col.metric(signal_name, int(counts.get(signal_name, 0)))
 
-    filter_options = ["All"] + SIGNAL_ORDER + ["NO SIGNAL", "INSUFFICIENT DATA"]
+    filter_options = ["All"] + SIGNAL_ORDER + [f"BLOCKED · {name}" for name in ("BUY", "RE-BUY", "SELL", "RE-SELL")] + ["NO SIGNAL", "INSUFFICIENT DATA"]
     selected = st.selectbox(
         f"Filter {timeframe.lower()} signals",
         filter_options,
@@ -478,7 +555,7 @@ def _render_signal_table(payload: dict | None, timeframe: str) -> None:
     )
     view = frame.copy()
     if selected != "All":
-        view = view[view["Signal"].astype(str).eq(selected)]
+        view = view[view["Qualified signal"].astype(str).eq(selected)]
     display_columns = [
         "Symbol", "Company", "Sector", "Microsector", "Signal", "Model state",
         "Histogram", "Last signal date", "Price", "MACD", "Signal line",
@@ -512,6 +589,14 @@ def render_momentum_intelligence(master: pd.DataFrame) -> None:
         return
 
     token = _token()
+    sector_zones = st.session_state.get("master_sector_rotation_zones", {})
+    microsector_zones = st.session_state.get("master_microsector_rotation_zones", {})
+    if not sector_zones or not microsector_zones:
+        st.error(
+            "Canonical sector and microsector rotation zones are not ready. "
+            "No BUY/RE-BUY or SELL/RE-SELL signals will be qualified until both authoritative maps are available."
+        )
+        return
 
     @st.fragment(run_every=60)
     def _momentum_fragment():
@@ -529,7 +614,7 @@ def render_momentum_intelligence(master: pd.DataFrame) -> None:
             st.info("3 PM IST capture window is active. Fetching the latest complete 5-minute candles.")
             signal_cutoff = datetime.combine(now.date(), time(15, 0), tzinfo=IST)
             with st.spinner("Calculating MACD signals for the 221 canonical F&O stocks…"):
-                daily_frame, daily_valid, errors = _fetch_universe_snapshot(master, signal_cutoff)
+                daily_frame, daily_valid, errors = _fetch_universe_snapshot(master, signal_cutoff, sector_zones, microsector_zones)
 
             if daily_valid > 0 and need_daily_capture:
                 daily_snapshot = _snapshot_payload(daily_frame, "Daily", signal_cutoff, daily_valid)
@@ -543,7 +628,7 @@ def render_momentum_intelligence(master: pd.DataFrame) -> None:
 
             if daily_valid > 0 and need_weekly_capture:
                 # Weekly MACD is independently calculated from Friday-anchored weekly closes.
-                weekly_frame, weekly_valid, weekly_errors = _fetch_weekly_from_daily_cache(master, signal_cutoff)
+                weekly_frame, weekly_valid, weekly_errors = _fetch_weekly_from_daily_cache(master, signal_cutoff, sector_zones, microsector_zones)
                 if weekly_valid > 0:
                     weekly_snapshot = _snapshot_payload(weekly_frame, "Weekly", signal_cutoff, weekly_valid)
                     saved, message = _save_snapshot(weekly_snapshot, "Weekly", now, token)
@@ -583,7 +668,12 @@ def render_momentum_intelligence(master: pd.DataFrame) -> None:
     _momentum_fragment()
 
 
-def _fetch_weekly_from_daily_cache(master: pd.DataFrame, snapshot_at: datetime) -> tuple[pd.DataFrame, int, list[str]]:
+def _fetch_weekly_from_daily_cache(
+    master: pd.DataFrame,
+    snapshot_at: datetime,
+    sector_zones: dict[str, str] | None = None,
+    microsector_zones: dict[str, str] | None = None,
+) -> tuple[pd.DataFrame, int, list[str]]:
     """Fetch cached daily/intraday batches and replay the same 15:00 partial session weekly."""
     tickers = [str(symbol).strip().upper() + ".NS" for symbol in master["Symbol"]]
     rows = []
@@ -619,4 +709,5 @@ def _fetch_weekly_from_daily_cache(master: pd.DataFrame, snapshot_at: datetime) 
                 "Event at snapshot": result["event_today"], "Data as of": data_as_of,
                 "Data status": "OK" if not data_error else data_error,
             })
-    return pd.DataFrame(rows), valid_count, errors
+    result = _apply_rotation_eligibility(pd.DataFrame(rows), sector_zones, microsector_zones)
+    return result, valid_count, errors
