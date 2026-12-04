@@ -460,8 +460,9 @@ def _render_signal_table(payload: dict | None, timeframe: str) -> None:
         return
 
     snapshot_at = payload.get("snapshot_at", "Unknown")
+    captured_at = payload.get("captured_at", "Unknown")
     st.caption(
-        f"Snapshot: {snapshot_at} · Source: {payload.get('source', 'Unknown')} · "
+        f"Signal cutoff: {snapshot_at} · Captured: {captured_at} · Source: {payload.get('source', 'Unknown')} · "
         f"Usable data: {payload.get('stocks_with_usable_data', 0)}/{payload.get('master_rows', len(frame))} stocks"
     )
     counts = frame["Event at snapshot"].dropna().value_counts() if "Event at snapshot" in frame else pd.Series(dtype=int)
