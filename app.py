@@ -4679,6 +4679,11 @@ if active_page == "Main Dashboard":
 
     with momentum_tab:
         try:
+            if not st.session_state.get("master_sector_rotation_zones") or not st.session_state.get("master_microsector_rotation_zones"):
+                from canonical_rotation_context import ensure_canonical_rotation_context
+                _momentum_rotation_ready, _momentum_rotation_error = ensure_canonical_rotation_context(MICRO_SECTORS)
+                if not _momentum_rotation_ready:
+                    st.warning(f"Canonical rotation context remains unavailable: {_momentum_rotation_error}")
             from momentum_intelligence import render_momentum_intelligence
             render_momentum_intelligence(CANONICAL_MICROSECTOR_MASTER)
         except Exception as _momentum_error:
