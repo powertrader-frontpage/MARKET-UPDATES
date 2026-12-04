@@ -1,12 +1,11 @@
-"""Daily and weekly CM Ultimate MACD Smart Re-entry intelligence.
+"""Continuously refreshed Daily and Weekly CM Ultimate MACD Smart Re-entry signals.
 
-Signals are evaluated from the latest complete 5-minute bar ending at or before
-latest available completed candles. The canonical F&O master is the only universe.
+Calculations use the latest available completed candles. The canonical F&O master
+is the only stock universe; no scheduled snapshots are used.
 """
 from __future__ import annotations
 
-from datetime import datetime, time, timedelta
-from pathlib import Path
+from datetime import datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -392,52 +391,6 @@ def _apply_rotation_eligibility(
     return result
 
 
-def _token() -> str | None:
-    try:
-        value = str(st.secrets["MARKET_HISTORY_GITHUB_TOKEN"]).strip()
-        return value or None
-    except Exception:
-        return None
-
-
-def _github_headers(token: str) -> dict[str, str]:
-    return {
-        "Authorization": f"Bearer {token}",
-        "Accept": "application/vnd.github+json",
-        "X-GitHub-Api-Version": "2022-11-28",
-    }
-
-
-def _read_github_json(path: str, token: str) -> dict | None:
-    url = f"https://api.github.com/repos/{REPO}/contents/{path}"
-    response = requests.get(url, headers=_github_headers(token), params={"ref": BRANCH}, timeout=20)
-    if response.status_code == 404:
-        return None
-    response.raise_for_status()
-    payload = response.json()
-    raw = base64.b64decode(payload.get("content", "")).decode("utf-8")
-    return json.loads(raw) if raw.strip() else None
-
-
-def _write_github_json(path: str, payload: dict, token: str, message: str) -> None:
-    url = f"https://api.github.com/repos/{REPO}/contents/{path}"
-    headers = _github_headers(token)
-    response = requests.get(url, headers=headers, params={"ref": BRANCH}, timeout=20)
-    sha = response.json().get("sha") if response.status_code == 200 else None
-    if response.status_code not in (200, 404):
-        response.raise_for_status()
-    body = json.dumps(payload, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
-    request_payload = {
-        "message": message,
-        "content": base64.b64encode(body.encode("utf-8")).decode("ascii"),
-        "branch": BRANCH,
-    }
-    if sha:
-        request_payload["sha"] = sha
-    written = requests.put(url, headers=headers, json=request_payload, timeout=40)
-    written.raise_for_status()
-
-
 def _render_signal_table(payload: dict | None, timeframe: str) -> None:
     if not payload:
         st.warning(f"No current {timeframe.lower()} MACD data is available from the source.")
@@ -485,8 +438,8 @@ def render_momentum_intelligence(master: pd.DataFrame) -> None:
         with st.spinner("Refreshing latest completed Daily and Weekly MACD candles for 221 F&O stocks…"):
             daily_frame, daily_valid, errors = _fetch_live_daily(master, now, sector_zones, microsector_zones)
             weekly_frame, weekly_valid, weekly_errors = _fetch_live_weekly(master, now, sector_zones, microsector_zones)
-        daily_payload = {"records": daily_frame.to_dict("records"), "now": now.isoformat(), "refreshed_at": now.isoformat(), "source": "Yahoo Finance · latest completed candles", "stocks_with_usable_data": daily_valid, "master_rows": len(master)}
-        weekly_payload = {"records": weekly_frame.to_dict("records"), "now": now.isoformat(), "refreshed_at": now.isoformat(), "source": "Yahoo Finance · latest completed candles", "stocks_with_usable_data": weekly_valid, "master_rows": len(master)}
+        daily_payload = {"records": daily_frame.to_dict("records"), "refreshed_at": now.isoformat(), "source": "Yahoo Finance · latest completed candles", "stocks_with_usable_data": daily_valid, "master_rows": len(master)}
+        weekly_payload = {"records": weekly_frame.to_dict("records"), "refreshed_at": now.isoformat(), "source": "Yahoo Finance · latest completed candles", "stocks_with_usable_data": weekly_valid, "master_rows": len(master)}
         daily_tab, weekly_tab = st.tabs(["Daily MACD", "Weekly MACD"])
         with daily_tab:
             _render_signal_table(daily_payload, "Daily")
