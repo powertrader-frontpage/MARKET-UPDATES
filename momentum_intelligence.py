@@ -404,16 +404,28 @@ def _render_signal_table(payload: dict | None, timeframe: str) -> None:
     if frame.empty:
         st.warning("The current data feed returned no stock rows.")
         return
-    st.caption(f"Latest available {timeframe.lower()} calculation · Refreshed {payload.get('refreshed_at', 'unknown')} · Source: {payload.get('source', 'Yahoo Finance')} · Usable data: {payload.get('stocks_with_usable_data', 0)}/{payload.get('master_rows', len(frame))} stocks")
-    counts = frame["Qualified latest event"].dropna().value_counts() if "Qualified latest event" in frame else pd.Series(dtype=int)
-    metrics = st.columns(6)
+    today_ist = datetime.now(IST).date()
+    yesterday_ist = today_ist - timedelta(days=1)
+    signal_dates = pd.to_datetime(frame.get("Last signal date"), errors="coerce").dt.date
+    recent_mask = signal_dates.isin({today_ist, yesterday_ist})
+    view = frame.loc[recent_mask].copy()
+    st.caption(
+        f"Showing signals whose latest MACD event date is today ({today_ist:%d %b}) "
+        f"or yesterday ({yesterday_ist:%d %b}) · Refreshed {payload.get('refreshed_at', 'unknown')} "
+        f"· Source: {payload.get('source', 'Yahoo Finance')} · "
+        f"Usable data: {payload.get('stocks_with_usable_data', 0)}/{payload.get('master_rows', len(frame))} stocks"
+    )
+    counts = view["Qualified signal"].dropna().value_counts() if "Qualified signal" in view else pd.Series(dtype=int)
+    metrics = st.columns(4)
     for col, signal_name in zip(metrics, SIGNAL_ORDER):
         col.metric(signal_name, int(counts.get(signal_name, 0)))
-    filter_options = ["All"] + SIGNAL_ORDER + [f"BLOCKED · {name}" for name in ("BUY", "EXIT BUY", "RE-BUY", "FRESH BUY", "SELL", "EXIT SELL", "RE-SELL", "FRESH SELL")] + ["NO SIGNAL", "INSUFFICIENT DATA"]
+    filter_options = ["All"] + SIGNAL_ORDER + [f"BLOCKED · {name}" for name in ("BUY", "EXIT BUY", "RE-BUY", "FRESH BUY", "SELL", "EXIT SELL", "RE-SELL", "FRESH SELL")]
     selected = st.selectbox(f"Filter {timeframe.lower()} signals", filter_options, key=f"macd_{timeframe.lower()}_signal_filter")
-    view = frame.copy()
     if selected != "All":
-        view = view[view["Qualified signal"].astype(str).eq(selected)]
+        if selected.startswith("BLOCKED · "):
+            view = view[view["Qualified signal"].astype(str).eq(selected)]
+        else:
+            view = view[view["Qualified signal"].astype(str).eq(selected)]
     view = view.rename(columns={"Signal": "Raw MACD signal"})
     columns = ["Symbol", "Company", "Sector", "Microsector", "Sector zone", "Microsector zone", "Raw MACD signal", "Qualified signal", "Rotation eligibility", "Eligibility reason", "Model state", "Histogram", "Last signal date", "Price", "MACD", "Signal line", "Latest event", "Qualified latest event", "Data as of", "Data status"]
     columns = [name for name in columns if name in view.columns]
