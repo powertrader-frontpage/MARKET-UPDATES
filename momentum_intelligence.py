@@ -392,6 +392,7 @@ def _snapshot_payload(frame: pd.DataFrame, timeframe: str, snapshot_at: datetime
         "timeframe": timeframe,
         "parameters": {"fast_ema": 15, "slow_ema": 27, "signal_sma": 11},
         "snapshot_at": snapshot_at.astimezone(IST).isoformat(),
+        "captured_at": datetime.now(IST).isoformat(),
         "signal_cutoff": "15:00 Asia/Kolkata",
         "source": "Yahoo Finance: 2y daily history + 5m intraday bars",
         "master_source": "data/fno_sector_microsector_master.csv",
@@ -525,11 +526,12 @@ def render_momentum_intelligence(master: pd.DataFrame) -> None:
         need_weekly_capture = is_weekday and now.weekday() == 4 and in_capture_window and not weekly_done
         if need_daily_capture or need_weekly_capture:
             st.info("3 PM IST capture window is active. Fetching the latest complete 5-minute candles.")
+            signal_cutoff = datetime.combine(now.date(), time(15, 0), tzinfo=IST)
             with st.spinner("Calculating MACD signals for the 221 canonical F&O stocks…"):
-                daily_frame, daily_valid, errors = _fetch_universe_snapshot(master, now)
+                daily_frame, daily_valid, errors = _fetch_universe_snapshot(master, signal_cutoff)
 
             if daily_valid > 0 and need_daily_capture:
-                daily_snapshot = _snapshot_payload(daily_frame, "Daily", now, daily_valid)
+                daily_snapshot = _snapshot_payload(daily_frame, "Daily", signal_cutoff, daily_valid)
                 saved, message = _save_snapshot(daily_snapshot, "Daily", now, token)
                 daily_payload = daily_snapshot
                 st.session_state["macd_daily_snapshot"] = daily_snapshot
@@ -540,9 +542,9 @@ def render_momentum_intelligence(master: pd.DataFrame) -> None:
 
             if daily_valid > 0 and need_weekly_capture:
                 # Weekly MACD is independently calculated from Friday-anchored weekly closes.
-                weekly_frame, weekly_valid, weekly_errors = _fetch_weekly_from_daily_cache(master, now)
+                weekly_frame, weekly_valid, weekly_errors = _fetch_weekly_from_daily_cache(master, signal_cutoff)
                 if weekly_valid > 0:
-                    weekly_snapshot = _snapshot_payload(weekly_frame, "Weekly", now, weekly_valid)
+                    weekly_snapshot = _snapshot_payload(weekly_frame, "Weekly", signal_cutoff, weekly_valid)
                     saved, message = _save_snapshot(weekly_snapshot, "Weekly", now, token)
                     weekly_payload = weekly_snapshot
                     st.session_state["macd_weekly_snapshot"] = weekly_snapshot
@@ -573,7 +575,7 @@ def render_momentum_intelligence(master: pd.DataFrame) -> None:
                 "Signals can be displayed in this session, but snapshots will not persist across sessions."
             )
         st.caption(
-            "Automatic capture runs while this dashboard session is active. Keep the canonical dashboard open around 3 PM IST; "
+            "Automatic capture runs while this dashboard session is active. Keep the Main Dashboard page open around 3 PM IST; "
             "a scheduled background capture independent of an open session would require a separate GitHub Actions workflow."
         )
 
