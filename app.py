@@ -1731,7 +1731,7 @@ if active_page == "Main Dashboard":
             else:
                 headline_dates.append(f"{_name}: unavailable")
 
-    if active_page == "Main Dashboard":
+    if active_page == "Main Dashboard" and dashboard_section == "Sector & Microsector Dashboard":
         # Daily global-cue sentiment panel is intentionally placed immediately above Market Regime.
         st.subheader("Today's Market Direction · Global Sentiment")
         # Hidden sentiment explanation retained here in code; display the main heading and sentiment output.
