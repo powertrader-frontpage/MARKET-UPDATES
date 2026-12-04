@@ -521,11 +521,14 @@ def render_momentum_intelligence(master: pd.DataFrame) -> None:
         daily_done = bool(daily_payload and str(daily_payload.get("snapshot_at", "")).startswith(now.strftime("%Y-%m-%d")))
         weekly_done = bool(weekly_payload and str(weekly_payload.get("snapshot_at", "")).startswith(now.strftime("%Y-%m-%d")))
 
-        if is_weekday and in_capture_window and not daily_done:
+        need_daily_capture = is_weekday and in_capture_window and not daily_done
+        need_weekly_capture = is_weekday and now.weekday() == 4 and in_capture_window and not weekly_done
+        if need_daily_capture or need_weekly_capture:
             st.info("3 PM IST capture window is active. Fetching the latest complete 5-minute candles.")
-            with st.spinner("Calculating Daily MACD signals for the 221 canonical F&O stocks…"):
+            with st.spinner("Calculating MACD signals for the 221 canonical F&O stocks…"):
                 daily_frame, daily_valid, errors = _fetch_universe_snapshot(master, now)
-            if daily_valid > 0:
+
+            if daily_valid > 0 and need_daily_capture:
                 daily_snapshot = _snapshot_payload(daily_frame, "Daily", now, daily_valid)
                 saved, message = _save_snapshot(daily_snapshot, "Daily", now, token)
                 daily_payload = daily_snapshot
@@ -534,21 +537,9 @@ def render_momentum_intelligence(master: pd.DataFrame) -> None:
                     st.success(message)
                 else:
                     st.warning(message)
-                if errors:
-                    st.caption("Some Yahoo batches returned errors: " + ", ".join(errors))
-            else:
-                st.warning("No usable 3 PM intraday data was returned. No Daily snapshot was saved.")
 
-            if now.weekday() == 4 and not weekly_done and daily_valid > 0:
-                weekly_rows = []
-                for row in daily_frame.to_dict("records"):
-                    symbol = row["Symbol"]
-                    ticker_daily = None
-                    # Rebuild weekly signals from the same source series is handled in the
-                    # second pass below; do not infer a weekly signal from the Daily event.
-                    weekly_rows.append(row)
-                # Re-fetching is avoided: the helper below aggregates each symbol's
-                # daily source bars from the same cached batch and computes the weekly state.
+            if daily_valid > 0 and need_weekly_capture:
+                # Weekly MACD is independently calculated from Friday-anchored weekly closes.
                 weekly_frame, weekly_valid, weekly_errors = _fetch_weekly_from_daily_cache(master, now)
                 if weekly_valid > 0:
                     weekly_snapshot = _snapshot_payload(weekly_frame, "Weekly", now, weekly_valid)
@@ -559,8 +550,13 @@ def render_momentum_intelligence(master: pd.DataFrame) -> None:
                         st.success(message)
                     else:
                         st.warning(message)
-                    if weekly_errors:
-                        st.caption("Weekly data warnings: " + ", ".join(weekly_errors))
+                if weekly_errors:
+                    st.caption("Weekly data warnings: " + ", ".join(weekly_errors))
+
+            if errors:
+                st.caption("Some Yahoo batches returned errors: " + ", ".join(errors))
+            if daily_valid == 0:
+                st.warning("No usable 3 PM intraday data was returned. No snapshot was saved.")
 
         daily_tab, weekly_tab = st.tabs(["Daily MACD · 3 PM", "Weekly MACD · Friday 3 PM"])
         with daily_tab:
