@@ -409,9 +409,12 @@ def _render_signal_table(payload: dict | None, timeframe: str) -> None:
     signal_dates = pd.to_datetime(frame.get("Last signal date"), errors="coerce").dt.date
     recent_mask = signal_dates.isin({today_ist, yesterday_ist})
     view = frame.loc[recent_mask].copy()
+    # Suppress rotation-ineligible stocks entirely; only qualified signals are shown.
+    if "Qualified signal" in view.columns:
+        view = view[~view["Qualified signal"].astype(str).str.startswith("BLOCKED · ")].copy()
     st.caption(
-        f"Showing signals whose latest MACD event date is today ({today_ist:%d %b}) "
-        f"or yesterday ({yesterday_ist:%d %b}) · Refreshed {payload.get('refreshed_at', 'unknown')} "
+        f"Showing eligible signals whose latest MACD event date is today ({today_ist:%d %b}) "
+        f"or yesterday ({yesterday_ist:%d %b}) · Blocked stocks are hidden · Refreshed {payload.get('refreshed_at', 'unknown')} "
         f"· Source: {payload.get('source', 'Yahoo Finance')} · "
         f"Usable data: {payload.get('stocks_with_usable_data', 0)}/{payload.get('master_rows', len(frame))} stocks"
     )
@@ -419,13 +422,10 @@ def _render_signal_table(payload: dict | None, timeframe: str) -> None:
     metrics = st.columns(4)
     for col, signal_name in zip(metrics, SIGNAL_ORDER):
         col.metric(signal_name, int(counts.get(signal_name, 0)))
-    filter_options = ["All"] + SIGNAL_ORDER + [f"BLOCKED · {name}" for name in ("BUY", "EXIT BUY", "RE-BUY", "FRESH BUY", "SELL", "EXIT SELL", "RE-SELL", "FRESH SELL")]
+    filter_options = ["All"] + SIGNAL_ORDER
     selected = st.selectbox(f"Filter {timeframe.lower()} signals", filter_options, key=f"macd_{timeframe.lower()}_signal_filter")
     if selected != "All":
-        if selected.startswith("BLOCKED · "):
-            view = view[view["Qualified signal"].astype(str).eq(selected)]
-        else:
-            view = view[view["Qualified signal"].astype(str).eq(selected)]
+        view = view[view["Qualified signal"].astype(str).eq(selected)]
     view = view.rename(columns={"Signal": "Raw MACD signal"})
     columns = ["Symbol", "Company", "Sector", "Microsector", "Sector zone", "Microsector zone", "Raw MACD signal", "Qualified signal", "Rotation eligibility", "Eligibility reason", "Model state", "Histogram", "Last signal date", "Price", "MACD", "Signal line", "Latest event", "Qualified latest event", "Data as of", "Data status"]
     columns = [name for name in columns if name in view.columns]
