@@ -304,7 +304,7 @@ def _fetch_universe_snapshot(master: pd.DataFrame, snapshot_at: datetime) -> tup
             "Sector": str(item.Sector),
             "Microsector": str(item.Microsector),
             "Signal": "INSUFFICIENT DATA",
-            "Position": "FLAT",
+            "Model state": "FLAT",
             "Histogram": "—",
             "Last signal date": None,
             "Price": None,
@@ -320,7 +320,7 @@ def _fetch_universe_snapshot(master: pd.DataFrame, snapshot_at: datetime) -> tup
                 valid_count += 1
             base.update({
                 "Signal": daily_result["signal"],
-                "Position": daily_result["position"],
+                "Model state": daily_result["position"],
                 "Histogram": daily_result["histogram"],
                 "Last signal date": daily_result["last_signal_date"],
                 "Price": daily_result["price"],
@@ -463,7 +463,7 @@ def _render_signal_table(payload: dict | None, timeframe: str) -> None:
         f"Snapshot: {snapshot_at} · Source: {payload.get('source', 'Unknown')} · "
         f"Usable data: {payload.get('stocks_with_usable_data', 0)}/{payload.get('master_rows', len(frame))} stocks"
     )
-    counts = frame["Signal"].value_counts() if "Signal" in frame else pd.Series(dtype=int)
+    counts = frame["Event at snapshot"].dropna().value_counts() if "Event at snapshot" in frame else pd.Series(dtype=int)
     metrics = st.columns(6)
     for col, signal_name in zip(metrics, SIGNAL_ORDER):
         col.metric(signal_name, int(counts.get(signal_name, 0)))
@@ -610,7 +610,7 @@ def _fetch_weekly_from_daily_cache(master: pd.DataFrame, snapshot_at: datetime) 
             rows.append({
                 "Symbol": symbol, "Company": str(item["Company"]), "Sector": str(item["Sector"]),
                 "Microsector": str(item["Microsector"]), "Signal": result["signal"],
-                "Position": result["position"], "Histogram": result["histogram"],
+                "Model state": result["position"], "Histogram": result["histogram"],
                 "Last signal date": result["last_signal_date"], "Price": result["price"],
                 "MACD": result["macd"], "Signal line": result["signal_line"],
                 "Event at snapshot": result["event_today"], "Data as of": data_as_of,
