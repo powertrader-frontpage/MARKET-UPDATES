@@ -478,7 +478,7 @@ def _render_signal_table(payload: dict | None, timeframe: str) -> None:
     if selected != "All":
         view = view[view["Signal"].astype(str).eq(selected)]
     display_columns = [
-        "Symbol", "Company", "Sector", "Microsector", "Signal", "Position",
+        "Symbol", "Company", "Sector", "Microsector", "Signal", "Model state",
         "Histogram", "Last signal date", "Price", "MACD", "Signal line",
         "Event at snapshot", "Data as of", "Data status",
     ]
