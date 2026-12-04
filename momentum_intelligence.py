@@ -109,34 +109,23 @@ def _normalise_intraday(raw: pd.DataFrame) -> pd.DataFrame:
     ].reset_index(drop=True)
 
 
-def _build_partial_daily(
-    daily: pd.DataFrame,
-    intraday: pd.DataFrame,
-    snapshot_at: datetime,
-) -> tuple[pd.DataFrame, str | None, str | None]:
-    """Replace today's daily row with the complete 5m bars available by 15:00 IST."""
-    today = snapshot_at.astimezone(IST).date()
-    cutoff = datetime.combine(today, time(15, 0), tzinfo=IST)
-    if intraday is None or intraday.empty:
-        return pd.DataFrame(), None, "No intraday candles returned."
-
-    bars = intraday[
-        (intraday["Date"].dt.date == today)
-        & (intraday["Date"] < cutoff)
-    ].copy()
+def _build_partial_daily(daily: pd.DataFrame, intraday: pd.DataFrame, snapshot_at: datetime) -> tuple[pd.DataFrame, str | None, str | None]:
+    """Build the current daily candle from completed 5-minute bars during market hours."""
+    now = snapshot_at.astimezone(IST)
+    today = now.date()
+    opening = now.replace(hour=9, minute=15, second=0, microsecond=0)
+    closing = now.replace(hour=15, minute=30, second=0, microsecond=0)
+    base = daily.copy() if daily is not None else pd.DataFrame()
+    if now.weekday() >= 5 or not (opening <= now < closing) or intraday is None or intraday.empty:
+        if base.empty:
+            return pd.DataFrame(), None, "No completed daily candles returned."
+        return base.reset_index(drop=True), pd.to_datetime(base["Date"].iloc[-1]).strftime("%Y-%m-%d"), None
+    completed_before = now.replace(minute=(now.minute // 5) * 5, second=0, microsecond=0)
+    bars = intraday[(intraday["Date"].dt.date == today) & ((intraday["Date"] + pd.Timedelta(minutes=5)) <= completed_before)].copy()
     if bars.empty:
-        return pd.DataFrame(), None, "No complete 5-minute candle available by 15:00 IST."
-
-    last_bar = bars["Date"].iloc[-1]
-    # Yahoo timestamps 5-minute bars by their start time; 14:55 is the last
-    # complete bar that can end at 15:00.
-    data_as_of = last_bar + timedelta(minutes=5)
-    age_minutes = (cutoff - data_as_of).total_seconds() / 60
-    if age_minutes < 0 or age_minutes > 20:
-        return pd.DataFrame(), data_as_of.isoformat(), (
-            f"Intraday source is stale at the 15:00 cutoff ({age_minutes:.0f} minutes)."
-        )
-
+        if base.empty:
+            return pd.DataFrame(), None, "No completed 5-minute candle is available yet."
+        return base.reset_index(drop=True), pd.to_datetime(base["Date"].iloc[-1]).strftime("%Y-%m-%d"), "Intraday unavailable; showing latest completed daily close."
     partial = {
         "Date": pd.Timestamp(today),
         "Open": float(bars["Open"].dropna().iloc[0]) if bars["Open"].notna().any() else np.nan,
@@ -146,15 +135,13 @@ def _build_partial_daily(
         "Volume": float(bars["Volume"].fillna(0).sum()),
     }
     if not np.isfinite(partial["Close"]) or partial["Close"] <= 0:
-        return pd.DataFrame(), data_as_of.isoformat(), "Invalid 15:00 snapshot close."
-
-    base = daily.copy() if daily is not None else pd.DataFrame()
+        return base.reset_index(drop=True), bars["Date"].iloc[-1].isoformat(), "Invalid intraday close; showing latest completed daily close."
     if not base.empty:
         base = base[base["Date"] < pd.Timestamp(today)]
-    base = pd.concat([base, pd.DataFrame([partial])], ignore_index=True)
-    base = base.dropna(subset=["Date", "Close"]).sort_values("Date").drop_duplicates("Date", keep="last")
-    return base.reset_index(drop=True), data_as_of.isoformat(), None
-
+    combined = pd.concat([base, pd.DataFrame([partial])], ignore_index=True)
+    combined = combined.dropna(subset=["Date", "Close"]).sort_values("Date").drop_duplicates("Date", keep="last")
+    as_of = (bars["Date"].iloc[-1] + timedelta(minutes=5)).isoformat()
+    return combined.reset_index(drop=True), as_of, None
 
 def _histogram_colour(hist: pd.Series, index: int) -> str:
     if index <= 0 or pd.isna(hist.iloc[index]) or pd.isna(hist.iloc[index - 1]):
@@ -315,7 +302,7 @@ def _fetch_universe_snapshot(
             "Price": None,
             "MACD": None,
             "Signal line": None,
-            "Event at snapshot": None,
+            "Latest event": None,
             "Data as of": data_as_of,
             "Data status": data_error or "Insufficient historical candles",
         }
@@ -331,7 +318,7 @@ def _fetch_universe_snapshot(
                 "Price": daily_result["price"],
                 "MACD": daily_result["macd"],
                 "Signal line": daily_result["signal_line"],
-                "Event at snapshot": daily_result["event_today"],
+                "Latest event": daily_result["event_today"],
                 "Data status": "OK" if not data_error else data_error,
             })
         rows.append(base)
@@ -406,7 +393,7 @@ def _apply_rotation_eligibility(
     result["Sector zone"] = sector_values
     result["Microsector zone"] = micro_values
     result["Qualified signal"] = qualified_values
-    result["Qualified event at snapshot"] = qualified_events
+    result["Qualified latest event"] = qualified_events
     result["Rotation eligibility"] = eligibility_values
     result["Eligibility reason"] = reason_values
     return result
@@ -544,7 +531,7 @@ def _render_signal_table(payload: dict | None, timeframe: str) -> None:
         frame["Sector zone"] = "Not captured"
         frame["Microsector zone"] = "Not captured"
         frame["Qualified signal"] = "LEGACY · NOT QUALIFIED"
-        frame["Qualified event at snapshot"] = None
+        frame["Qualified latest event"] = None
         frame["Rotation eligibility"] = "NOT QUALIFIED"
         frame["Eligibility reason"] = "This snapshot predates the sector/microsector alignment filter."
 
@@ -593,97 +580,39 @@ def _render_signal_table(payload: dict | None, timeframe: str) -> None:
 
 def render_momentum_intelligence(master: pd.DataFrame) -> None:
     st.header("CM Ultimate MACD · Smart Re-entry")
-    st.caption(
-        "Canonical F&O universe · 15/27/11 MACD · Daily and Weekly only · "
-        "BUY/RE-BUY require both sector and microsector Leading/Improving · "
-        "SELL/RE-SELL require both Weakening/Lagging · Protective exits remain unrestricted"
-    )
+    st.caption("Canonical F&O universe · 15/27/11 MACD · Daily and Weekly only · BUY/RE-BUY require both sector and microsector Leading/Improving · SELL/RE-SELL require both Weakening/Lagging · Protective exits remain unrestricted")
     if master is None or master.empty or not {"Symbol", "Company", "Sector", "Microsector"}.issubset(master.columns):
         st.error("Canonical F&O master is unavailable or does not contain the required classification columns.")
         return
     if len(master) != 221 or master["Symbol"].astype(str).str.upper().nunique() != 221:
         st.error("Master validation failed: expected exactly 221 unique F&O symbols. No MACD scan was run.")
         return
-
-    token = _token()
     sector_zones = st.session_state.get("master_sector_rotation_zones", {})
     microsector_zones = st.session_state.get("master_microsector_rotation_zones", {})
     if not sector_zones or not microsector_zones:
-        st.error(
-            "Canonical sector and microsector rotation zones are not ready. "
-            "No BUY/RE-BUY or SELL/RE-SELL signals will be qualified until both authoritative maps are available."
-        )
+        st.error("Canonical sector and microsector rotation zones are not ready. Entry signals cannot be qualified until both authoritative maps are available.")
         return
-
     @st.fragment(run_every=60)
     def _momentum_fragment():
         now = datetime.now(IST)
-        daily_payload = _load_latest_snapshot("Daily", token)
-        weekly_payload = _load_latest_snapshot("Weekly", token)
-        is_weekday = now.weekday() < 5
-        in_capture_window = time(15, 0) <= now.time().replace(tzinfo=None) <= time(15, 25)
-        daily_done = bool(daily_payload and str(daily_payload.get("snapshot_at", "")).startswith(now.strftime("%Y-%m-%d")))
-        weekly_done = bool(weekly_payload and str(weekly_payload.get("snapshot_at", "")).startswith(now.strftime("%Y-%m-%d")))
-
-        need_daily_capture = is_weekday and in_capture_window and not daily_done
-        need_weekly_capture = is_weekday and now.weekday() == 4 and in_capture_window and not weekly_done
-        if need_daily_capture or need_weekly_capture:
-            st.info("3 PM IST capture window is active. Fetching the latest complete 5-minute candles.")
-            signal_cutoff = datetime.combine(now.date(), time(15, 0), tzinfo=IST)
-            with st.spinner("Calculating MACD signals for the 221 canonical F&O stocks…"):
-                daily_frame, daily_valid, errors = _fetch_universe_snapshot(master, signal_cutoff, sector_zones, microsector_zones)
-
-            if daily_valid > 0 and need_daily_capture:
-                daily_snapshot = _snapshot_payload(daily_frame, "Daily", signal_cutoff, daily_valid)
-                saved, message = _save_snapshot(daily_snapshot, "Daily", now, token)
-                daily_payload = daily_snapshot
-                st.session_state["macd_daily_snapshot"] = daily_snapshot
-                if saved:
-                    st.success(message)
-                else:
-                    st.warning(message)
-
-            if daily_valid > 0 and need_weekly_capture:
-                # Weekly MACD is independently calculated from Friday-anchored weekly closes.
-                weekly_frame, weekly_valid, weekly_errors = _fetch_weekly_from_daily_cache(master, signal_cutoff, sector_zones, microsector_zones)
-                if weekly_valid > 0:
-                    weekly_snapshot = _snapshot_payload(weekly_frame, "Weekly", signal_cutoff, weekly_valid)
-                    saved, message = _save_snapshot(weekly_snapshot, "Weekly", now, token)
-                    weekly_payload = weekly_snapshot
-                    st.session_state["macd_weekly_snapshot"] = weekly_snapshot
-                    if saved:
-                        st.success(message)
-                    else:
-                        st.warning(message)
-                if weekly_errors:
-                    st.caption("Weekly data warnings: " + ", ".join(weekly_errors))
-
-            if errors:
-                st.caption("Some Yahoo batches returned errors: " + ", ".join(errors))
-            if daily_valid == 0:
-                st.warning("No usable 3 PM intraday data was returned. No snapshot was saved.")
-
-        daily_tab, weekly_tab = st.tabs(["Daily MACD · 3 PM", "Weekly MACD · Friday 3 PM"])
+        with st.spinner("Refreshing latest completed Daily and Weekly MACD candles for 221 F&O stocks…"):
+            daily_frame, daily_valid, errors = _fetch_universe_snapshot(master, now, sector_zones, microsector_zones)
+            weekly_frame, weekly_valid, weekly_errors = _fetch_weekly_from_daily_cache(master, now, sector_zones, microsector_zones)
+        daily_payload = {"records": daily_frame.to_dict("records"), "snapshot_at": now.isoformat(), "captured_at": now.isoformat(), "source": "Yahoo Finance · latest completed candles", "stocks_with_usable_data": daily_valid, "master_rows": len(master)}
+        weekly_payload = {"records": weekly_frame.to_dict("records"), "snapshot_at": now.isoformat(), "captured_at": now.isoformat(), "source": "Yahoo Finance · latest completed candles", "stocks_with_usable_data": weekly_valid, "master_rows": len(master)}
+        daily_tab, weekly_tab = st.tabs(["Daily MACD", "Weekly MACD"])
         with daily_tab:
             _render_signal_table(daily_payload, "Daily")
         with weekly_tab:
             _render_signal_table(weekly_payload, "Weekly")
-        st.caption(
-            "The 3 PM snapshot uses completed 5-minute bars ending at or before 15:00 IST. "
-            "It is not the final exchange daily/weekly candle. The latest saved snapshot remains visible between capture times."
-        )
-        if not token:
-            st.warning(
-                "MARKET_HISTORY_GITHUB_TOKEN is not available in Streamlit Secrets. "
-                "Signals can be displayed in this session, but snapshots will not persist across sessions."
-            )
-        st.caption(
-            "Automatic capture runs while this dashboard session is active. Keep the Main Dashboard page open around 3 PM IST; "
-            "a scheduled background capture independent of an open session would require a separate GitHub Actions workflow."
-        )
-
+        if errors or weekly_errors:
+            st.caption("Data warnings: " + ", ".join(errors + weekly_errors))
+        if daily_valid == 0:
+            st.warning("No usable Daily MACD data was returned. Check the market-data source.")
+        if weekly_valid == 0:
+            st.warning("No usable Weekly MACD data was returned. Check the market-data source.")
+        st.caption("Signals refresh automatically every 60 seconds. During market hours, the current Daily candle is built from completed 5-minute bars only; outside market hours, the latest completed Daily candle is used. Weekly MACD is calculated independently from Friday-ending weekly closes. No scheduled snapshot or 3 PM capture is used.")
     _momentum_fragment()
-
 
 def _fetch_weekly_from_daily_cache(
     master: pd.DataFrame,
