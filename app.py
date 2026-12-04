@@ -1491,7 +1491,7 @@ def quote_snapshot(df: pd.DataFrame):
     return last, change, pct
 
 if active_page == "Main Dashboard":
-    dashboard_tab, hvq_tab, hourly_tab, weakness_tab, fresh_breakdown_tab = st.tabs(["Sector & Microsector Dashboard", "HVQ Scanner", "1-Hour Strength Screener", "Weakness & Breakdown Radar", "Fresh Breakdown"])
+    dashboard_tab, hvq_tab, hourly_tab, weakness_tab, fresh_breakdown_tab, momentum_tab = st.tabs(["Sector & Microsector Dashboard", "HVQ Scanner", "1-Hour Strength Screener", "Weakness & Breakdown Radar", "Fresh Breakdown", "Momentum Intelligence"])
     with dashboard_tab:
         # Pull key instruments. The sidebar interval controls intraday bars; daily history is used for indicators.
         market_data: dict[str, pd.DataFrame] = {}
@@ -4676,6 +4676,14 @@ if active_page == "Main Dashboard":
             render_fresh_breakdown_scan(_fresh_fyers_session)
         except Exception as _fresh_breakdown_error:
             st.error(f"Fresh Breakdown scanner failed: {type(_fresh_breakdown_error).__name__}: {_fresh_breakdown_error}")
+
+    with momentum_tab:
+        try:
+            from momentum_intelligence import render_momentum_intelligence
+            render_momentum_intelligence(CANONICAL_MICROSECTOR_MASTER)
+        except Exception as _momentum_error:
+            st.error(f"Momentum Intelligence failed: {type(_momentum_error).__name__}: {_momentum_error}")
+            st.caption("Existing canonical dashboard tabs remain unchanged. Share this exact error if it appears.")
 
 if active_page == "Breakout Scanners":
     from explosive_breakout_scanner import render_explosive_breakout_scanner
