@@ -362,8 +362,10 @@ def _apply_rotation_eligibility(
         microsector = str(row.get("Microsector", "")).strip()
         sector_zone = str(sector_zones.get(sector, "Insufficient data")).strip()
         micro_zone = str(microsector_zones.get(microsector, "Insufficient data")).strip()
-        raw_signal = str(row.get("Signal", "NO SIGNAL")).strip()
-        raw_event = str(row.get("Event at snapshot") or "").strip()
+        raw_signal_value = row.get("Signal", "NO SIGNAL")
+        raw_signal = "NO SIGNAL" if pd.isna(raw_signal_value) else str(raw_signal_value).strip()
+        raw_event_value = row.get("Event at snapshot")
+        raw_event = "" if pd.isna(raw_event_value) else str(raw_event_value).strip()
 
         bullish_aligned = sector_zone in buy_zones and micro_zone in buy_zones
         bearish_aligned = sector_zone in sell_zones and micro_zone in sell_zones
@@ -568,9 +570,10 @@ def _render_signal_table(payload: dict | None, timeframe: str) -> None:
     view = frame.copy()
     if selected != "All":
         view = view[view["Qualified signal"].astype(str).eq(selected)]
+    view = view.rename(columns={"Signal": "Raw MACD signal"})
     display_columns = [
         "Symbol", "Company", "Sector", "Microsector", "Sector zone", "Microsector zone",
-        "Signal", "Qualified signal", "Rotation eligibility", "Eligibility reason", "Model state",
+        "Raw MACD signal", "Qualified signal", "Rotation eligibility", "Eligibility reason", "Model state",
         "Histogram", "Last signal date", "Price", "MACD", "Signal line",
         "Event at snapshot", "Qualified event at snapshot", "Data as of", "Data status",
     ]
@@ -592,7 +595,8 @@ def render_momentum_intelligence(master: pd.DataFrame) -> None:
     st.header("CM Ultimate MACD · Smart Re-entry")
     st.caption(
         "Canonical F&O universe · 15/27/11 MACD · Daily and Weekly only · "
-        "BUY, EXIT BUY, RE-BUY, SELL, EXIT SELL and RE-SELL"
+        "BUY/RE-BUY require both sector and microsector Leading/Improving · "
+        "SELL/RE-SELL require both Weakening/Lagging · Protective exits remain unrestricted"
     )
     if master is None or master.empty or not {"Symbol", "Company", "Sector", "Microsector"}.issubset(master.columns):
         st.error("Canonical F&O master is unavailable or does not contain the required classification columns.")
