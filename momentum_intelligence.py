@@ -6,8 +6,6 @@ snapshots are captured on Fridays. The canonical F&O master is the only universe
 """
 from __future__ import annotations
 
-import base64
-import json
 from datetime import datetime, time, timedelta
 from pathlib import Path
 from typing import Any
@@ -15,14 +13,10 @@ from zoneinfo import ZoneInfo
 
 import numpy as np
 import pandas as pd
-import requests
 import streamlit as st
 import yfinance as yf
 
 IST = ZoneInfo("Asia/Kolkata")
-REPO = "powertrader-frontpage/MARKET-UPDATES"
-BRANCH = "phase1-canonical-microsector-preview"
-SNAPSHOT_ROOT = "data/macd_signal_snapshots"
 SIGNAL_ORDER = ["BUY", "EXIT BUY", "RE-BUY", "SELL", "EXIT SELL", "RE-SELL"]
 HISTOGRAM_COLORS = {
     "AQUA": "#06b6d4",
@@ -351,7 +345,7 @@ def _apply_rotation_eligibility(
         micro_zone = str(microsector_zones.get(microsector, "Insufficient data")).strip()
         raw_signal_value = row.get("Signal", "NO SIGNAL")
         raw_signal = "NO SIGNAL" if pd.isna(raw_signal_value) else str(raw_signal_value).strip()
-        raw_event_value = row.get("Event at snapshot")
+        raw_event_value = row.get("Latest event")
         raw_event = "" if pd.isna(raw_event_value) else str(raw_event_value).strip()
 
         bullish_aligned = sector_zone in buy_zones and micro_zone in buy_zones
@@ -445,138 +439,32 @@ def _write_github_json(path: str, payload: dict, token: str, message: str) -> No
     written.raise_for_status()
 
 
-def _records(frame: pd.DataFrame) -> list[dict]:
-    if frame is None or frame.empty:
-        return []
-    return json.loads(frame.replace({np.nan: None}).to_json(orient="records", date_format="iso"))
-
-
-def _snapshot_payload(frame: pd.DataFrame, timeframe: str, snapshot_at: datetime, valid_count: int) -> dict:
-    return {
-        "schema_version": 1,
-        "strategy": "CM Ultimate MACD Smart Re-entry",
-        "timeframe": timeframe,
-        "parameters": {"fast_ema": 15, "slow_ema": 27, "signal_sma": 11},
-        "snapshot_at": snapshot_at.astimezone(IST).isoformat(),
-        "captured_at": datetime.now(IST).isoformat(),
-        "signal_cutoff": "15:00 Asia/Kolkata",
-        "source": "Yahoo Finance: 2y daily history + 5m intraday bars",
-        "master_source": "data/fno_sector_microsector_master.csv",
-        "master_rows": int(len(frame)),
-        "stocks_with_usable_data": int(valid_count),
-        "records": _records(frame),
-    }
-
-
-def _save_snapshot(payload: dict, timeframe: str, snapshot_at: datetime, token: str | None) -> tuple[bool, str]:
-    local_date = snapshot_at.astimezone(IST).strftime("%Y-%m-%d")
-    if timeframe == "Daily":
-        archive_path = f"{SNAPSHOT_ROOT}/daily/{local_date}.json"
-        latest_path = f"{SNAPSHOT_ROOT}/daily/latest.json"
-        key = "macd_daily_snapshot"
-    else:
-        week_key = snapshot_at.astimezone(IST).strftime("%G-W%V")
-        archive_path = f"{SNAPSHOT_ROOT}/weekly/{week_key}.json"
-        latest_path = f"{SNAPSHOT_ROOT}/weekly/latest.json"
-        key = "macd_weekly_snapshot"
-
-    st.session_state[key] = payload
-    if not token:
-        return False, "Snapshot is available in this session only. Configure MARKET_HISTORY_GITHUB_TOKEN to preserve it across sessions."
-
-    try:
-        existing = _read_github_json(archive_path, token)
-        if existing is None:
-            _write_github_json(
-                archive_path, payload, token,
-                f"Save canonical {timeframe.lower()} MACD snapshot {local_date}",
-            )
-        _write_github_json(
-            latest_path, payload, token,
-            f"Update latest canonical {timeframe.lower()} MACD snapshot {local_date}",
-        )
-        return True, f"{timeframe} snapshot saved to the canonical branch."
-    except Exception as exc:
-        return False, f"GitHub snapshot persistence failed ({type(exc).__name__})."
-
-
-def _load_latest_snapshot(timeframe: str, token: str | None) -> dict | None:
-    key = "macd_daily_snapshot" if timeframe == "Daily" else "macd_weekly_snapshot"
-    if st.session_state.get(key):
-        return st.session_state[key]
-    if not token:
-        return None
-    path = f"{SNAPSHOT_ROOT}/{timeframe.lower()}/latest.json"
-    try:
-        payload = _read_github_json(path, token)
-        if payload:
-            st.session_state[key] = payload
-        return payload
-    except Exception:
-        return None
-
-
 def _render_signal_table(payload: dict | None, timeframe: str) -> None:
     if not payload:
-        st.info(f"No saved {timeframe.lower()} 3 PM snapshot is available yet.")
+        st.warning(f"No current {timeframe.lower()} MACD data is available from the source.")
         return
     frame = pd.DataFrame(payload.get("records", []))
     if frame.empty:
-        st.warning("The saved snapshot contains no stock rows.")
+        st.warning("The current data feed returned no stock rows.")
         return
-
-    legacy_snapshot = "Qualified signal" not in frame.columns
-    if legacy_snapshot:
-        # Never reinterpret historical raw MACD events using today's rotation zones.
-        frame["Sector zone"] = "Not captured"
-        frame["Microsector zone"] = "Not captured"
-        frame["Qualified signal"] = "LEGACY · NOT QUALIFIED"
-        frame["Qualified latest event"] = None
-        frame["Rotation eligibility"] = "NOT QUALIFIED"
-        frame["Eligibility reason"] = "This snapshot predates the sector/microsector alignment filter."
-
-    snapshot_at = payload.get("snapshot_at", "Unknown")
-    captured_at = payload.get("captured_at", "Unknown")
-    st.caption(
-        f"Signal cutoff: {snapshot_at} · Captured: {captured_at} · Source: {payload.get('source', 'Unknown')} · "
-        f"Usable data: {payload.get('stocks_with_usable_data', 0)}/{payload.get('master_rows', len(frame))} stocks"
-    )
-    if legacy_snapshot:
-        st.warning("This is a legacy snapshot from before sector–microsector alignment was added. Its historical BUY/SELL events are not qualified and must not be treated as eligible signals.")
-    counts = frame["Qualified event at snapshot"].dropna().value_counts() if "Qualified event at snapshot" in frame else pd.Series(dtype=int)
+    st.caption(f"Latest available {timeframe.lower()} calculation · Refreshed {payload.get('captured_at', 'unknown')} · Source: {payload.get('source', 'Yahoo Finance')} · Usable data: {payload.get('stocks_with_usable_data', 0)}/{payload.get('master_rows', len(frame))} stocks")
+    counts = frame["Qualified latest event"].dropna().value_counts() if "Qualified latest event" in frame else pd.Series(dtype=int)
     metrics = st.columns(6)
     for col, signal_name in zip(metrics, SIGNAL_ORDER):
         col.metric(signal_name, int(counts.get(signal_name, 0)))
-
-    filter_options = ["All"] + SIGNAL_ORDER + [f"BLOCKED · {name}" for name in ("BUY", "RE-BUY", "SELL", "RE-SELL")] + ["NO SIGNAL", "INSUFFICIENT DATA", "LEGACY · NOT QUALIFIED"]
-    selected = st.selectbox(
-        f"Filter {timeframe.lower()} signals",
-        filter_options,
-        key=f"macd_{timeframe.lower()}_signal_filter",
-    )
+    filter_options = ["All"] + SIGNAL_ORDER + [f"BLOCKED · {name}" for name in ("BUY", "RE-BUY", "SELL", "RE-SELL")] + ["NO SIGNAL", "INSUFFICIENT DATA"]
+    selected = st.selectbox(f"Filter {timeframe.lower()} signals", filter_options, key=f"macd_{timeframe.lower()}_signal_filter")
     view = frame.copy()
     if selected != "All":
         view = view[view["Qualified signal"].astype(str).eq(selected)]
     view = view.rename(columns={"Signal": "Raw MACD signal"})
-    display_columns = [
-        "Symbol", "Company", "Sector", "Microsector", "Sector zone", "Microsector zone",
-        "Raw MACD signal", "Qualified signal", "Rotation eligibility", "Eligibility reason", "Model state",
-        "Histogram", "Last signal date", "Price", "MACD", "Signal line",
-        "Event at snapshot", "Qualified event at snapshot", "Data as of", "Data status",
-    ]
-    display_columns = [column for column in display_columns if column in view.columns]
+    columns = ["Symbol", "Company", "Sector", "Microsector", "Sector zone", "Microsector zone", "Raw MACD signal", "Qualified signal", "Rotation eligibility", "Eligibility reason", "Model state", "Histogram", "Last signal date", "Price", "MACD", "Signal line", "Latest event", "Qualified latest event", "Data as of", "Data status"]
+    columns = [name for name in columns if name in view.columns]
     if view.empty:
         st.info(f"No stocks currently match the {selected} filter.")
     else:
-        st.dataframe(view[display_columns], use_container_width=True, hide_index=True, height=620)
-        st.download_button(
-            f"Download {timeframe.lower()} MACD signals CSV",
-            view[display_columns].to_csv(index=False).encode("utf-8-sig"),
-            file_name=f"canonical_{timeframe.lower()}_macd_signals.csv",
-            mime="text/csv",
-            key=f"download_canonical_{timeframe.lower()}_macd",
-        )
-
+        st.dataframe(view[columns], use_container_width=True, hide_index=True, height=620)
+        st.download_button(f"Download {timeframe.lower()} MACD signals CSV", view[columns].to_csv(index=False).encode("utf-8-sig"), file_name=f"canonical_{timeframe.lower()}_macd_signals.csv", mime="text/csv", key=f"download_canonical_{timeframe.lower()}_macd")
 
 def render_momentum_intelligence(master: pd.DataFrame) -> None:
     st.header("CM Ultimate MACD · Smart Re-entry")
@@ -652,7 +540,7 @@ def _fetch_weekly_from_daily_cache(
                 "Model state": result["position"], "Histogram": result["histogram"],
                 "Last signal date": result["last_signal_date"], "Price": result["price"],
                 "MACD": result["macd"], "Signal line": result["signal_line"],
-                "Event at snapshot": result["event_today"], "Data as of": data_as_of,
+                "Latest event": result["event_today"], "Data as of": data_as_of,
                 "Data status": "OK" if not data_error else data_error,
             })
     result = _apply_rotation_eligibility(pd.DataFrame(rows), sector_zones, microsector_zones)
