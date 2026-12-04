@@ -15,7 +15,7 @@ import streamlit as st
 import yfinance as yf
 
 IST = ZoneInfo("Asia/Kolkata")
-SIGNAL_ORDER = ["BUY", "EXIT BUY", "RE-BUY", "SELL", "EXIT SELL", "RE-SELL"]
+SIGNAL_ORDER = ["BUY", "EXIT BUY", "RE-BUY", "FRESH BUY", "SELL", "EXIT SELL", "RE-SELL", "FRESH SELL"]
 HISTOGRAM_COLORS = {
     "AQUA": "#06b6d4",
     "BLUE": "#2563eb",
@@ -167,6 +167,8 @@ def calculate_smart_reentry(close: pd.Series, dates: pd.Series | None = None) ->
     position = 0
     allow_buy_reentry = False
     allow_sell_reentry = False
+    after_exit_buy = False
+    after_exit_sell = False
     latest_event = None
     latest_event_date = None
     event_today = None
@@ -196,18 +198,24 @@ def calculate_smart_reentry(close: pd.Series, dates: pd.Series | None = None) ->
             event = "EXIT BUY"
             position = 0
             allow_buy_reentry = True
+            after_exit_buy = True
         elif position == -1 and maroon:
             event = "EXIT SELL"
             position = 0
             allow_sell_reentry = True
+            after_exit_sell = True
         elif position == 0:
             if bullish_cross:
-                event = "BUY"
+                event = "FRESH BUY" if after_exit_sell else "BUY"
+                after_exit_sell = False
+                after_exit_buy = False
                 position = 1
                 allow_buy_reentry = False
                 allow_sell_reentry = False
             elif bearish_cross:
-                event = "SELL"
+                event = "FRESH SELL" if after_exit_buy else "SELL"
+                after_exit_buy = False
+                after_exit_sell = False
                 position = -1
                 allow_buy_reentry = False
                 allow_sell_reentry = False
@@ -329,8 +337,8 @@ def _apply_rotation_eligibility(
     microsector_zones = microsector_zones or {}
     buy_zones = {"Leading", "Improving"}
     sell_zones = {"Weakening", "Lagging"}
-    buy_signals = {"BUY", "EXIT BUY", "RE-BUY"}
-    sell_signals = {"SELL", "EXIT SELL", "RE-SELL"}
+    buy_signals = {"BUY", "EXIT BUY", "RE-BUY", "FRESH BUY"}
+    sell_signals = {"SELL", "EXIT SELL", "RE-SELL", "FRESH SELL"}
 
     sector_values, micro_values = [], []
     qualified_values, qualified_events, eligibility_values, reason_values = [], [], [], []
@@ -353,14 +361,14 @@ def _apply_rotation_eligibility(
                 if bullish_aligned:
                     return signal, "ELIGIBLE", "Parent sector and microsector are Leading/Improving"
                 return f"BLOCKED · {signal}", "BLOCKED", (
-                    f"BUY/EXIT BUY/RE-BUY requires both zones Leading/Improving; "
+                    f"BUY/EXIT BUY/RE-BUY/FRESH BUY requires both zones Leading/Improving; "
                     f"current: sector={sector_zone}, microsector={micro_zone}"
                 )
             if signal in sell_signals:
                 if bearish_aligned:
                     return signal, "ELIGIBLE", "Parent sector and microsector are Weakening/Lagging"
                 return f"BLOCKED · {signal}", "BLOCKED", (
-                    f"SELL/EXIT SELL/RE-SELL requires both zones Weakening/Lagging; "
+                    f"SELL/EXIT SELL/RE-SELL/FRESH SELL requires both zones Weakening/Lagging; "
                     f"current: sector={sector_zone}, microsector={micro_zone}"
                 )
             return signal, "NO ENTRY SIGNAL", "No new entry/re-entry event"
@@ -401,7 +409,7 @@ def _render_signal_table(payload: dict | None, timeframe: str) -> None:
     metrics = st.columns(6)
     for col, signal_name in zip(metrics, SIGNAL_ORDER):
         col.metric(signal_name, int(counts.get(signal_name, 0)))
-    filter_options = ["All"] + SIGNAL_ORDER + [f"BLOCKED · {name}" for name in ("BUY", "RE-BUY", "SELL", "RE-SELL")] + ["NO SIGNAL", "INSUFFICIENT DATA"]
+    filter_options = ["All"] + SIGNAL_ORDER + [f"BLOCKED · {name}" for name in ("BUY", "EXIT BUY", "RE-BUY", "FRESH BUY", "SELL", "EXIT SELL", "RE-SELL", "FRESH SELL")] + ["NO SIGNAL", "INSUFFICIENT DATA"]
     selected = st.selectbox(f"Filter {timeframe.lower()} signals", filter_options, key=f"macd_{timeframe.lower()}_signal_filter")
     view = frame.copy()
     if selected != "All":
@@ -417,7 +425,7 @@ def _render_signal_table(payload: dict | None, timeframe: str) -> None:
 
 def render_momentum_intelligence(master: pd.DataFrame) -> None:
     st.header("CM Ultimate MACD · Smart Re-entry")
-    st.caption("Canonical F&O universe · 15/27/11 MACD · Daily and Weekly only · BUY/EXIT BUY/RE-BUY require both sector and microsector Leading/Improving · SELL/EXIT SELL/RE-SELL require both Weakening/Lagging")
+    st.caption("Canonical F&O universe · 15/27/11 MACD · Daily and Weekly only · BUY/EXIT BUY/RE-BUY/FRESH BUY require both sector and microsector Leading/Improving · SELL/EXIT SELL/RE-SELL/FRESH SELL require both Weakening/Lagging")
     if master is None or master.empty or not {"Symbol", "Company", "Sector", "Microsector"}.issubset(master.columns):
         st.error("Canonical F&O master is unavailable or does not contain the required classification columns.")
         return
