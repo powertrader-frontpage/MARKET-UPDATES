@@ -329,9 +329,8 @@ def _apply_rotation_eligibility(
     microsector_zones = microsector_zones or {}
     buy_zones = {"Leading", "Improving"}
     sell_zones = {"Weakening", "Lagging"}
-    buy_signals = {"BUY", "RE-BUY"}
-    sell_signals = {"SELL", "RE-SELL"}
-    exit_signals = {"EXIT BUY", "EXIT SELL"}
+    buy_signals = {"BUY", "EXIT BUY", "RE-BUY"}
+    sell_signals = {"SELL", "EXIT SELL", "RE-SELL"}
 
     sector_values, micro_values = [], []
     qualified_values, qualified_events, eligibility_values, reason_values = [], [], [], []
@@ -354,18 +353,16 @@ def _apply_rotation_eligibility(
                 if bullish_aligned:
                     return signal, "ELIGIBLE", "Parent sector and microsector are Leading/Improving"
                 return f"BLOCKED · {signal}", "BLOCKED", (
-                    f"BUY/RE-BUY requires both zones Leading/Improving; "
+                    f"BUY/EXIT BUY/RE-BUY requires both zones Leading/Improving; "
                     f"current: sector={sector_zone}, microsector={micro_zone}"
                 )
             if signal in sell_signals:
                 if bearish_aligned:
                     return signal, "ELIGIBLE", "Parent sector and microsector are Weakening/Lagging"
                 return f"BLOCKED · {signal}", "BLOCKED", (
-                    f"SELL/RE-SELL requires both zones Weakening/Lagging; "
+                    f"SELL/EXIT SELL/RE-SELL requires both zones Weakening/Lagging; "
                     f"current: sector={sector_zone}, microsector={micro_zone}"
                 )
-            if signal in exit_signals:
-                return signal, "EXIT ALLOWED", "Protective exit is not blocked by rotation filters"
             return signal, "NO ENTRY SIGNAL", "No new entry/re-entry event"
 
         qualified, eligibility, reason = qualify(raw_signal)
@@ -420,7 +417,7 @@ def _render_signal_table(payload: dict | None, timeframe: str) -> None:
 
 def render_momentum_intelligence(master: pd.DataFrame) -> None:
     st.header("CM Ultimate MACD · Smart Re-entry")
-    st.caption("Canonical F&O universe · 15/27/11 MACD · Daily and Weekly only · BUY/RE-BUY require both sector and microsector Leading/Improving · SELL/RE-SELL require both Weakening/Lagging · Protective exits remain unrestricted")
+    st.caption("Canonical F&O universe · 15/27/11 MACD · Daily and Weekly only · BUY/EXIT BUY/RE-BUY require both sector and microsector Leading/Improving · SELL/EXIT SELL/RE-SELL require both Weakening/Lagging")
     if master is None or master.empty or not {"Symbol", "Company", "Sector", "Microsector"}.issubset(master.columns):
         st.error("Canonical F&O master is unavailable or does not contain the required classification columns.")
         return
