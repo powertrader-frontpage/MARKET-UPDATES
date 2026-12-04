@@ -1,8 +1,7 @@
 """Daily and weekly CM Ultimate MACD Smart Re-entry intelligence.
 
 Signals are evaluated from the latest complete 5-minute bar ending at or before
-15:00 Asia/Kolkata. Daily snapshots are captured each trading day; weekly
-snapshots are captured on Fridays. The canonical F&O master is the only universe.
+latest available completed candles. The canonical F&O master is the only universe.
 """
 from __future__ import annotations
 
@@ -103,7 +102,7 @@ def _normalise_intraday(raw: pd.DataFrame) -> pd.DataFrame:
     ].reset_index(drop=True)
 
 
-def _build_partial_daily(daily: pd.DataFrame, intraday: pd.DataFrame, snapshot_at: datetime) -> tuple[pd.DataFrame, str | None, str | None]:
+def _build_partial_daily(daily: pd.DataFrame, intraday: pd.DataFrame, now: datetime) -> tuple[pd.DataFrame, str | None, str | None]:
     """Build the current daily candle from completed 5-minute bars during market hours."""
     now = snapshot_at.astimezone(IST)
     today = now.date()
@@ -253,7 +252,7 @@ def _weekly_close_frame(daily: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame({"Date": weekly.index, "Close": weekly.values})
 
 
-def _fetch_universe_snapshot(
+def _fetch_live_daily(
     master: pd.DataFrame,
     snapshot_at: datetime,
     sector_zones: dict[str, str] | None = None,
@@ -447,7 +446,7 @@ def _render_signal_table(payload: dict | None, timeframe: str) -> None:
     if frame.empty:
         st.warning("The current data feed returned no stock rows.")
         return
-    st.caption(f"Latest available {timeframe.lower()} calculation · Refreshed {payload.get('captured_at', 'unknown')} · Source: {payload.get('source', 'Yahoo Finance')} · Usable data: {payload.get('stocks_with_usable_data', 0)}/{payload.get('master_rows', len(frame))} stocks")
+    st.caption(f"Latest available {timeframe.lower()} calculation · Refreshed {payload.get('refreshed_at', 'unknown')} · Source: {payload.get('source', 'Yahoo Finance')} · Usable data: {payload.get('stocks_with_usable_data', 0)}/{payload.get('master_rows', len(frame))} stocks")
     counts = frame["Qualified latest event"].dropna().value_counts() if "Qualified latest event" in frame else pd.Series(dtype=int)
     metrics = st.columns(6)
     for col, signal_name in zip(metrics, SIGNAL_ORDER):
@@ -485,7 +484,7 @@ def render_momentum_intelligence(master: pd.DataFrame) -> None:
         now = datetime.now(IST)
         with st.spinner("Refreshing latest completed Daily and Weekly MACD candles for 221 F&O stocks…"):
             daily_frame, daily_valid, errors = _fetch_universe_snapshot(master, now, sector_zones, microsector_zones)
-            weekly_frame, weekly_valid, weekly_errors = _fetch_weekly_from_daily_cache(master, now, sector_zones, microsector_zones)
+            weekly_frame, weekly_valid, weekly_errors = _fetch_live_weekly(master, now, sector_zones, microsector_zones)
         daily_payload = {"records": daily_frame.to_dict("records"), "snapshot_at": now.isoformat(), "captured_at": now.isoformat(), "source": "Yahoo Finance · latest completed candles", "stocks_with_usable_data": daily_valid, "master_rows": len(master)}
         weekly_payload = {"records": weekly_frame.to_dict("records"), "snapshot_at": now.isoformat(), "captured_at": now.isoformat(), "source": "Yahoo Finance · latest completed candles", "stocks_with_usable_data": weekly_valid, "master_rows": len(master)}
         daily_tab, weekly_tab = st.tabs(["Daily MACD", "Weekly MACD"])
@@ -499,7 +498,7 @@ def render_momentum_intelligence(master: pd.DataFrame) -> None:
             st.warning("No usable Daily MACD data was returned. Check the market-data source.")
         if weekly_valid == 0:
             st.warning("No usable Weekly MACD data was returned. Check the market-data source.")
-        st.caption("Signals refresh automatically every 60 seconds. During market hours, the current Daily candle is built from completed 5-minute bars only; outside market hours, the latest completed Daily candle is used. Weekly MACD is calculated independently from Friday-ending weekly closes. No scheduled snapshot or 3 PM capture is used.")
+        st.caption("Signals refresh automatically every 60 seconds. During market hours, the current Daily candle is built from completed 5-minute bars only; outside market hours, the latest completed Daily candle is used. Weekly MACD is calculated independently from Friday-ending weekly closes. No scheduled snapshot or timed capture is used.")
     _momentum_fragment()
 
 def _fetch_weekly_from_daily_cache(
@@ -508,7 +507,7 @@ def _fetch_weekly_from_daily_cache(
     sector_zones: dict[str, str] | None = None,
     microsector_zones: dict[str, str] | None = None,
 ) -> tuple[pd.DataFrame, int, list[str]]:
-    """Fetch cached daily/intraday batches and replay the same 15:00 partial session weekly."""
+    """Calculate weekly MACD from the latest available completed daily and intraday candles."""
     tickers = [str(symbol).strip().upper() + ".NS" for symbol in master["Symbol"]]
     rows = []
     valid_count = 0
