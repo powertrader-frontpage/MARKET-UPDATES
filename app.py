@@ -1638,7 +1638,7 @@ if active_page == "Main Dashboard":
     now_ist = datetime.now(ZoneInfo("Asia/Kolkata"))
     # Hidden refresh/source note retained in code to keep the dashboard focused on key headings and values.
 
-    if active_page == "Main Dashboard":
+    if active_page == "Main Dashboard" and dashboard_section == "Sector & Microsector Dashboard":
         # Headline metrics from the latest returned historical bar (not described as real-time).
         headline_names = ["NIFTY 50", "BANK NIFTY", "India VIX", "Brent Crude", "USD/INR"]
         # Responsive headline cards: keep full numeric values readable on narrow mobile screens.
