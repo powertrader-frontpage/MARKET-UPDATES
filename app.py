@@ -1491,8 +1491,20 @@ def quote_snapshot(df: pd.DataFrame):
     return last, change, pct
 
 if active_page == "Main Dashboard":
-    dashboard_tab, hvq_tab, hourly_tab, weakness_tab, fresh_breakdown_tab, momentum_tab = st.tabs(["Sector & Microsector Dashboard", "HVQ Scanner", "1-Hour Strength Screener", "Weakness & Breakdown Radar", "Fresh Breakdown", "Momentum Intelligence"])
-    with dashboard_tab:
+    dashboard_section = st.sidebar.radio(
+        "Main Dashboard sections",
+        [
+            "Sector & Microsector Dashboard",
+            "HVQ Scanner",
+            "1-Hour Strength Screener",
+            "Weakness & Breakdown Radar",
+            "Fresh Breakdown",
+            "Momentum Intelligence",
+        ],
+        index=0,
+        key="canonical_dashboard_section_navigation",
+    )
+    if dashboard_section == "Sector & Microsector Dashboard":
         # Pull key instruments. The sidebar interval controls intraday bars; daily history is used for indicators.
         market_data: dict[str, pd.DataFrame] = {}
         market_errors: dict[str, str | None] = {}
@@ -4611,7 +4623,7 @@ if active_page == "Main Dashboard":
             
             
             
-    with hvq_tab:
+    if dashboard_section == "HVQ Scanner":
         try:
             from institutional_volume_intelligence import render_institutional_volume_intelligence
             _ivi_config = fyers_credentials()
@@ -4623,7 +4635,7 @@ if active_page == "Main Dashboard":
 
             st.caption("The sector and microsector dashboard remains available. Share this exact error if it appears.")
 
-    with hourly_tab:
+    if dashboard_section == "1-Hour Strength Screener":
         st.header("1-Hour Strength Screener")
         try:
             from canonical_rotation_context import ensure_canonical_rotation_context
@@ -4640,7 +4652,7 @@ if active_page == "Main Dashboard":
         else:
             render_hourly_strength_screener()
 
-    with weakness_tab:
+    if dashboard_section == "Weakness & Breakdown Radar":
         st.header("Weakness & Breakdown Radar")
         try:
             from canonical_rotation_context import ensure_canonical_rotation_context
@@ -4659,7 +4671,7 @@ if active_page == "Main Dashboard":
             st.error(f"Weakness & Breakdown Radar failed: {type(_weakness_error).__name__}: {_weakness_error}")
 
 
-    with fresh_breakdown_tab:
+    if dashboard_section == "Fresh Breakdown":
         st.header("Fresh Breakdown")
         try:
             from canonical_rotation_context import ensure_canonical_rotation_context
@@ -4677,7 +4689,7 @@ if active_page == "Main Dashboard":
         except Exception as _fresh_breakdown_error:
             st.error(f"Fresh Breakdown scanner failed: {type(_fresh_breakdown_error).__name__}: {_fresh_breakdown_error}")
 
-    with momentum_tab:
+    if dashboard_section == "Momentum Intelligence":
         try:
             if not st.session_state.get("master_sector_rotation_zones") or not st.session_state.get("master_microsector_rotation_zones"):
                 from canonical_rotation_context import ensure_canonical_rotation_context
