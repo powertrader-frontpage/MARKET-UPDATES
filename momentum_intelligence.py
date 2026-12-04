@@ -104,7 +104,7 @@ def _normalise_intraday(raw: pd.DataFrame) -> pd.DataFrame:
 
 def _build_partial_daily(daily: pd.DataFrame, intraday: pd.DataFrame, now: datetime) -> tuple[pd.DataFrame, str | None, str | None]:
     """Build the current daily candle from completed 5-minute bars during market hours."""
-    now = snapshot_at.astimezone(IST)
+    now = now.astimezone(IST)
     today = now.date()
     opening = now.replace(hour=9, minute=15, second=0, microsecond=0)
     closing = now.replace(hour=15, minute=30, second=0, microsecond=0)
@@ -254,7 +254,7 @@ def _weekly_close_frame(daily: pd.DataFrame) -> pd.DataFrame:
 
 def _fetch_live_daily(
     master: pd.DataFrame,
-    snapshot_at: datetime,
+    now: datetime,
     sector_zones: dict[str, str] | None = None,
     microsector_zones: dict[str, str] | None = None,
 ) -> tuple[pd.DataFrame, int, list[str]]:
@@ -282,7 +282,7 @@ def _fetch_live_daily(
         ticker = symbol + ".NS"
         daily = daily_frames.get(ticker, pd.DataFrame())
         intraday = intraday_frames.get(ticker, pd.DataFrame())
-        combined, data_as_of, data_error = _build_partial_daily(daily, intraday, snapshot_at)
+        combined, data_as_of, data_error = _build_partial_daily(daily, intraday, now)
         base = {
             "Symbol": symbol,
             "Company": str(item.Company),
@@ -483,10 +483,10 @@ def render_momentum_intelligence(master: pd.DataFrame) -> None:
     def _momentum_fragment():
         now = datetime.now(IST)
         with st.spinner("Refreshing latest completed Daily and Weekly MACD candles for 221 F&O stocks…"):
-            daily_frame, daily_valid, errors = _fetch_universe_snapshot(master, now, sector_zones, microsector_zones)
+            daily_frame, daily_valid, errors = _fetch_live_daily(master, now, sector_zones, microsector_zones)
             weekly_frame, weekly_valid, weekly_errors = _fetch_live_weekly(master, now, sector_zones, microsector_zones)
-        daily_payload = {"records": daily_frame.to_dict("records"), "snapshot_at": now.isoformat(), "captured_at": now.isoformat(), "source": "Yahoo Finance · latest completed candles", "stocks_with_usable_data": daily_valid, "master_rows": len(master)}
-        weekly_payload = {"records": weekly_frame.to_dict("records"), "snapshot_at": now.isoformat(), "captured_at": now.isoformat(), "source": "Yahoo Finance · latest completed candles", "stocks_with_usable_data": weekly_valid, "master_rows": len(master)}
+        daily_payload = {"records": daily_frame.to_dict("records"), "now": now.isoformat(), "refreshed_at": now.isoformat(), "source": "Yahoo Finance · latest completed candles", "stocks_with_usable_data": daily_valid, "master_rows": len(master)}
+        weekly_payload = {"records": weekly_frame.to_dict("records"), "now": now.isoformat(), "refreshed_at": now.isoformat(), "source": "Yahoo Finance · latest completed candles", "stocks_with_usable_data": weekly_valid, "master_rows": len(master)}
         daily_tab, weekly_tab = st.tabs(["Daily MACD", "Weekly MACD"])
         with daily_tab:
             _render_signal_table(daily_payload, "Daily")
@@ -498,12 +498,12 @@ def render_momentum_intelligence(master: pd.DataFrame) -> None:
             st.warning("No usable Daily MACD data was returned. Check the market-data source.")
         if weekly_valid == 0:
             st.warning("No usable Weekly MACD data was returned. Check the market-data source.")
-        st.caption("Signals refresh automatically every 60 seconds. During market hours, the current Daily candle is built from completed 5-minute bars only; outside market hours, the latest completed Daily candle is used. Weekly MACD is calculated independently from Friday-ending weekly closes. No scheduled snapshot or timed capture is used.")
+        st.caption("Signals refresh automatically every 60 seconds. During market hours, the current Daily candle is built from completed 5-minute bars only; outside market hours, the latest completed Daily candle is used. Weekly MACD is calculated independently from Friday-ending weekly closes. No scheduled saved state or timed capture is used.")
     _momentum_fragment()
 
-def _fetch_weekly_from_daily_cache(
+def _fetch_live_weekly(
     master: pd.DataFrame,
-    snapshot_at: datetime,
+    now: datetime,
     sector_zones: dict[str, str] | None = None,
     microsector_zones: dict[str, str] | None = None,
 ) -> tuple[pd.DataFrame, int, list[str]]:
@@ -524,7 +524,7 @@ def _fetch_weekly_from_daily_cache(
             symbol = ticker.removesuffix(".NS")
             daily = _normalise_daily(_ticker_frame(daily_raw, ticker, len(batch)))
             intraday = _normalise_intraday(_ticker_frame(intra_raw, ticker, len(batch)))
-            combined, data_as_of, data_error = _build_partial_daily(daily, intraday, snapshot_at)
+            combined, data_as_of, data_error = _build_partial_daily(daily, intraday, now)
             weekly = _weekly_close_frame(combined)
             result = calculate_smart_reentry(weekly["Close"], weekly["Date"]) if not weekly.empty else {
                 "signal": "INSUFFICIENT DATA", "position": "FLAT", "histogram": "—",
