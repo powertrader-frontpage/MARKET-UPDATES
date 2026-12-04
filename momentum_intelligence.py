@@ -536,18 +536,30 @@ def _render_signal_table(payload: dict | None, timeframe: str) -> None:
         st.warning("The saved snapshot contains no stock rows.")
         return
 
+    legacy_snapshot = "Qualified signal" not in frame.columns
+    if legacy_snapshot:
+        # Never reinterpret historical raw MACD events using today's rotation zones.
+        frame["Sector zone"] = "Not captured"
+        frame["Microsector zone"] = "Not captured"
+        frame["Qualified signal"] = "LEGACY · NOT QUALIFIED"
+        frame["Qualified event at snapshot"] = None
+        frame["Rotation eligibility"] = "NOT QUALIFIED"
+        frame["Eligibility reason"] = "This snapshot predates the sector/microsector alignment filter."
+
     snapshot_at = payload.get("snapshot_at", "Unknown")
     captured_at = payload.get("captured_at", "Unknown")
     st.caption(
         f"Signal cutoff: {snapshot_at} · Captured: {captured_at} · Source: {payload.get('source', 'Unknown')} · "
         f"Usable data: {payload.get('stocks_with_usable_data', 0)}/{payload.get('master_rows', len(frame))} stocks"
     )
+    if legacy_snapshot:
+        st.warning("This is a legacy snapshot from before sector–microsector alignment was added. Its historical BUY/SELL events are not qualified and must not be treated as eligible signals.")
     counts = frame["Qualified event at snapshot"].dropna().value_counts() if "Qualified event at snapshot" in frame else pd.Series(dtype=int)
     metrics = st.columns(6)
     for col, signal_name in zip(metrics, SIGNAL_ORDER):
         col.metric(signal_name, int(counts.get(signal_name, 0)))
 
-    filter_options = ["All"] + SIGNAL_ORDER + [f"BLOCKED · {name}" for name in ("BUY", "RE-BUY", "SELL", "RE-SELL")] + ["NO SIGNAL", "INSUFFICIENT DATA"]
+    filter_options = ["All"] + SIGNAL_ORDER + [f"BLOCKED · {name}" for name in ("BUY", "RE-BUY", "SELL", "RE-SELL")] + ["NO SIGNAL", "INSUFFICIENT DATA", "LEGACY · NOT QUALIFIED"]
     selected = st.selectbox(
         f"Filter {timeframe.lower()} signals",
         filter_options,
@@ -557,9 +569,10 @@ def _render_signal_table(payload: dict | None, timeframe: str) -> None:
     if selected != "All":
         view = view[view["Qualified signal"].astype(str).eq(selected)]
     display_columns = [
-        "Symbol", "Company", "Sector", "Microsector", "Signal", "Model state",
+        "Symbol", "Company", "Sector", "Microsector", "Sector zone", "Microsector zone",
+        "Signal", "Qualified signal", "Rotation eligibility", "Eligibility reason", "Model state",
         "Histogram", "Last signal date", "Price", "MACD", "Signal line",
-        "Event at snapshot", "Data as of", "Data status",
+        "Event at snapshot", "Qualified event at snapshot", "Data as of", "Data status",
     ]
     display_columns = [column for column in display_columns if column in view.columns]
     if view.empty:
