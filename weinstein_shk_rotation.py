@@ -77,20 +77,22 @@ def _download_prices(tickers: tuple[str, ...]) -> pd.DataFrame:
 
 
 def _stc(close: pd.Series) -> pd.Series:
+    """Match the user's Pine STC recursion (EMA 26/50, length 12, alpha 0.5)."""
     close = pd.to_numeric(close, errors="coerce").astype(float)
-    fast = close.ewm(span=STC_FAST, adjust=False).mean()
-    slow = close.ewm(span=STC_SLOW, adjust=False).mean()
-    macd = fast - slow
-    low_macd = macd.rolling(STC_LENGTH, min_periods=STC_LENGTH).min()
-    high_macd = macd.rolling(STC_LENGTH, min_periods=STC_LENGTH).max()
-    macd_range = high_macd - low_macd
-    first = ((macd - low_macd) / macd_range.replace(0, np.nan) * 100)
-    first = first.ffill()
+    macd = close.ewm(span=STC_FAST, adjust=False).mean() - close.ewm(
+        span=STC_SLOW, adjust=False
+    ).mean()
+    lowest = macd.rolling(STC_LENGTH, min_periods=STC_LENGTH).min()
+    highest = macd.rolling(STC_LENGTH, min_periods=STC_LENGTH).max()
+    macd_range = highest - lowest
+    first = ((macd - lowest) / macd_range.replace(0, np.nan) * 100).ffill()
     second = first.ewm(alpha=STC_ALPHA, adjust=False).mean()
-    low_second = second.rolling(STC_LENGTH, min_periods=STC_LENGTH).min()
-    high_second = second.rolling(STC_LENGTH, min_periods=STC_LENGTH).max()
-    second_range = high_second - low_second
-    second_scaled = ((second - low_second) / second_range.replace(0, np.nan) * 100).ffill()
+    lowest_second = second.rolling(STC_LENGTH, min_periods=STC_LENGTH).min()
+    highest_second = second.rolling(STC_LENGTH, min_periods=STC_LENGTH).max()
+    second_range = highest_second - lowest_second
+    second_scaled = (
+        (second - lowest_second) / second_range.replace(0, np.nan) * 100
+    ).ffill()
     return second_scaled.ewm(alpha=STC_ALPHA, adjust=False).mean().clip(0, 100)
 
 
@@ -145,40 +147,74 @@ def _latest_signal(close: pd.Series, timeframe: str, stage_length: int):
     min_rows = max(stage_length + 25, STC_LENGTH * 3 + STC_SLOW)
     if len(close) < min_rows:
         return None
-    stage = _stage(close, stage_length)
+    stages = _stage(close, stage_length)
     stc = _stc(close)
-    valid = pd.DataFrame({"Close": close, "Stage": stage, "STC": stc}).dropna()
+    valid = pd.DataFrame({"Close": close, "Stage": stages, "STC": stc}).dropna()
     if len(valid) < 3:
         return None
+
+    position = None
+    last_exit = None
+    latest_event = "WAIT"
+    latest_warning = ""
+    for i in range(2, len(valid)):
+        previous = valid.iloc[i - 1]
+        current = valid.iloc[i]
+        prior_stc = valid["STC"].iloc[i - 2]
+        current_stc = float(current["STC"])
+        previous_stc = float(previous["STC"])
+        green = current_stc > previous_stc
+        red = current_stc < previous_stc
+        was_green = previous_stc > float(prior_stc)
+        was_red = previous_stc < float(prior_stc)
+        buy_turn = green and was_red and previous_stc < 20
+        sell_turn = red and was_green and previous_stc > 80
+        stage_now, stage_before = str(current["Stage"]), str(previous["Stage"])
+        event = "WAIT"
+
+        if position == "LONG":
+            if stage_now != "Stage 2" and stage_before == "Stage 2":
+                event, position, last_exit = "EXIT BUY", None, "EXIT BUY"
+            elif red:
+                latest_warning = "Exit Buy Warning"
+        elif position == "SHORT":
+            if stage_now != "Stage 4" and stage_before == "Stage 4":
+                event, position, last_exit = "EXIT SELL", None, "EXIT SELL"
+            elif green:
+                latest_warning = "Exit Sell Warning"
+        else:
+            if stage_now == "Stage 2" and buy_turn:
+                event = "RE-BUY" if last_exit == "EXIT BUY" else "BUY"
+                position, latest_warning = "LONG", ""
+            elif stage_now == "Stage 4" and sell_turn:
+                event = "RE-SELL" if last_exit == "EXIT SELL" else "SELL"
+                position, latest_warning = "SHORT", ""
+        if event != "WAIT":
+            latest_event = event
+        elif i == len(valid) - 1:
+            latest_event = "WAIT"
+
     previous, current = valid.iloc[-2], valid.iloc[-1]
-    stc_green = current["STC"] > previous["STC"]
-    stc_red = current["STC"] < previous["STC"]
-    previous_green = previous["STC"] > valid["STC"].iloc[-3]
-    previous_red = previous["STC"] < valid["STC"].iloc[-3]
-    buy_turn = stc_green and previous_red and previous["STC"] < 20
-    sell_turn = stc_red and previous_green and previous["STC"] > 80
-    stage_now, stage_before = str(current["Stage"]), str(previous["Stage"])
-    signal = "WAIT"
-    warning = ""
-    if stage_now != "Stage 2" and stage_before == "Stage 2":
-        signal = "EXIT BUY"
-    elif stage_now != "Stage 4" and stage_before == "Stage 4":
-        signal = "EXIT SELL"
-    elif stage_now == "Stage 2" and buy_turn:
-        signal = "BUY"
-    elif stage_now == "Stage 4" and sell_turn:
-        signal = "SELL"
-    elif stage_now == "Stage 2" and stc_red:
-        warning = "Exit Buy Warning"
-    elif stage_now == "Stage 4" and stc_green:
-        warning = "Exit Sell Warning"
+    direction = (
+        "Green" if current["STC"] > previous["STC"]
+        else "Red" if current["STC"] < previous["STC"] else "Flat"
+    )
+    # A warning is only shown while a position remains open and STC has
+    # reversed against it before Weinstein confirms the exit.
+    if position == "LONG" and direction == "Red":
+        latest_warning = "Exit Buy Warning"
+    elif position == "SHORT" and direction == "Green":
+        latest_warning = "Exit Sell Warning"
+    else:
+        latest_warning = ""
     return {
-        "Signal": signal,
-        "STC Warning": warning or "—",
-        "Stage": stage_now,
-        "Previous Stage": stage_before,
+        "Signal": latest_event,
+        "STC Warning": latest_warning or "—",
+        "Position State": "LONG" if position == "LONG" else "SHORT" if position == "SHORT" else "FLAT",
+        "Stage": str(current["Stage"]),
+        "Previous Stage": str(previous["Stage"]),
         "STC": round(float(current["STC"]), 2),
-        "STC Direction": "Green" if stc_green else "Red" if stc_red else "Flat",
+        "STC Direction": direction,
         "Close": round(float(current["Close"]), 2),
         "Signal Date": pd.Timestamp(valid.index[-1]).strftime("%d %b %Y"),
     }
@@ -249,14 +285,8 @@ def render_weinstein_shk_rotation(master: pd.DataFrame | None = None):
             "- **Exit:** Weinstein stage invalidation is the confirmed exit; STC reversal first is an early warning.\n"
             "- **Re-buy / Re-sell:** Fresh qualifying STC reversal after an exit, while the same Weinstein stage remains valid.\n"
             "- **Group filter:** both sector and microsector must be Leading/Improving for BUY, or Weakening/Lagging for SELL.\n"
-            "- **Base filter:** minimum base duration 4 weeks; minimum advance defaults to 10% (5–20% setting)."
+            "- **Weinstein stage:** daily uses a 150-session proxy; weekly uses the classic 30-week average."
         )
-    min_advance = st.slider(
-        "Minimum advance between bases (%)", min_value=5, max_value=20,
-        value=10, step=1, key="shk_minimum_advance",
-        help="The first breakout is exempt. This control is retained for the Weinstein base screen.",
-    )
-    st.caption(f"Selected minimum advance: {min_advance}% · Minimum base duration: 4 completed weeks")
     if st.button("Scan / refresh 221 F&O stocks", type="primary", key="shk_scan_refresh"):
         _download_prices.clear()
         st.session_state.pop("shk_rotation_results", None)
