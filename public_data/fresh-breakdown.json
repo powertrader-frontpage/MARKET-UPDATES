@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "dataset": "fresh-breakdown",
+  "generated_at": "2026-12-05T12:37:23.947601+05:30",
+  "timezone": "Asia/Kolkata",
+  "source": "Canonical Market Intelligence Terminal",
+  "record_count": 2,
+  "content_sha256": "70323ab8465d9f2710b780d245b130836b6186d044c89342c98764cbb99a4d63",
+  "metadata": {
+    "universe": "221 canonical F&O stocks",
+    "qualifying_stocks": 2,
+    "benchmark": "NIFTY 500",
+    "benchmark_1m_return_pct": 6.864459999242012,
+    "confirmation": "All six strict checks required"
+  },
+  "records": [
+    {
+      "Rank": 1,
+      "Stock": "CROMPTON",
+      "Sector": "Infrastructure",
+      "Sector zone": "Lagging",
+      "Microsector": "Appliances & Consumer Electronics",
+      "Microsector zone": "Lagging",
+      "Price": 192.0,
+      "EMA 20": 208.8963603288,
+      "Volume ratio": 2.2227790673,
+      "Relative strength vs NIFTY 500 (pp)": -9.8947630295,
+      "Prior 20D low": 192.8099975586,
+      "Breakdown depth %": 0.4201014309,
+      "Fresh breakdown date": "04 Dec 2026",
+      "Confirmation status": "Confirmed · all 6 checks",
+      "Breakdown strength score": 20.1279055407
+    },
+    {
+      "Rank": 2,
+      "Stock": "VMM",
+      "Sector": "Consumption",
+      "Sector zone": "Lagging",
+      "Microsector": "Brick & Mortar Retail",
+      "Microsector zone": "Lagging",
+      "Price": 88.8499984741,
+      "EMA 20": 93.6318632738,
+      "Volume ratio": 2.7062037151,
+      "Relative strength vs NIFTY 500 (pp)": -8.9041496755,
+      "Prior 20D low": 89.3199996948,
+      "Breakdown depth %": 0.5261993085,
+      "Fresh breakdown date": "04 Dec 2026",
+      "Confirmation status": "Confirmed · all 6 checks",
+      "Breakdown strength score": 19.8210305603
+    }
+  ]
+}
