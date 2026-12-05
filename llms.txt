@@ -1,10 +1,19 @@
 # Canonical Market Intelligence Terminal
 
-Public machine-readable data index:
-https://raw.githubusercontent.com/powertrader-frontpage/MARKET-UPDATES/phase1-canonical-microsector-preview/public_data/index.json
+Public machine-readable dataset index:
+https://raw.githubusercontent.com/powertrader-frontpage/MARKET-UPDATES/canonical-public-data/public_data/index.json
 
-Current public dataset:
-- Canonical F&O stock classifications (CSV): https://raw.githubusercontent.com/powertrader-frontpage/MARKET-UPDATES/phase1-canonical-microsector-preview/public_data/stock-classifications.csv
-- Canonical F&O stock classifications (JSON): https://raw.githubusercontent.com/powertrader-frontpage/MARKET-UPDATES/phase1-canonical-microsector-preview/public_data/stock-classifications.json
+Canonical stock classifications:
+- CSV: https://raw.githubusercontent.com/powertrader-frontpage/MARKET-UPDATES/canonical-public-data/public_data/stock-classifications.csv
+- JSON: https://raw.githubusercontent.com/powertrader-frontpage/MARKET-UPDATES/canonical-public-data/public_data/stock-classifications.json
 
-The dataset contains 221 unique F&O stocks across 11 sectors and 54 microsectors. Data is static and read-only. It is not a live API. Consult the index for schema and freshness metadata.
+Dynamic dashboard snapshots (CSV and JSON):
+- Sector rotation: public_data/sector-rotation.csv and public_data/sector-rotation.json
+- Microsector rotation: public_data/microsector-rotation.csv and public_data/microsector-rotation.json
+- F&O stock rotation: public_data/stock-rotation.csv and public_data/stock-rotation.json
+- HVQ/PPV scan: public_data/hvq-ppv.csv and public_data/hvq-ppv.json
+- Daily MACD: public_data/momentum-daily.csv and public_data/momentum-daily.json
+- Weekly MACD: public_data/momentum-weekly.csv and public_data/momentum-weekly.json
+- Fresh breakdown: public_data/fresh-breakdown.csv and public_data/fresh-breakdown.json
+
+Dynamic files appear after the relevant dashboard section has successfully refreshed and the publisher has a write-enabled GitHub token. The JSON generated_at field reports the last successful publication. Publication is throttled to limit repository commits. Data is static and read-only, not a live API. Only 221 canonical F&O stocks, 11 sectors and 54 microsectors are in scope. Credentials and private configuration are not published.
