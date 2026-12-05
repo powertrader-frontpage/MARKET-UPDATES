@@ -250,8 +250,8 @@ def _latest_signal(close: pd.Series, timeframe: str, stage_length: int):
         red = current_stc < previous_stc
         was_green = previous_stc > float(prior_stc)
         was_red = previous_stc < float(prior_stc)
-        buy_turn = green and was_red and previous_stc < 20
-        sell_turn = red and was_green and previous_stc > 80
+        buy_turn = green and was_red
+        sell_turn = red and was_green
         stage_now, stage_before = str(current["Stage"]), str(previous["Stage"])
         event = "WAIT"
 
@@ -369,11 +369,11 @@ def render_weinstein_shk_rotation(master: pd.DataFrame | None = None):
 
     with st.expander("Signal rules", expanded=False):
         st.markdown(
-            "- **BUY:** Stage 2 + STC turns red-to-green with the previous STC below 20.\n"
-            "- **SELL:** Stage 4 + STC turns green-to-red with the previous STC above 80.\n"
+            "- **BUY:** Stage 2 + STC turns red-to-green (no 20-level restriction).\n"
+            "- **SELL:** Stage 4 + STC turns green-to-red (no 80-level restriction).\n"
             "- **Exit:** Weinstein stage invalidation is the confirmed exit; STC reversal first is an early warning.\n"
             "- **BUY eligibility also requires a completed Stage 2 base breakout.**\n"
-            "- **Re-buy / Re-sell:** Fresh qualifying STC reversal after an exit, while the same Weinstein stage remains valid.\n"
+            "- **Re-buy / Re-sell:** Fresh STC colour reversal after an exit, while the same Weinstein stage remains valid.\n"
             "- **Group filter:** both sector and microsector must be Leading/Improving for BUY, or Weakening/Lagging for SELL.\n"
             "- **Base:** minimum 4 completed weeks; first breakout exempt from the advance filter; later breakouts require the selected 5–20% advance (10% default).\n"
             "- **Weinstein stage:** daily uses a 150-session proxy; weekly uses the classic 30-week average."
