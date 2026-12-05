@@ -33,7 +33,7 @@ def _publish_rotation(baskets, master):
     micro_rows = [{"Microsector": k, "Sector": baskets[k][0], "Zone": v,
                    "Weekly relative strength (pp)": strengths.get(f"__MICRO__{k}")}
                   for k, v in sorted(micros.items())]
-    stock_rows = master.copy()
+    stock_rows = master[["Company", "Symbol", "Sector", "Microsector"]].copy()
     stock_rows["Sector zone"] = stock_rows["Sector"].map(sectors).fillna("Insufficient data")
     stock_rows["Microsector zone"] = stock_rows["Microsector"].map(micros).fillna("Insufficient data")
     meta = {"universe": "221 canonical F&O stocks", "stocks": len(master),
@@ -127,7 +127,7 @@ def _publish_fresh_breakdown(baskets, master, sector_zones, micro_zones):
             continue
         depth = (low20 - price) / low20 * 100 if low20 else 0.0
         score = max(0.0, depth) * 2.0 + max(0.0, -relative) * 1.5 + vol_ratio * 2.0
-        rows.append({"Stock": symbol, "Sector": ", ".join(sectors), "Sector zone": ", ".join(sz),
+        rows.append({"Stock": symbol.removesuffix(".NS"), "Sector": ", ".join(sectors), "Sector zone": ", ".join(sz),
                      "Microsector": ", ".join(micros), "Microsector zone": ", ".join(mz),
                      "Price": price, "EMA 20": ema, "Volume ratio": vol_ratio,
                      "Relative strength vs NIFTY 500 (pp)": relative, "Prior 20D low": low20,
