@@ -522,39 +522,95 @@ def render_weinstein_shk_rotation(master: pd.DataFrame | None = None):
                 st.info(f"No {label.lower()} signals are currently available. Check source history and refresh.")
                 continue
             eligible_frame = frame[frame["Group Filter"].isin(["BUY eligible", "SELL eligible"])].copy()
-            counts = eligible_frame["Signal"].value_counts()
-            cols = st.columns(4)
-            for col, name in zip(cols, ("BUY", "RE-BUY", "SELL", "RE-SELL")):
-                col.metric(name, int(counts.get(name, 0)))
+
+            # Put the user's immediate decision first; retain full diagnostics below.
+            entry_exit = {"BUY", "RE-BUY", "SELL", "RE-SELL", "EXIT BUY", "EXIT SELL"}
+            def _action_label(row):
+                signal = str(row.get("Signal", "WAIT"))
+                position = str(row.get("Position State", "FLAT"))
+                warning = str(row.get("STC Warning", ""))
+                if signal in entry_exit:
+                    return signal
+                if position == "LONG":
+                    return "EXIT BUY WARNING" if warning == "Exit Buy Warning" else "HOLD LONG"
+                if position == "SHORT":
+                    return "EXIT SELL WARNING" if warning == "Exit Sell Warning" else "HOLD SHORT"
+                return "WAIT"
+
+            eligible_frame["ACTION NOW"] = eligible_frame.apply(_action_label, axis=1)
+            action_order = ["BUY", "RE-BUY", "SELL", "RE-SELL", "EXIT BUY", "EXIT SELL"]
+            action_counts = eligible_frame["ACTION NOW"].value_counts()
+            st.subheader("Action Board")
+            metric_cols = st.columns(6)
+            for col, name in zip(metric_cols, action_order):
+                col.metric(name, int(action_counts.get(name, 0)))
+            warning_count = int(eligible_frame["ACTION NOW"].isin(["EXIT BUY WARNING", "EXIT SELL WARNING"]).sum())
+            hold_count = int(eligible_frame["ACTION NOW"].isin(["HOLD LONG", "HOLD SHORT"]).sum())
+            wait_count = int(eligible_frame["ACTION NOW"].eq("WAIT").sum())
             st.caption(
-                f"Showing {len(eligible_frame)} group-eligible stocks only · "
-                f"{int((eligible_frame['Group Filter'] == 'BUY eligible').sum())} BUY eligible · "
-                f"{int((eligible_frame['Group Filter'] == 'SELL eligible').sum())} SELL eligible. "
-                "Stocks outside the sector/microsector filters are hidden."
+                f"Warnings: {warning_count} · Existing positions to hold: {hold_count} · "
+                f"No-trade WAIT: {wait_count} · Group-eligible universe: {len(eligible_frame)} stocks"
             )
-            signal_filter = st.multiselect(
-                f"Show {label.lower()} signals / states",
-                sorted(eligible_frame["Signal"].dropna().unique().tolist()),
-                default=sorted(eligible_frame["Signal"].dropna().unique().tolist()),
-                key=f"shk_signal_filter_{label.lower()}",
-            )
-            view = eligible_frame[eligible_frame["Signal"].isin(signal_filter)].copy()
-            preferred_columns = [
-                "Symbol", "Company", "Signal", "Signal Diagnostic", "Stage", "Stage Gate",
-                "Group Filter", "Sector Zone", "Microsector Zone", "Base Count",
-                "Base Breakout", "Base Eligible", "Base Gate", "Previous STC", "STC",
-                "STC Direction", "STC Turn", "STC Warning", "Position State",
-                "Close", "Signal Date",
-            ]
-            view = view[[column for column in preferred_columns if column in view.columns]]
-            st.dataframe(view, use_container_width=True, hide_index=True)
-            st.download_button(
-                f"Download {label.lower()} eligible stocks with diagnostics CSV",
-                view.to_csv(index=False).encode("utf-8"),
-                f"weinstein_shk_{label.lower()}_eligible_diagnostics.csv",
-                "text/csv",
-                key=f"shk_download_{label.lower()}",
-            )
+
+            actionable = eligible_frame[eligible_frame["ACTION NOW"].isin(action_order)].copy()
+            if actionable.empty:
+                st.info("NO NEW ENTRY OR CONFIRMED EXIT on this timeframe. Check the position and watch sections below.")
+            else:
+                st.markdown("**Take action / confirmed exit**")
+                action_view = actionable[[
+                    "ACTION NOW", "Symbol", "Company", "Stage", "Sector Zone",
+                    "Microsector Zone", "STC", "Close", "Signal Date"
+                ]].copy()
+                st.dataframe(action_view, use_container_width=True, hide_index=True)
+
+            warnings = eligible_frame[eligible_frame["ACTION NOW"].isin(["EXIT BUY WARNING", "EXIT SELL WARNING"])].copy()
+            if not warnings.empty:
+                st.markdown("**Early exit warnings — not confirmed exits**")
+                st.dataframe(warnings[[
+                    "ACTION NOW", "Symbol", "Position State", "Stage", "STC Warning",
+                    "Sector Zone", "Microsector Zone", "Close"
+                ]], use_container_width=True, hide_index=True)
+
+            with st.expander("Existing positions and WAIT watchlist", expanded=False):
+                managed = eligible_frame[eligible_frame["ACTION NOW"].isin(["HOLD LONG", "HOLD SHORT"])].copy()
+                if not managed.empty:
+                    st.markdown("**Hold / manage existing positions**")
+                    st.dataframe(managed[[
+                        "ACTION NOW", "Symbol", "Position State", "Stage", "STC",
+                        "Sector Zone", "Microsector Zone", "Close"
+                    ]], use_container_width=True, hide_index=True)
+                waiting = eligible_frame[eligible_frame["ACTION NOW"].eq("WAIT")].copy()
+                st.markdown(f"**WAIT — {len(waiting)} stocks; no trade now**")
+                if not waiting.empty:
+                    st.dataframe(waiting[[
+                        "Symbol", "Stage", "Signal Diagnostic", "Base Gate",
+                        "STC Turn", "Sector Zone", "Microsector Zone", "Close"
+                    ]], use_container_width=True, hide_index=True)
+
+            with st.expander("Full diagnostics and CSV export", expanded=False):
+                signal_filter = st.multiselect(
+                    f"Filter {label.lower()} actions",
+                    sorted(eligible_frame["ACTION NOW"].dropna().unique().tolist()),
+                    default=sorted(eligible_frame["ACTION NOW"].dropna().unique().tolist()),
+                    key=f"shk_signal_filter_{label.lower()}",
+                )
+                view = eligible_frame[eligible_frame["ACTION NOW"].isin(signal_filter)].copy()
+                preferred_columns = [
+                    "ACTION NOW", "Symbol", "Company", "Signal", "Signal Diagnostic",
+                    "Stage", "Stage Gate", "Group Filter", "Sector Zone", "Microsector Zone",
+                    "Base Count", "Base Breakout", "Base Eligible", "Base Gate",
+                    "Previous STC", "STC", "STC Direction", "STC Turn", "STC Warning",
+                    "Position State", "Close", "Signal Date",
+                ]
+                view = view[[column for column in preferred_columns if column in view.columns]]
+                st.dataframe(view, use_container_width=True, hide_index=True)
+                st.download_button(
+                    f"Download {label.lower()} diagnostics CSV",
+                    view.to_csv(index=False).encode("utf-8"),
+                    f"weinstein_shk_{label.lower()}_eligible_diagnostics.csv",
+                    "text/csv",
+                    key=f"shk_download_{label.lower()}",
+                )
     with tabs[2]:
         st.markdown(
             "**Daily Weinstein proxy:** 150-session moving average. **Weekly Weinstein:** 30-week moving average. "
