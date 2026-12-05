@@ -257,8 +257,8 @@ def _apply_group_filters(frame: pd.DataFrame) -> pd.DataFrame:
     buy_ok = out["Sector Zone"].isin(BUY_ZONES) & out["Microsector Zone"].isin(BUY_ZONES)
     sell_ok = out["Sector Zone"].isin(SELL_ZONES) & out["Microsector Zone"].isin(SELL_ZONES)
     out["Group Filter"] = np.select([buy_ok, sell_ok], ["BUY eligible", "SELL eligible"], default="WAIT")
-    out.loc[out["Signal"].isin(["BUY"]) & ~buy_ok, "Signal"] = "WAIT · GROUP FILTER"
-    out.loc[out["Signal"].isin(["SELL"]) & ~sell_ok, "Signal"] = "WAIT · GROUP FILTER"
+    out.loc[out["Signal"].isin(["BUY", "RE-BUY"]) & ~buy_ok, "Signal"] = "WAIT · GROUP FILTER"
+    out.loc[out["Signal"].isin(["SELL", "RE-SELL"]) & ~sell_ok, "Signal"] = "WAIT · GROUP FILTER"
     return out
 
 
