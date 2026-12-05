@@ -585,6 +585,7 @@ with st.sidebar:
             "Sector Leadership & Heatmap",
             "Historical Returns",
             "Research Tools",
+            "Weinstein SHK Rotation",
         ],
         index=0,
         key="mit_page_navigation",
@@ -5921,3 +5922,7 @@ if active_page == "News Intelligence":
         )
         st.caption("The rest of the Market Terminal remains available. Please share this exact error if it appears.")
 
+if active_page == "Weinstein SHK Rotation":
+    from weinstein_shk_rotation import render_weinstein_shk_rotation
+
+    render_weinstein_shk_rotation(CANONICAL_MICROSECTOR_MASTER)
