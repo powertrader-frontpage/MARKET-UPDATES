@@ -6,7 +6,7 @@ weekly Weinstein uses the classic 30-week average directly.
 """
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, time
 from zoneinfo import ZoneInfo
 
 import numpy as np
@@ -82,7 +82,7 @@ def _stc(close: pd.Series) -> pd.Series:
     macd = close.ewm(span=STC_FAST, adjust=False).mean() - close.ewm(
         span=STC_SLOW, adjust=False
     ).mean()
-    lowest = macd.rolling(STC_LENGTH, min_periods=STC_LENGTH).min()
+    lowest = macd.rolling(STC_LENGTH, min_periods=1).min()
     highest = macd.rolling(STC_LENGTH, min_periods=STC_LENGTH).max()
     macd_range = highest - lowest
     first = ((macd - lowest) / macd_range.replace(0, np.nan) * 100).ffill()
@@ -124,8 +124,10 @@ def _completed_daily(frame: pd.DataFrame) -> pd.DataFrame:
         return data
     # Yahoo daily history can include today's developing candle. Exclude it
     # using the India session date; the most recent completed session remains.
-    today = datetime.now(ZoneInfo("Asia/Kolkata")).date()
-    data = data[data["Date"].dt.date < today]
+    now = datetime.now(ZoneInfo("Asia/Kolkata"))
+    today = now.date()
+    if now.time() < time(16, 0):
+        data = data[data["Date"].dt.date < today]
     return data.reset_index(drop=True)
 
 
