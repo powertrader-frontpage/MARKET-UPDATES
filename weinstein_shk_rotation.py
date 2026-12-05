@@ -27,54 +27,91 @@ SELL_ZONES = {"Weakening", "Lagging"}
 
 
 @st.cache_data(ttl=300, show_spinner=False)
-def _download_prices(tickers: tuple[str, ...]) -> pd.DataFrame:
-    frames = []
-    for start in range(0, len(tickers), 60):
-        batch = list(tickers[start:start + 60])
+def _download_price_batch(batch: tuple[str, ...]) -> pd.DataFrame:
+    """Download and normalize one cached batch; retry transient Yahoo failures."""
+    raw = None
+    last_error = None
+    for attempt in range(3):
         try:
             raw = yf.download(
-                batch, period="3y", interval="1d", group_by="ticker",
+                list(batch), period="3y", interval="1d", group_by="ticker",
                 auto_adjust=True, actions=False, progress=False, threads=False,
+                timeout=25,
             )
-            if raw is None or raw.empty:
-                continue
-            for ticker in batch:
-                try:
-                    if isinstance(raw.columns, pd.MultiIndex):
-                        if ticker not in raw.columns.get_level_values(0):
-                            continue
-                        part = raw[ticker].copy()
-                    else:
-                        if len(batch) != 1:
-                            continue
-                        part = raw.copy()
-                    if "Close" not in part:
-                        continue
-                    part = part.reset_index()
-                    date_col = "Date" if "Date" in part.columns else "Datetime"
-                    if date_col not in part:
-                        continue
-                    part = part.rename(columns={date_col: "Date"})
-                    part["Date"] = pd.to_datetime(part["Date"], errors="coerce")
-                    if getattr(part["Date"].dt, "tz", None) is not None:
-                        part["Date"] = part["Date"].dt.tz_localize(None)
-                    for col in ("Open", "High", "Low", "Close", "Volume"):
-                        if col in part:
-                            part[col] = pd.to_numeric(part[col], errors="coerce")
-                    part = part.dropna(subset=["Date", "Close"]).sort_values("Date")
-                    if not part.empty:
-                        part["Ticker"] = ticker
-                        frames.append(part[["Date", "Ticker", "Open", "High", "Low", "Close", "Volume"]])
-                except Exception:
+            if raw is not None and not raw.empty:
+                break
+            last_error = "Yahoo Finance returned no rows"
+        except Exception as exc:
+            last_error = f"{type(exc).__name__}: {exc}"
+        if attempt < 2:
+            import time
+            time.sleep(1.5 * (attempt + 1))
+
+    frames = []
+    if raw is None or raw.empty:
+        raise RuntimeError(last_error or "Yahoo Finance returned empty history")
+
+    for ticker in batch:
+        try:
+            if isinstance(raw.columns, pd.MultiIndex):
+                if ticker not in raw.columns.get_level_values(0):
                     continue
+                part = raw[ticker].copy()
+            else:
+                if len(batch) != 1:
+                    continue
+                part = raw.copy()
+            if "Close" not in part:
+                continue
+            part = part.reset_index()
+            date_col = "Date" if "Date" in part.columns else "Datetime"
+            if date_col not in part:
+                continue
+            part = part.rename(columns={date_col: "Date"})
+            part["Date"] = pd.to_datetime(part["Date"], errors="coerce")
+            if getattr(part["Date"].dt, "tz", None) is not None:
+                part["Date"] = part["Date"].dt.tz_localize(None)
+            for col in ("Open", "High", "Low", "Close", "Volume"):
+                if col in part:
+                    part[col] = pd.to_numeric(part[col], errors="coerce")
+            part = part.dropna(subset=["Date", "Close"]).sort_values("Date")
+            if not part.empty:
+                part["Ticker"] = ticker
+                frames.append(part[["Date", "Ticker", "Open", "High", "Low", "Close", "Volume"]])
         except Exception:
             continue
+
     if not frames:
         return pd.DataFrame(columns=["Date", "Ticker", "Open", "High", "Low", "Close", "Volume"])
     return pd.concat(frames, ignore_index=True).drop_duplicates(
         ["Date", "Ticker"], keep="last"
     )
 
+
+def _download_prices(tickers: tuple[str, ...], progress=None) -> tuple[pd.DataFrame, list[str], list[str]]:
+    """Download 60-symbol batches with progress and explicit missing-symbol diagnostics."""
+    frames = []
+    errors = []
+    found = set()
+    batch_size = 40
+    batches = [tickers[i:i + batch_size] for i in range(0, len(tickers), batch_size)]
+    for index, batch in enumerate(batches, start=1):
+        try:
+            part = _download_price_batch(tuple(batch))
+            if not part.empty:
+                frames.append(part)
+                found.update(part["Ticker"].dropna().astype(str).unique())
+        except Exception as exc:
+            errors.append(f"Batch {index}/{len(batches)}: {type(exc).__name__}: {exc}")
+        if progress is not None:
+            progress(index / len(batches), f"Downloaded batch {index}/{len(batches)} · {len(found)}/{len(tickers)} stocks received")
+    missing = sorted(set(tickers) - found)
+    if not frames:
+        return pd.DataFrame(columns=["Date", "Ticker", "Open", "High", "Low", "Close", "Volume"]), missing, errors
+    prices = pd.concat(frames, ignore_index=True).drop_duplicates(
+        ["Date", "Ticker"], keep="last"
+    )
+    return prices, missing, errors
 
 def _stc(close: pd.Series) -> pd.Series:
     """Port the user's [SHK] Pine v5 STC recursion, including zero-range carry-forward."""
@@ -490,7 +527,21 @@ def render_weinstein_shk_rotation(master: pd.DataFrame | None = None):
             or st.session_state.get("shk_minimum_advance_used") != min_advance):
         with st.spinner("Downloading daily history and calculating independent Daily / Weekly signals…"):
             tickers = tuple(master["Yahoo_Symbol"].astype(str).tolist())
-            prices = _download_prices(tickers)
+            progress_bar = st.progress(0.0, text="Connecting to Yahoo Finance…")
+            try:
+                prices, missing_tickers, download_errors = _download_prices(tickers, progress_bar.progress)
+            finally:
+                progress_bar.empty()
+            if download_errors:
+                with st.expander("Download diagnostics", expanded=True):
+                    for message in download_errors:
+                        st.warning(message)
+            if missing_tickers:
+                st.warning(
+                    f"Partial price-history coverage: {len(missing_tickers)} of {len(tickers)} stocks "
+                    "did not return usable history. These symbols will remain missing; no substitute values are used."
+                )
+                st.caption("Missing Yahoo symbols: " + ", ".join(missing_tickers))
             if prices.empty:
                 st.error("Price history is unavailable. No sample or substitute values are displayed.")
                 return
