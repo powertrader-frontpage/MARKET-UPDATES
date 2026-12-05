@@ -7,6 +7,7 @@ weekly Weinstein uses the classic 30-week average directly.
 from __future__ import annotations
 
 from datetime import datetime, time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from zoneinfo import ZoneInfo
 
 import numpy as np
@@ -34,9 +35,9 @@ def _download_price_batch(batch: tuple[str, ...]) -> pd.DataFrame:
     for attempt in range(2):
         try:
             raw = yf.download(
-                list(batch), period="3y", interval="1d", group_by="ticker",
+                list(batch), period="1y", interval="1d", group_by="ticker",
                 auto_adjust=True, actions=False, progress=False, threads=False,
-                timeout=20,
+                timeout=15,
             )
             if raw is not None and not raw.empty:
                 break
@@ -89,22 +90,27 @@ def _download_price_batch(batch: tuple[str, ...]) -> pd.DataFrame:
 
 
 def _download_prices(tickers: tuple[str, ...], progress=None) -> tuple[pd.DataFrame, list[str], list[str]]:
-    """Download 60-symbol batches with progress and explicit missing-symbol diagnostics."""
+    """Download cached 60-symbol batches concurrently with explicit diagnostics."""
     frames = []
     errors = []
     found = set()
     batch_size = 60
-    batches = [tickers[i:i + batch_size] for i in range(0, len(tickers), batch_size)]
-    for index, batch in enumerate(batches, start=1):
-        try:
-            part = _download_price_batch(tuple(batch))
-            if not part.empty:
-                frames.append(part)
-                found.update(part["Ticker"].dropna().astype(str).unique())
-        except Exception as exc:
-            errors.append(f"Batch {index}/{len(batches)}: {type(exc).__name__}: {exc}")
-        if progress is not None:
-            progress(index / len(batches), f"Downloaded batch {index}/{len(batches)} · {len(found)}/{len(tickers)} stocks received")
+    batches = [tuple(tickers[i:i + batch_size]) for i in range(0, len(tickers), batch_size)]
+    with ThreadPoolExecutor(max_workers=min(4, len(batches) or 1)) as pool:
+        futures = {pool.submit(_download_price_batch, batch): index for index, batch in enumerate(batches, 1)}
+        completed = 0
+        for future in as_completed(futures):
+            index = futures[future]
+            try:
+                part = future.result()
+                if not part.empty:
+                    frames.append(part)
+                    found.update(part["Ticker"].dropna().astype(str).unique())
+            except Exception as exc:
+                errors.append(f"Batch {index}/{len(batches)}: {type(exc).__name__}: {exc}")
+            completed += 1
+            if progress is not None:
+                progress(completed / len(batches), f"Completed {completed}/{len(batches)} batches · {len(found)}/{len(tickers)} stocks received")
     missing = sorted(set(tickers) - found)
     if not frames:
         return pd.DataFrame(columns=["Date", "Ticker", "Open", "High", "Low", "Close", "Volume"]), missing, errors
@@ -393,8 +399,10 @@ def _latest_signal(close: pd.Series, timeframe: str, stage_length: int):
 
 def _build_timeframe_rows(master: pd.DataFrame, prices: pd.DataFrame, timeframe: str, minimum_advance_pct: float = 10.0):
     rows = []
+    # Split the price frame once; avoid rescanning all ~55k rows for every stock.
+    histories = {ticker: group.sort_values("Date") for ticker, group in prices.groupby("Ticker", sort=False)}
     for item in master.itertuples(index=False):
-        history = prices.loc[prices["Ticker"].eq(item.Yahoo_Symbol)].sort_values("Date")
+        history = histories.get(item.Yahoo_Symbol)
         if history.empty:
             continue
         daily = _completed_daily(history)
@@ -520,7 +528,7 @@ def render_weinstein_shk_rotation(master: pd.DataFrame | None = None):
     min_advance = st.slider("Minimum advance between bases (%)", 5, 20, 10, 1, key="shk_minimum_advance")
     st.caption(f"Base rule: minimum 4 completed weeks · first breakout exempt · subsequent advance ≥ {min_advance}%")
     if st.button("Scan / refresh 221 F&O stocks", type="primary", key="shk_scan_refresh"):
-        _download_prices.clear()
+        _download_price_batch.clear()
         st.session_state.pop("shk_rotation_results", None)
 
     if ("shk_rotation_results" not in st.session_state
