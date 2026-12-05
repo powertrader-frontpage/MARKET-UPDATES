@@ -384,7 +384,8 @@ def render_weinstein_shk_rotation(master: pd.DataFrame | None = None):
         _download_prices.clear()
         st.session_state.pop("shk_rotation_results", None)
 
-    if "shk_rotation_results" not in st.session_state:
+    if ("shk_rotation_results" not in st.session_state
+            or st.session_state.get("shk_minimum_advance_used") != min_advance):
         with st.spinner("Downloading daily history and calculating independent Daily / Weekly signals…"):
             tickers = tuple(master["Yahoo_Symbol"].astype(str).tolist())
             prices = _download_prices(tickers)
@@ -402,6 +403,7 @@ def render_weinstein_shk_rotation(master: pd.DataFrame | None = None):
                 st.warning(f"Sector/microsector rotation filters unavailable: {type(exc).__name__}: {exc}")
             daily_rows = _apply_group_filters(_build_timeframe_rows(master, prices, "Daily", min_advance))
             weekly_rows = _apply_group_filters(_build_timeframe_rows(master, prices, "Weekly", min_advance))
+            st.session_state["shk_minimum_advance_used"] = min_advance
             st.session_state["shk_rotation_results"] = {
                 "Daily": daily_rows,
                 "Weekly": weekly_rows,
