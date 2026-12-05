@@ -572,103 +572,16 @@ def render_weinstein_shk_rotation(master: pd.DataFrame | None = None):
             if frame.empty:
                 st.info(f"No {label.lower()} signals are currently available. Check source history and refresh.")
                 continue
-            eligible_frame = frame[frame["Group Filter"].isin(["BUY eligible", "SELL eligible"])].copy()
+            # One consolidated, colour-coded table per timeframe.
+            table = frame.copy()
 
-            # PE-selling comparison: preserve the strict two-timeframe rule and
-            # add a separate Daily-Stage-2-only view that removes ONLY the
-            # Weekly Stage 2 requirement. All other BUY gates remain identical.
-            if label == "Daily":
-                weekly_stage = weekly[["Symbol", "Stage"]].drop_duplicates("Symbol").rename(
-                    columns={"Stage": "Weekly Stage"}
-                ) if not weekly.empty else pd.DataFrame(columns=["Symbol", "Weekly Stage"])
-                pe_candidates = frame[
-                    frame["Signal"].isin(["BUY", "RE-BUY"])
-                    & frame["Stage"].eq("Stage 2")
-                    & frame["Group Filter"].eq("BUY eligible")
-                    & frame["Base Eligible"].fillna(False).astype(bool)
-                ].merge(weekly_stage, on="Symbol", how="left")
-                strict_pe = pe_candidates[pe_candidates["Weekly Stage"].eq("Stage 2")].copy()
-                daily_only_pe = pe_candidates.copy()
-                st.subheader("PE-Selling Candidate Comparison")
-                st.caption(
-                    "Both views require Daily Stage 2, a fresh Daily BUY / RE-BUY, "
-                    "Leading/Improving sector AND microsector, and a passed base. "
-                    "The right-hand view removes only the Weekly Stage 2 filter."
-                )
-                strict_col, relaxed_col = st.columns(2)
-                candidate_cols = [
-                    "Symbol", "Signal", "Stage", "Weekly Stage", "Sector Zone",
-                    "Microsector Zone", "Base Gate", "STC Turn", "Close"
-                ]
-                with strict_col:
-                    st.markdown("**Strict: Daily + Weekly Stage 2**")
-                    st.metric("Candidates", len(strict_pe))
-                    st.dataframe(
-                        strict_pe[[c for c in candidate_cols if c in strict_pe.columns]],
-                        use_container_width=True, hide_index=True
-                    )
-                with relaxed_col:
-                    st.markdown("**Additional: Daily Stage 2 only**")
-                    st.metric("Candidates", len(daily_only_pe))
-                    st.dataframe(
-                        daily_only_pe[[c for c in candidate_cols if c in daily_only_pe.columns]],
-                        use_container_width=True, hide_index=True
-                    )
-                excluded_weekly = daily_only_pe[~daily_only_pe["Weekly Stage"].eq("Stage 2")]
-                st.caption(
-                    f"Additional candidates admitted by removing the weekly filter: {len(excluded_weekly)}. "
-                    "This is a broader watchlist, not the same confirmation strength as the strict list."
-                )
-
-                # CE-selling comparison: retain the strict Daily + Weekly Stage 4
-                # rule alongside a separate Daily-Stage-4-only view. Group and
-                # fresh STC sell-turn requirements remain unchanged.
-                ce_candidates = frame[
-                    frame["Signal"].isin(["SELL", "RE-SELL"])
-                    & frame["Stage"].eq("Stage 4")
-                    & frame["Group Filter"].eq("SELL eligible")
-                ].merge(weekly_stage, on="Symbol", how="left")
-                strict_ce = ce_candidates[ce_candidates["Weekly Stage"].eq("Stage 4")].copy()
-                daily_only_ce = ce_candidates.copy()
-                st.subheader("CE-Selling Candidate Comparison")
-                st.caption(
-                    "Both views require Daily Stage 4, a fresh Daily SELL / RE-SELL, "
-                    "and Weakening/Lagging sector AND microsector. "
-                    "The right-hand view removes only the Weekly Stage 4 filter."
-                )
-                strict_sell_col, relaxed_sell_col = st.columns(2)
-                sell_candidate_cols = [
-                    "Symbol", "Signal", "Stage", "Weekly Stage", "Sector Zone",
-                    "Microsector Zone", "STC Turn", "Close"
-                ]
-                with strict_sell_col:
-                    st.markdown("**Strict: Daily + Weekly Stage 4**")
-                    st.metric("Candidates", len(strict_ce))
-                    st.dataframe(
-                        strict_ce[[c for c in sell_candidate_cols if c in strict_ce.columns]],
-                        use_container_width=True, hide_index=True
-                    )
-                with relaxed_sell_col:
-                    st.markdown("**Additional: Daily Stage 4 only**")
-                    st.metric("Candidates", len(daily_only_ce))
-                    st.dataframe(
-                        daily_only_ce[[c for c in sell_candidate_cols if c in daily_only_ce.columns]],
-                        use_container_width=True, hide_index=True
-                    )
-                excluded_weekly_sell = daily_only_ce[~daily_only_ce["Weekly Stage"].eq("Stage 4")]
-                st.caption(
-                    f"Additional candidates admitted by removing the weekly Stage 4 filter: "
-                    f"{len(excluded_weekly_sell)}. This is a broader watchlist, not the same "
-                    "confirmation strength as the strict list."
-                )
-
-            # Put the user's immediate decision first; retain full diagnostics below.
-            entry_exit = {"BUY", "RE-BUY", "SELL", "RE-SELL", "EXIT BUY", "EXIT SELL"}
             def _action_label(row):
                 signal = str(row.get("Signal", "WAIT"))
                 position = str(row.get("Position State", "FLAT"))
                 warning = str(row.get("STC Warning", ""))
-                if signal in entry_exit:
+                if signal in {"BUY", "RE-BUY", "SELL", "RE-SELL", "EXIT BUY", "EXIT SELL"}:
+                    return signal
+                if signal.startswith("WAIT"):
                     return signal
                 if position == "LONG":
                     return "EXIT BUY WARNING" if warning == "Exit Buy Warning" else "HOLD LONG"
@@ -676,80 +589,46 @@ def render_weinstein_shk_rotation(master: pd.DataFrame | None = None):
                     return "EXIT SELL WARNING" if warning == "Exit Sell Warning" else "HOLD SHORT"
                 return "WAIT"
 
-            eligible_frame["ACTION NOW"] = eligible_frame.apply(_action_label, axis=1)
-            action_order = ["BUY", "RE-BUY", "SELL", "RE-SELL", "EXIT BUY", "EXIT SELL"]
-            action_counts = eligible_frame["ACTION NOW"].value_counts()
-            st.subheader("Action Board")
-            metric_cols = st.columns(6)
-            for col, name in zip(metric_cols, action_order):
-                col.metric(name, int(action_counts.get(name, 0)))
-            warning_count = int(eligible_frame["ACTION NOW"].isin(["EXIT BUY WARNING", "EXIT SELL WARNING"]).sum())
-            hold_count = int(eligible_frame["ACTION NOW"].isin(["HOLD LONG", "HOLD SHORT"]).sum())
-            wait_count = int(eligible_frame["ACTION NOW"].eq("WAIT").sum())
-            st.caption(
-                f"Warnings: {warning_count} · Existing positions to hold: {hold_count} · "
-                f"No-trade WAIT: {wait_count} · Group-eligible universe: {len(eligible_frame)} stocks"
+            table.insert(0, "ACTION", table.apply(_action_label, axis=1))
+            preferred_columns = [
+                "ACTION", "Symbol", "Company", "Stage", "Sector Zone",
+                "Microsector Zone", "Base Gate", "STC", "STC Turn",
+                "Position State", "Close", "Signal Date",
+            ]
+            display = table[[c for c in preferred_columns if c in table.columns]].copy()
+            display = display.sort_values(
+                by=["ACTION", "Symbol"],
+                key=lambda col: col.map({
+                    "BUY": 0, "RE-BUY": 1, "SELL": 2, "RE-SELL": 3,
+                    "EXIT BUY": 4, "EXIT SELL": 5,
+                    "EXIT BUY WARNING": 6, "EXIT SELL WARNING": 7,
+                    "HOLD LONG": 8, "HOLD SHORT": 9, "WAIT": 10,
+                    "WAIT · GROUP FILTER": 11, "WAIT · BASE FILTER": 12,
+                }).fillna(20) if col.name == "ACTION" else col,
             )
 
-            actionable = eligible_frame[eligible_frame["ACTION NOW"].isin(action_order)].copy()
-            if actionable.empty:
-                st.info("NO NEW ENTRY OR CONFIRMED EXIT on this timeframe. Check the position and watch sections below.")
-            else:
-                st.markdown("**Take action / confirmed exit**")
-                action_view = actionable[[
-                    "ACTION NOW", "Symbol", "Company", "Stage", "Sector Zone",
-                    "Microsector Zone", "STC", "Close", "Signal Date"
-                ]].copy()
-                st.dataframe(action_view, use_container_width=True, hide_index=True)
+            def _cell_colour(value):
+                value = str(value)
+                if value in {"BUY", "RE-BUY", "Leading", "Improving", "Pass", "LONG"}:
+                    return "background-color: #14532d; color: #dcfce7"
+                if value in {"SELL", "RE-SELL", "Lagging", "Weakening", "SHORT"}:
+                    return "background-color: #7f1d1d; color: #fee2e2"
+                if value.startswith("EXIT"):
+                    return "background-color: #78350f; color: #fef3c7"
+                if value.startswith("WAIT") or value in {"Unclassified", "Fail"}:
+                    return "background-color: #713f12; color: #fef9c3"
+                if value in {"HOLD LONG", "HOLD SHORT"}:
+                    return "background-color: #1e3a8a; color: #dbeafe"
+                return ""
 
-            warnings = eligible_frame[eligible_frame["ACTION NOW"].isin(["EXIT BUY WARNING", "EXIT SELL WARNING"])].copy()
-            if not warnings.empty:
-                st.markdown("**Early exit warnings — not confirmed exits**")
-                st.dataframe(warnings[[
-                    "ACTION NOW", "Symbol", "Position State", "Stage", "STC Warning",
-                    "Sector Zone", "Microsector Zone", "Close"
-                ]], use_container_width=True, hide_index=True)
+            styled = display.style.map(_cell_colour)
+            st.dataframe(styled, use_container_width=True, hide_index=True)
+            st.caption(
+                f"{label}: {len(display)} stocks with available history · "
+                f"Green = BUY / improving · Red = SELL / weakening · "
+                f"Amber = WAIT / exit warning · Blue = existing position"
+            )
 
-            with st.expander("Existing positions and WAIT watchlist", expanded=False):
-                managed = eligible_frame[eligible_frame["ACTION NOW"].isin(["HOLD LONG", "HOLD SHORT"])].copy()
-                if not managed.empty:
-                    st.markdown("**Hold / manage existing positions**")
-                    st.dataframe(managed[[
-                        "ACTION NOW", "Symbol", "Position State", "Stage", "STC",
-                        "Sector Zone", "Microsector Zone", "Close"
-                    ]], use_container_width=True, hide_index=True)
-                waiting = eligible_frame[eligible_frame["ACTION NOW"].eq("WAIT")].copy()
-                st.markdown(f"**WAIT — {len(waiting)} stocks; no trade now**")
-                if not waiting.empty:
-                    st.dataframe(waiting[[
-                        "Symbol", "Stage", "Signal Diagnostic", "Base Gate",
-                        "STC Turn", "Sector Zone", "Microsector Zone", "Close"
-                    ]], use_container_width=True, hide_index=True)
-
-            with st.expander("Full diagnostics and CSV export", expanded=False):
-                signal_filter = st.multiselect(
-                    f"Filter {label.lower()} actions",
-                    sorted(eligible_frame["ACTION NOW"].dropna().unique().tolist()),
-                    default=sorted(eligible_frame["ACTION NOW"].dropna().unique().tolist()),
-                    key=f"shk_signal_filter_{label.lower()}",
-                )
-                view = eligible_frame[eligible_frame["ACTION NOW"].isin(signal_filter)].copy()
-                preferred_columns = [
-                    "ACTION NOW", "Symbol", "Company", "Signal", "Signal Diagnostic",
-                    "Stage", "Stage Gate", "Group Filter", "Sector Zone", "Microsector Zone",
-                    "Base Count", "Base Breakout", "Base Eligible", "Base Gate",
-                    "Previous STC", "STC", "STC Direction", "STC Turn", "STC Warning",
-                    "Position State", "Close", "Signal Date",
-                ]
-                view = view[[column for column in preferred_columns if column in view.columns]]
-                st.dataframe(view, use_container_width=True, hide_index=True)
-                st.download_button(
-                    f"Download {label.lower()} diagnostics CSV",
-                    view.to_csv(index=False).encode("utf-8"),
-                    f"weinstein_shk_{label.lower()}_eligible_diagnostics.csv",
-                    "text/csv",
-                    key=f"shk_download_{label.lower()}",
-                )
     with tabs[2]:
         st.markdown(
             "**Daily Weinstein proxy:** 150-session moving average. **Weekly Weinstein:** 30-week moving average. "
