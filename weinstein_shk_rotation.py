@@ -365,16 +365,15 @@ def _apply_group_filters(frame: pd.DataFrame) -> pd.DataFrame:
     out.loc[out["Signal"].isin(["BUY", "RE-BUY"]) & ~base_ok, "Signal"] = "WAIT · BASE FILTER"
 
     diagnostics = []
-    for row in out.itertuples(index=False):
-        stage = str(getattr(row, "Stage", "Unclassified"))
-        group_filter = str(getattr(row, "_asdict")().get("Group_Filter", "WAIT"))
-        position = str(getattr(row, "_asdict")().get("Position_State", "FLAT"))
-        turn = str(getattr(row, "_asdict")().get("STC_Turn", "No fresh colour change"))
-        base_eligible = bool(getattr(row, "_asdict")().get("Base_Eligible", False))
-        sector_zone = str(getattr(row, "_asdict")().get("Sector_Zone", "Unclassified"))
-        micro_zone = str(getattr(row, "_asdict")().get("Microsector_Zone", "Unclassified"))
-        final_signal = str(getattr(row, "_asdict")().get("Signal", "WAIT"))
-        raw_signal = str(getattr(row, "_asdict")().get("Raw_Signal", "WAIT"))
+    for _, row in out.iterrows():
+        stage = str(row.get("Stage", "Unclassified"))
+        group_filter = str(row.get("Group Filter", "WAIT"))
+        position = str(row.get("Position State", "FLAT"))
+        turn = str(row.get("STC Turn", "No fresh colour change"))
+        base_eligible = bool(row.get("Base Eligible", False))
+        sector_zone = str(row.get("Sector Zone", "Unclassified"))
+        micro_zone = str(row.get("Microsector Zone", "Unclassified"))
+        final_signal = str(row.get("Signal", "WAIT"))
 
         if final_signal in {"BUY", "RE-BUY", "SELL", "RE-SELL", "EXIT BUY", "EXIT SELL"}:
             reason = f"Signal confirmed: {final_signal}"
@@ -386,26 +385,24 @@ def _apply_group_filters(frame: pd.DataFrame) -> pd.DataFrame:
             if group_filter != "BUY eligible":
                 reason = f"BUY blocked by group filter: sector {sector_zone}, microsector {micro_zone}"
             elif not base_eligible:
-                reason = "BUY blocked: Stage 2 base is not yet eligible (base count / breakout conditions not met)"
+                reason = "BUY blocked: Stage 2 base is not yet eligible (minimum duration / breakout count conditions not met)"
             elif turn != "Red → Green":
                 reason = f"Waiting for fresh STC Red → Green turn; latest STC turn: {turn}"
             else:
-                reason = "Stage 2, group and base pass; reviewing position-transition state"
+                reason = "Stage 2, group and base pass; no new position event was recorded"
         elif stage == "Stage 4":
             if group_filter != "SELL eligible":
                 reason = f"SELL blocked by group filter: sector {sector_zone}, microsector {micro_zone}"
             elif turn != "Green → Red":
                 reason = f"Waiting for fresh STC Green → Red turn; latest STC turn: {turn}"
             else:
-                reason = "Stage 4 and group pass; reviewing position-transition state"
+                reason = "Stage 4 and group pass; no new position event was recorded"
         else:
             reason = f"Weinstein {stage} is not an entry stage; BUY requires Stage 2 and SELL requires Stage 4"
-        if raw_signal.startswith("WAIT") and final_signal == raw_signal:
-            pass
         diagnostics.append(reason)
     out["Signal Diagnostic"] = diagnostics
     out["Stage Gate"] = np.where(out["Stage"].eq("Stage 2"), "BUY stage", np.where(out["Stage"].eq("Stage 4"), "SELL stage", "Not eligible"))
-    out["Base Gate"] = np.where(out["Base Eligible"].fillna(False), "Pass", "Fail")
+    out["Base Gate"] = np.where(out["Stage"].eq("Stage 2"), np.where(out["Base Eligible"].fillna(False), "Pass", "Fail"), "Not required")
     out["Group Gate"] = np.where(out["Group Filter"].eq("WAIT"), "Fail", "Pass")
     return out
 
