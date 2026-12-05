@@ -86,23 +86,16 @@ def _stc(close: pd.Series) -> pd.Series:
     highest = macd.rolling(STC_LENGTH, min_periods=STC_LENGTH).max()
     macd_range = highest - lowest
 
-    # Pine's CCCCC / DDD / DDDDDD / EEEEE are persistent recursive variables.
-    # Do not replace these with pandas ffill()/ewm(): the Pine script carries
-    # the prior value when a stochastic range is zero and smooths recursively.
+    # Pine's CCCCC and DDD are persistent recursive variables. Preserve the
+    # prior value when the first stochastic range is zero or not yet available.
     first_values = []
     first_smooth_values = []
-    second_values = []
-    final_values = []
     previous_first = 0.0
     previous_first_smooth = None
-    previous_second = 0.0
-    previous_final = None
-
     for i in range(len(close)):
-        lo = lowest.iloc[i]
-        hi_range = macd_range.iloc[i]
-        if pd.notna(lo) and pd.notna(hi_range) and hi_range > 0:
-            first_value = (float(macd.iloc[i]) - float(lo)) / float(hi_range) * 100.0
+        lo, width = lowest.iloc[i], macd_range.iloc[i]
+        if pd.notna(lo) and pd.notna(width) and width > 0:
+            first_value = (float(macd.iloc[i]) - float(lo)) / float(width) * 100.0
         else:
             first_value = previous_first
         previous_first = first_value
@@ -115,13 +108,19 @@ def _stc(close: pd.Series) -> pd.Series:
         previous_first_smooth = first_smooth
         first_smooth_values.append(first_smooth)
 
-        # The second stochastic is calculated from the smoothed first cycle.
-        second_series = pd.Series(first_smooth_values, index=close.index, dtype=float)
-        second_low = second_series.rolling(STC_LENGTH, min_periods=STC_LENGTH).min().iloc[i]
-        second_high = second_series.rolling(STC_LENGTH, min_periods=STC_LENGTH).max().iloc[i]
-        second_range = second_high - second_low if pd.notna(second_high) and pd.notna(second_low) else np.nan
-        if pd.notna(second_range) and second_range > 0:
-            second_value = (first_smooth - float(second_low)) / float(second_range) * 100.0
+    # Pine's DDDDDD / EEEEE second stochastic and recursive smoothing.
+    first_smooth_series = pd.Series(first_smooth_values, index=close.index, dtype=float)
+    second_low = first_smooth_series.rolling(STC_LENGTH, min_periods=STC_LENGTH).min()
+    second_high = first_smooth_series.rolling(STC_LENGTH, min_periods=STC_LENGTH).max()
+    second_range = second_high - second_low
+    second_values = []
+    final_values = []
+    previous_second = 0.0
+    previous_final = None
+    for i in range(len(close)):
+        lo, width = second_low.iloc[i], second_range.iloc[i]
+        if pd.notna(lo) and pd.notna(width) and width > 0:
+            second_value = (first_smooth_values[i] - float(lo)) / float(width) * 100.0
         else:
             second_value = previous_second
         previous_second = second_value
@@ -135,7 +134,6 @@ def _stc(close: pd.Series) -> pd.Series:
         final_values.append(final_value)
 
     return pd.Series(final_values, index=close.index, dtype=float).clip(0, 100)
-
 
 def _stage(close: pd.Series, ma_length: int) -> pd.Series:
     close = pd.to_numeric(close, errors="coerce")
