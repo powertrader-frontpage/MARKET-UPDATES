@@ -569,6 +569,48 @@ def render_weinstein_shk_rotation(master: pd.DataFrame | None = None):
                     "This is a broader watchlist, not the same confirmation strength as the strict list."
                 )
 
+                # CE-selling comparison: retain the strict Daily + Weekly Stage 4
+                # rule alongside a separate Daily-Stage-4-only view. Group and
+                # fresh STC sell-turn requirements remain unchanged.
+                ce_candidates = frame[
+                    frame["Signal"].isin(["SELL", "RE-SELL"])
+                    & frame["Stage"].eq("Stage 4")
+                    & frame["Group Filter"].eq("SELL eligible")
+                ].merge(weekly_stage, on="Symbol", how="left")
+                strict_ce = ce_candidates[ce_candidates["Weekly Stage"].eq("Stage 4")].copy()
+                daily_only_ce = ce_candidates.copy()
+                st.subheader("CE-Selling Candidate Comparison")
+                st.caption(
+                    "Both views require Daily Stage 4, a fresh Daily SELL / RE-SELL, "
+                    "and Weakening/Lagging sector AND microsector. "
+                    "The right-hand view removes only the Weekly Stage 4 filter."
+                )
+                strict_sell_col, relaxed_sell_col = st.columns(2)
+                sell_candidate_cols = [
+                    "Symbol", "Signal", "Stage", "Weekly Stage", "Sector Zone",
+                    "Microsector Zone", "STC Turn", "Close"
+                ]
+                with strict_sell_col:
+                    st.markdown("**Strict: Daily + Weekly Stage 4**")
+                    st.metric("Candidates", len(strict_ce))
+                    st.dataframe(
+                        strict_ce[[c for c in sell_candidate_cols if c in strict_ce.columns]],
+                        use_container_width=True, hide_index=True
+                    )
+                with relaxed_sell_col:
+                    st.markdown("**Additional: Daily Stage 4 only**")
+                    st.metric("Candidates", len(daily_only_ce))
+                    st.dataframe(
+                        daily_only_ce[[c for c in sell_candidate_cols if c in daily_only_ce.columns]],
+                        use_container_width=True, hide_index=True
+                    )
+                excluded_weekly_sell = daily_only_ce[~daily_only_ce["Weekly Stage"].eq("Stage 4")]
+                st.caption(
+                    f"Additional candidates admitted by removing the weekly Stage 4 filter: "
+                    f"{len(excluded_weekly_sell)}. This is a broader watchlist, not the same "
+                    "confirmation strength as the strict list."
+                )
+
             # Put the user's immediate decision first; retain full diagnostics below.
             entry_exit = {"BUY", "RE-BUY", "SELL", "RE-SELL", "EXIT BUY", "EXIT SELL"}
             def _action_label(row):
