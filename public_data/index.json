@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "project": "Canonical Market Intelligence Terminal",
+  "description": "Public read-only static datasets for the canonical Indian F&O dashboard. These are snapshots, not a live API.",
+  "branch": "phase1-canonical-microsector-preview",
+  "generated_at": "2026-12-05T06:42:13.894Z",
+  "universe": {
+    "stocks": 221,
+    "sectors": 11,
+    "microsectors": 54
+  },
+  "datasets": [
+    {
+      "id": "stock-classifications",
+      "title": "Canonical F&O stock classifications",
+      "format": "csv",
+      "url": "https://raw.githubusercontent.com/powertrader-frontpage/MARKET-UPDATES/phase1-canonical-microsector-preview/public_data/stock-classifications.csv",
+      "record_count": 221
+    },
+    {
+      "id": "stock-classifications-json",
+      "title": "Canonical F&O stock classifications",
+      "format": "json",
+      "url": "https://raw.githubusercontent.com/powertrader-frontpage/MARKET-UPDATES/phase1-canonical-microsector-preview/public_data/stock-classifications.json",
+      "record_count": 221
+    }
+  ],
+  "security": {
+    "access": "public read-only",
+    "credentials_included": false,
+    "write_access_required_to_modify": true
+  },
+  "freshness": "Classification data changes only when the canonical master is intentionally updated."
+}
