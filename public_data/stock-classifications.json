@@ -1,0 +1,1345 @@
+{
+  "schema_version": 1,
+  "dataset": "canonical_fno_stock_classifications",
+  "generated_at": "2026-12-05T06:42:13.894Z",
+  "source_file": "data/fno_sector_microsector_master.csv",
+  "counts": {
+    "stocks": 221,
+    "sectors": 11,
+    "microsectors": 54
+  },
+  "fields": [
+    "Company",
+    "Symbol",
+    "Sector",
+    "Microsector"
+  ],
+  "records": [
+    {
+      "Company": "Bharat Forge",
+      "Symbol": "BHARATFORG",
+      "Sector": "Auto",
+      "Microsector": "Auto Component Makers"
+    },
+    {
+      "Company": "Bosch",
+      "Symbol": "BOSCHLTD",
+      "Sector": "Auto",
+      "Microsector": "Auto Component Makers"
+    },
+    {
+      "Company": "Samvardhana Motherson International",
+      "Symbol": "MOTHERSON",
+      "Sector": "Auto",
+      "Microsector": "Auto Component Makers"
+    },
+    {
+      "Company": "Sansera Engineering",
+      "Symbol": "SANSERA",
+      "Sector": "Auto",
+      "Microsector": "Auto Component Makers"
+    },
+    {
+      "Company": "Sona BLW Precision Forgings",
+      "Symbol": "SONACOMS",
+      "Sector": "Auto",
+      "Microsector": "Auto Component Makers"
+    },
+    {
+      "Company": "Tube Investments of India",
+      "Symbol": "TIINDIA",
+      "Sector": "Auto",
+      "Microsector": "Auto Component Makers"
+    },
+    {
+      "Company": "UNO Minda",
+      "Symbol": "UNOMINDA",
+      "Sector": "Auto",
+      "Microsector": "Auto Component Makers"
+    },
+    {
+      "Company": "Bajaj Auto",
+      "Symbol": "BAJAJ-AUTO",
+      "Sector": "Auto",
+      "Microsector": "Auto Makers"
+    },
+    {
+      "Company": "Eicher Motors",
+      "Symbol": "EICHERMOT",
+      "Sector": "Auto",
+      "Microsector": "Auto Makers"
+    },
+    {
+      "Company": "Force Motors",
+      "Symbol": "FORCEMOT",
+      "Sector": "Auto",
+      "Microsector": "Auto Makers"
+    },
+    {
+      "Company": "Hero MotoCorp",
+      "Symbol": "HEROMOTOCO",
+      "Sector": "Auto",
+      "Microsector": "Auto Makers"
+    },
+    {
+      "Company": "Hyundai Motor India",
+      "Symbol": "HYUNDAI",
+      "Sector": "Auto",
+      "Microsector": "Auto Makers"
+    },
+    {
+      "Company": "Mahindra & Mahindra",
+      "Symbol": "M&M",
+      "Sector": "Auto",
+      "Microsector": "Auto Makers"
+    },
+    {
+      "Company": "Maruti Suzuki India",
+      "Symbol": "MARUTI",
+      "Sector": "Auto",
+      "Microsector": "Auto Makers"
+    },
+    {
+      "Company": "TVS Motor",
+      "Symbol": "TVSMOTOR",
+      "Sector": "Auto",
+      "Microsector": "Auto Makers"
+    },
+    {
+      "Company": "Tata Motors Passenger Vehicles",
+      "Symbol": "TMPV",
+      "Sector": "Auto",
+      "Microsector": "Auto Makers"
+    },
+    {
+      "Company": "Ashok Leyland",
+      "Symbol": "ASHOKLEY",
+      "Sector": "Auto",
+      "Microsector": "Commercial & Construction Vehicles"
+    },
+    {
+      "Company": "Ather Energy",
+      "Symbol": "ATHERENERG",
+      "Sector": "Auto",
+      "Microsector": "EV Makers"
+    },
+    {
+      "Company": "InterGlobe Aviation",
+      "Symbol": "INDIGO",
+      "Sector": "Consumption",
+      "Microsector": "Aviation & Shipping"
+    },
+    {
+      "Company": "Avenue Supermarts",
+      "Symbol": "DMART",
+      "Sector": "Consumption",
+      "Microsector": "Brick & Mortar Retail"
+    },
+    {
+      "Company": "Trent",
+      "Symbol": "TRENT",
+      "Sector": "Consumption",
+      "Microsector": "Brick & Mortar Retail"
+    },
+    {
+      "Company": "Vishal Mega Mart",
+      "Symbol": "VMM",
+      "Sector": "Consumption",
+      "Microsector": "Brick & Mortar Retail"
+    },
+    {
+      "Company": "Eternal",
+      "Symbol": "ETERNAL",
+      "Sector": "Consumption",
+      "Microsector": "E-Commerce & Digital Platforms"
+    },
+    {
+      "Company": "FSN E-Commerce Ventures (Nykaa)",
+      "Symbol": "NYKAA",
+      "Sector": "Consumption",
+      "Microsector": "E-Commerce & Digital Platforms"
+    },
+    {
+      "Company": "Info Edge (India)",
+      "Symbol": "NAUKRI",
+      "Sector": "Consumption",
+      "Microsector": "E-Commerce & Digital Platforms"
+    },
+    {
+      "Company": "Swiggy",
+      "Symbol": "SWIGGY",
+      "Sector": "Consumption",
+      "Microsector": "E-Commerce & Digital Platforms"
+    },
+    {
+      "Company": "Indian Hotels",
+      "Symbol": "INDHOTEL",
+      "Sector": "Consumption",
+      "Microsector": "Hotels, Restaurants & Travel"
+    },
+    {
+      "Company": "Jubilant Foodworks",
+      "Symbol": "JUBLFOOD",
+      "Sector": "Consumption",
+      "Microsector": "Hotels, Restaurants & Travel"
+    },
+    {
+      "Company": "Kalyan Jewellers",
+      "Symbol": "KALYANKJIL",
+      "Sector": "Consumption",
+      "Microsector": "Jewellery & Lifestyle"
+    },
+    {
+      "Company": "Titan Company",
+      "Symbol": "TITAN",
+      "Sector": "Consumption",
+      "Microsector": "Jewellery & Lifestyle"
+    },
+    {
+      "Company": "Page Industries",
+      "Symbol": "PAGEIND",
+      "Sector": "Consumption",
+      "Microsector": "Textiles & Apparels"
+    },
+    {
+      "Company": "GAIL (India)",
+      "Symbol": "GAIL",
+      "Sector": "Energy",
+      "Microsector": "Gas Transmission & Distribution"
+    },
+    {
+      "Company": "Petronet LNG",
+      "Symbol": "PETRONET",
+      "Sector": "Energy",
+      "Microsector": "Gas Transmission & Distribution"
+    },
+    {
+      "Company": "Bharat Petroleum",
+      "Symbol": "BPCL",
+      "Sector": "Energy",
+      "Microsector": "Oil Exploration, Refining & Marketing"
+    },
+    {
+      "Company": "Hindustan Petroleum",
+      "Symbol": "HINDPETRO",
+      "Sector": "Energy",
+      "Microsector": "Oil Exploration, Refining & Marketing"
+    },
+    {
+      "Company": "Indian Oil Corporation",
+      "Symbol": "IOC",
+      "Sector": "Energy",
+      "Microsector": "Oil Exploration, Refining & Marketing"
+    },
+    {
+      "Company": "Oil & Natural Gas Corporation",
+      "Symbol": "ONGC",
+      "Sector": "Energy",
+      "Microsector": "Oil Exploration, Refining & Marketing"
+    },
+    {
+      "Company": "Oil India",
+      "Symbol": "OIL",
+      "Sector": "Energy",
+      "Microsector": "Oil Exploration, Refining & Marketing"
+    },
+    {
+      "Company": "Reliance Industries",
+      "Symbol": "RELIANCE",
+      "Sector": "Energy",
+      "Microsector": "Oil Exploration, Refining & Marketing"
+    },
+    {
+      "Company": "Adani Energy Solutions",
+      "Symbol": "ADANIENSOL",
+      "Sector": "Energy",
+      "Microsector": "Power Transmission"
+    },
+    {
+      "Company": "Power Grid Corporation",
+      "Symbol": "POWERGRID",
+      "Sector": "Energy",
+      "Microsector": "Power Transmission"
+    },
+    {
+      "Company": "Adani Green Energy",
+      "Symbol": "ADANIGREEN",
+      "Sector": "Energy",
+      "Microsector": "Renewable & Hydro Power"
+    },
+    {
+      "Company": "NHPC",
+      "Symbol": "NHPC",
+      "Sector": "Energy",
+      "Microsector": "Renewable & Hydro Power"
+    },
+    {
+      "Company": "Adani Power",
+      "Symbol": "ADANIPOWER",
+      "Sector": "Energy",
+      "Microsector": "Thermal & Diversified Power"
+    },
+    {
+      "Company": "JSW Energy",
+      "Symbol": "JSWENERGY",
+      "Sector": "Energy",
+      "Microsector": "Thermal & Diversified Power"
+    },
+    {
+      "Company": "NTPC",
+      "Symbol": "NTPC",
+      "Sector": "Energy",
+      "Microsector": "Thermal & Diversified Power"
+    },
+    {
+      "Company": "Tata Power",
+      "Symbol": "TATAPOWER",
+      "Sector": "Energy",
+      "Microsector": "Thermal & Diversified Power"
+    },
+    {
+      "Company": "Patanjali Foods",
+      "Symbol": "PATANJALI",
+      "Sector": "FMCG",
+      "Microsector": "Agri Products, Tea & Sugar"
+    },
+    {
+      "Company": "Tata Consumer Products",
+      "Symbol": "TATACONSUM",
+      "Sector": "FMCG",
+      "Microsector": "Agri Products, Tea & Sugar"
+    },
+    {
+      "Company": "Colgate Palmolive India",
+      "Symbol": "COLPAL",
+      "Sector": "FMCG",
+      "Microsector": "Diversified FMCG & Personal Care"
+    },
+    {
+      "Company": "Dabur India",
+      "Symbol": "DABUR",
+      "Sector": "FMCG",
+      "Microsector": "Diversified FMCG & Personal Care"
+    },
+    {
+      "Company": "Godfrey Phillips India",
+      "Symbol": "GODFRYPHLP",
+      "Sector": "FMCG",
+      "Microsector": "Diversified FMCG & Personal Care"
+    },
+    {
+      "Company": "Godrej Consumer Products",
+      "Symbol": "GODREJCP",
+      "Sector": "FMCG",
+      "Microsector": "Diversified FMCG & Personal Care"
+    },
+    {
+      "Company": "Hindustan Unilever",
+      "Symbol": "HINDUNILVR",
+      "Sector": "FMCG",
+      "Microsector": "Diversified FMCG & Personal Care"
+    },
+    {
+      "Company": "ITC",
+      "Symbol": "ITC",
+      "Sector": "FMCG",
+      "Microsector": "Diversified FMCG & Personal Care"
+    },
+    {
+      "Company": "Marico",
+      "Symbol": "MARICO",
+      "Sector": "FMCG",
+      "Microsector": "Diversified FMCG & Personal Care"
+    },
+    {
+      "Company": "Coromandel International",
+      "Symbol": "COROMANDEL",
+      "Sector": "FMCG",
+      "Microsector": "Fertilizers & Agrochemicals"
+    },
+    {
+      "Company": "PI Industries",
+      "Symbol": "PIIND",
+      "Sector": "FMCG",
+      "Microsector": "Fertilizers & Agrochemicals"
+    },
+    {
+      "Company": "UPL",
+      "Symbol": "UPL",
+      "Sector": "FMCG",
+      "Microsector": "Fertilizers & Agrochemicals"
+    },
+    {
+      "Company": "Britannia Industries",
+      "Symbol": "BRITANNIA",
+      "Sector": "FMCG",
+      "Microsector": "Packaged Foods & Beverages"
+    },
+    {
+      "Company": "Nestle India",
+      "Symbol": "NESTLEIND",
+      "Sector": "FMCG",
+      "Microsector": "Packaged Foods & Beverages"
+    },
+    {
+      "Company": "Radico Khaitan",
+      "Symbol": "RADICO",
+      "Sector": "FMCG",
+      "Microsector": "Packaged Foods & Beverages"
+    },
+    {
+      "Company": "United Spirits",
+      "Symbol": "UNITDSPR",
+      "Sector": "FMCG",
+      "Microsector": "Packaged Foods & Beverages"
+    },
+    {
+      "Company": "Varun Beverages",
+      "Symbol": "VBL",
+      "Sector": "FMCG",
+      "Microsector": "Packaged Foods & Beverages"
+    },
+    {
+      "Company": "HDFC Asset Management",
+      "Symbol": "HDFCAMC",
+      "Sector": "Financial Services",
+      "Microsector": "AMCs"
+    },
+    {
+      "Company": "Nippon Life India AMC",
+      "Symbol": "NAM-INDIA",
+      "Sector": "Financial Services",
+      "Microsector": "AMCs"
+    },
+    {
+      "Company": "Angel One",
+      "Symbol": "ANGELONE",
+      "Sector": "Financial Services",
+      "Microsector": "Capital Market Intermediaries & Exchanges"
+    },
+    {
+      "Company": "BSE",
+      "Symbol": "BSE",
+      "Sector": "Financial Services",
+      "Microsector": "Capital Market Intermediaries & Exchanges"
+    },
+    {
+      "Company": "Central Depository Services",
+      "Symbol": "CDSL",
+      "Sector": "Financial Services",
+      "Microsector": "Capital Market Intermediaries & Exchanges"
+    },
+    {
+      "Company": "Computer Age Management Services",
+      "Symbol": "CAMS",
+      "Sector": "Financial Services",
+      "Microsector": "Capital Market Intermediaries & Exchanges"
+    },
+    {
+      "Company": "KFin Technologies",
+      "Symbol": "KFINTECH",
+      "Sector": "Financial Services",
+      "Microsector": "Capital Market Intermediaries & Exchanges"
+    },
+    {
+      "Company": "Motilal Oswal Financial Services",
+      "Symbol": "MOTILALOFS",
+      "Sector": "Financial Services",
+      "Microsector": "Capital Market Intermediaries & Exchanges"
+    },
+    {
+      "Company": "Multi Commodity Exchange",
+      "Symbol": "MCX",
+      "Sector": "Financial Services",
+      "Microsector": "Capital Market Intermediaries & Exchanges"
+    },
+    {
+      "Company": "One 97 Communications",
+      "Symbol": "PAYTM",
+      "Sector": "Financial Services",
+      "Microsector": "Fintech"
+    },
+    {
+      "Company": "PB Fintech",
+      "Symbol": "POLICYBZR",
+      "Sector": "Financial Services",
+      "Microsector": "Fintech"
+    },
+    {
+      "Company": "LIC Housing Finance",
+      "Symbol": "LICHSGFIN",
+      "Sector": "Financial Services",
+      "Microsector": "Housing Finance"
+    },
+    {
+      "Company": "PNB Housing Finance",
+      "Symbol": "PNBHOUSING",
+      "Sector": "Financial Services",
+      "Microsector": "Housing Finance"
+    },
+    {
+      "Company": "HDFC Life Insurance",
+      "Symbol": "HDFCLIFE",
+      "Sector": "Financial Services",
+      "Microsector": "Insurance"
+    },
+    {
+      "Company": "ICICI Lombard General Insurance",
+      "Symbol": "ICICIGI",
+      "Sector": "Financial Services",
+      "Microsector": "Insurance"
+    },
+    {
+      "Company": "ICICI Prudential Life Insurance",
+      "Symbol": "ICICIPRULI",
+      "Sector": "Financial Services",
+      "Microsector": "Insurance"
+    },
+    {
+      "Company": "Life Insurance Corporation of India",
+      "Symbol": "LICI",
+      "Sector": "Financial Services",
+      "Microsector": "Insurance"
+    },
+    {
+      "Company": "Max Financial Services",
+      "Symbol": "MFSL",
+      "Sector": "Financial Services",
+      "Microsector": "Insurance"
+    },
+    {
+      "Company": "SBI Life Insurance",
+      "Symbol": "SBILIFE",
+      "Sector": "Financial Services",
+      "Microsector": "Insurance"
+    },
+    {
+      "Company": "Bajaj Finserv",
+      "Symbol": "BAJAJFINSV",
+      "Sector": "Financial Services",
+      "Microsector": "Investment & Holding Companies"
+    },
+    {
+      "Company": "Jio Financial Services",
+      "Symbol": "JIOFIN",
+      "Sector": "Financial Services",
+      "Microsector": "Investment & Holding Companies"
+    },
+    {
+      "Company": "Indian Railway Finance Corporation",
+      "Symbol": "IRFC",
+      "Sector": "Financial Services",
+      "Microsector": "PSU Financial Institutions"
+    },
+    {
+      "Company": "Power Finance Corporation",
+      "Symbol": "PFC",
+      "Sector": "Financial Services",
+      "Microsector": "PSU Financial Institutions"
+    },
+    {
+      "Company": "REC",
+      "Symbol": "RECLTD",
+      "Sector": "Financial Services",
+      "Microsector": "PSU Financial Institutions"
+    },
+    {
+      "Company": "AU Small Finance Bank",
+      "Symbol": "AUBANK",
+      "Sector": "Financial Services",
+      "Microsector": "Private Banks"
+    },
+    {
+      "Company": "Axis Bank",
+      "Symbol": "AXISBANK",
+      "Sector": "Financial Services",
+      "Microsector": "Private Banks"
+    },
+    {
+      "Company": "Bandhan Bank",
+      "Symbol": "BANDHANBNK",
+      "Sector": "Financial Services",
+      "Microsector": "Private Banks"
+    },
+    {
+      "Company": "City Union Bank",
+      "Symbol": "CUB",
+      "Sector": "Financial Services",
+      "Microsector": "Private Banks"
+    },
+    {
+      "Company": "Federal Bank",
+      "Symbol": "FEDERALBNK",
+      "Sector": "Financial Services",
+      "Microsector": "Private Banks"
+    },
+    {
+      "Company": "HDFC Bank",
+      "Symbol": "HDFCBANK",
+      "Sector": "Financial Services",
+      "Microsector": "Private Banks"
+    },
+    {
+      "Company": "ICICI Bank",
+      "Symbol": "ICICIBANK",
+      "Sector": "Financial Services",
+      "Microsector": "Private Banks"
+    },
+    {
+      "Company": "IDFC First Bank",
+      "Symbol": "IDFCFIRSTB",
+      "Sector": "Financial Services",
+      "Microsector": "Private Banks"
+    },
+    {
+      "Company": "IndusInd Bank",
+      "Symbol": "INDUSINDBK",
+      "Sector": "Financial Services",
+      "Microsector": "Private Banks"
+    },
+    {
+      "Company": "Karur Vysya Bank",
+      "Symbol": "KARURVYSYA",
+      "Sector": "Financial Services",
+      "Microsector": "Private Banks"
+    },
+    {
+      "Company": "Kotak Mahindra Bank",
+      "Symbol": "KOTAKBANK",
+      "Sector": "Financial Services",
+      "Microsector": "Private Banks"
+    },
+    {
+      "Company": "RBL Bank",
+      "Symbol": "RBLBANK",
+      "Sector": "Financial Services",
+      "Microsector": "Private Banks"
+    },
+    {
+      "Company": "Ujjivan Small Finance Bank",
+      "Symbol": "UJJIVANSFB",
+      "Sector": "Financial Services",
+      "Microsector": "Private Banks"
+    },
+    {
+      "Company": "Yes Bank",
+      "Symbol": "YESBANK",
+      "Sector": "Financial Services",
+      "Microsector": "Private Banks"
+    },
+    {
+      "Company": "Aditya Birla Capital",
+      "Symbol": "ABCAPITAL",
+      "Sector": "Financial Services",
+      "Microsector": "Retail & Commercial NBFCs"
+    },
+    {
+      "Company": "Bajaj Finance",
+      "Symbol": "BAJFINANCE",
+      "Sector": "Financial Services",
+      "Microsector": "Retail & Commercial NBFCs"
+    },
+    {
+      "Company": "Cholamandalam Investment and Finance",
+      "Symbol": "CHOLAFIN",
+      "Sector": "Financial Services",
+      "Microsector": "Retail & Commercial NBFCs"
+    },
+    {
+      "Company": "L&T Finance",
+      "Symbol": "LTF",
+      "Sector": "Financial Services",
+      "Microsector": "Retail & Commercial NBFCs"
+    },
+    {
+      "Company": "Manappuram Finance",
+      "Symbol": "MANAPPURAM",
+      "Sector": "Financial Services",
+      "Microsector": "Retail & Commercial NBFCs"
+    },
+    {
+      "Company": "Muthoot Finance",
+      "Symbol": "MUTHOOTFIN",
+      "Sector": "Financial Services",
+      "Microsector": "Retail & Commercial NBFCs"
+    },
+    {
+      "Company": "SBI Cards",
+      "Symbol": "SBICARD",
+      "Sector": "Financial Services",
+      "Microsector": "Retail & Commercial NBFCs"
+    },
+    {
+      "Company": "Shriram Finance",
+      "Symbol": "SHRIRAMFIN",
+      "Sector": "Financial Services",
+      "Microsector": "Retail & Commercial NBFCs"
+    },
+    {
+      "Company": "360 ONE WAM",
+      "Symbol": "360ONE",
+      "Sector": "Financial Services",
+      "Microsector": "Wealth Management"
+    },
+    {
+      "Company": "Anand Rathi Wealth",
+      "Symbol": "ANANDRATHI",
+      "Sector": "Financial Services",
+      "Microsector": "Wealth Management"
+    },
+    {
+      "Company": "Nuvama Wealth Management",
+      "Symbol": "NUVAMA",
+      "Sector": "Financial Services",
+      "Microsector": "Wealth Management"
+    },
+    {
+      "Company": "KPIT Technologies",
+      "Symbol": "KPITTECH",
+      "Sector": "IT",
+      "Microsector": "ER&D & Product Engineering"
+    },
+    {
+      "Company": "Oracle Financial Services Software",
+      "Symbol": "OFSS",
+      "Sector": "IT",
+      "Microsector": "ER&D & Product Engineering"
+    },
+    {
+      "Company": "Tata Elxsi",
+      "Symbol": "TATAELXSI",
+      "Sector": "IT",
+      "Microsector": "ER&D & Product Engineering"
+    },
+    {
+      "Company": "Sagility",
+      "Symbol": "SAGILITY",
+      "Sector": "IT",
+      "Microsector": "IT Services, Products & Hardware"
+    },
+    {
+      "Company": "Coforge",
+      "Symbol": "COFORGE",
+      "Sector": "IT",
+      "Microsector": "IT Software & Consulting"
+    },
+    {
+      "Company": "HCL Technologies",
+      "Symbol": "HCLTECH",
+      "Sector": "IT",
+      "Microsector": "IT Software & Consulting"
+    },
+    {
+      "Company": "Infosys",
+      "Symbol": "INFY",
+      "Sector": "IT",
+      "Microsector": "IT Software & Consulting"
+    },
+    {
+      "Company": "LTM",
+      "Symbol": "LTM",
+      "Sector": "IT",
+      "Microsector": "IT Software & Consulting"
+    },
+    {
+      "Company": "Mphasis",
+      "Symbol": "MPHASIS",
+      "Sector": "IT",
+      "Microsector": "IT Software & Consulting"
+    },
+    {
+      "Company": "Persistent Systems",
+      "Symbol": "PERSISTENT",
+      "Sector": "IT",
+      "Microsector": "IT Software & Consulting"
+    },
+    {
+      "Company": "Tata Consultancy Services",
+      "Symbol": "TCS",
+      "Sector": "IT",
+      "Microsector": "IT Software & Consulting"
+    },
+    {
+      "Company": "Tech Mahindra",
+      "Symbol": "TECHM",
+      "Sector": "IT",
+      "Microsector": "IT Software & Consulting"
+    },
+    {
+      "Company": "Wipro",
+      "Symbol": "WIPRO",
+      "Sector": "IT",
+      "Microsector": "IT Software & Consulting"
+    },
+    {
+      "Company": "Bharat Dynamics",
+      "Symbol": "BDL",
+      "Sector": "Infrastructure",
+      "Microsector": "Aerospace & Defense"
+    },
+    {
+      "Company": "Bharat Electronics",
+      "Symbol": "BEL",
+      "Sector": "Infrastructure",
+      "Microsector": "Aerospace & Defense"
+    },
+    {
+      "Company": "Data Patterns",
+      "Symbol": "DATAPATTNS",
+      "Sector": "Infrastructure",
+      "Microsector": "Aerospace & Defense"
+    },
+    {
+      "Company": "Hindustan Aeronautics",
+      "Symbol": "HAL",
+      "Sector": "Infrastructure",
+      "Microsector": "Aerospace & Defense"
+    },
+    {
+      "Company": "Amber Enterprises India",
+      "Symbol": "AMBER",
+      "Sector": "Infrastructure",
+      "Microsector": "Appliances & Consumer Electronics"
+    },
+    {
+      "Company": "Blue Star",
+      "Symbol": "BLUESTARCO",
+      "Sector": "Infrastructure",
+      "Microsector": "Appliances & Consumer Electronics"
+    },
+    {
+      "Company": "Crompton Greaves Consumer Electricals",
+      "Symbol": "CROMPTON",
+      "Sector": "Infrastructure",
+      "Microsector": "Appliances & Consumer Electronics"
+    },
+    {
+      "Company": "Dixon Technologies",
+      "Symbol": "DIXON",
+      "Sector": "Infrastructure",
+      "Microsector": "Appliances & Consumer Electronics"
+    },
+    {
+      "Company": "Havells India",
+      "Symbol": "HAVELLS",
+      "Sector": "Infrastructure",
+      "Microsector": "Appliances & Consumer Electronics"
+    },
+    {
+      "Company": "PG Electroplast",
+      "Symbol": "PGEL",
+      "Sector": "Infrastructure",
+      "Microsector": "Appliances & Consumer Electronics"
+    },
+    {
+      "Company": "Voltas",
+      "Symbol": "VOLTAS",
+      "Sector": "Infrastructure",
+      "Microsector": "Appliances & Consumer Electronics"
+    },
+    {
+      "Company": "APL Apollo Tubes",
+      "Symbol": "APLAPOLLO",
+      "Sector": "Infrastructure",
+      "Microsector": "Cables, Pipes & Steel Products"
+    },
+    {
+      "Company": "Astral",
+      "Symbol": "ASTRAL",
+      "Sector": "Infrastructure",
+      "Microsector": "Cables, Pipes & Steel Products"
+    },
+    {
+      "Company": "KEI Industries",
+      "Symbol": "KEI",
+      "Sector": "Infrastructure",
+      "Microsector": "Cables, Pipes & Steel Products"
+    },
+    {
+      "Company": "Polycab India",
+      "Symbol": "POLYCAB",
+      "Sector": "Infrastructure",
+      "Microsector": "Cables, Pipes & Steel Products"
+    },
+    {
+      "Company": "Supreme Industries",
+      "Symbol": "SUPREMEIND",
+      "Sector": "Infrastructure",
+      "Microsector": "Cables, Pipes & Steel Products"
+    },
+    {
+      "Company": "Larsen & Toubro",
+      "Symbol": "LT",
+      "Sector": "Infrastructure",
+      "Microsector": "Civil & Infra Construction"
+    },
+    {
+      "Company": "NBCC (India)",
+      "Symbol": "NBCC",
+      "Sector": "Infrastructure",
+      "Microsector": "Civil & Infra Construction"
+    },
+    {
+      "Company": "Rail Vikas Nigam",
+      "Symbol": "RVNL",
+      "Sector": "Infrastructure",
+      "Microsector": "Civil & Infra Construction"
+    },
+    {
+      "Company": "Kaynes Technology",
+      "Symbol": "KAYNES",
+      "Sector": "Infrastructure",
+      "Microsector": "EMS & Industrial Electronics"
+    },
+    {
+      "Company": "Syrma SGS Technology",
+      "Symbol": "SYRMA",
+      "Sector": "Infrastructure",
+      "Microsector": "EMS & Industrial Electronics"
+    },
+    {
+      "Company": "Cummins India",
+      "Symbol": "CUMMINSIND",
+      "Sector": "Infrastructure",
+      "Microsector": "Industrial Machinery & Consumables"
+    },
+    {
+      "Company": "Adani Ports and SEZ",
+      "Symbol": "ADANIPORTS",
+      "Sector": "Infrastructure",
+      "Microsector": "Ports, Airports & Logistics"
+    },
+    {
+      "Company": "Container Corporation of India",
+      "Symbol": "CONCOR",
+      "Sector": "Infrastructure",
+      "Microsector": "Ports, Airports & Logistics"
+    },
+    {
+      "Company": "Delhivery",
+      "Symbol": "DELHIVERY",
+      "Sector": "Infrastructure",
+      "Microsector": "Ports, Airports & Logistics"
+    },
+    {
+      "Company": "GMR Airports",
+      "Symbol": "GMRAIRPORT",
+      "Sector": "Infrastructure",
+      "Microsector": "Ports, Airports & Logistics"
+    },
+    {
+      "Company": "Cochin Shipyard",
+      "Symbol": "COCHINSHIP",
+      "Sector": "Infrastructure",
+      "Microsector": "Shipbuilding & Railways"
+    },
+    {
+      "Company": "Mazagon Dock Shipbuilders",
+      "Symbol": "MAZDOCK",
+      "Sector": "Infrastructure",
+      "Microsector": "Shipbuilding & Railways"
+    },
+    {
+      "Company": "Titagarh Rail Systems",
+      "Symbol": "TITAGARH",
+      "Sector": "Infrastructure",
+      "Microsector": "Shipbuilding & Railways"
+    },
+    {
+      "Company": "Inox Wind",
+      "Symbol": "INOXWIND",
+      "Sector": "Infrastructure",
+      "Microsector": "Solar & Wind Equipment"
+    },
+    {
+      "Company": "Premier Energies",
+      "Symbol": "PREMIERENE",
+      "Sector": "Infrastructure",
+      "Microsector": "Solar & Wind Equipment"
+    },
+    {
+      "Company": "Suzlon Energy",
+      "Symbol": "SUZLON",
+      "Sector": "Infrastructure",
+      "Microsector": "Solar & Wind Equipment"
+    },
+    {
+      "Company": "Waaree Energies",
+      "Symbol": "WAAREEENER",
+      "Sector": "Infrastructure",
+      "Microsector": "Solar & Wind Equipment"
+    },
+    {
+      "Company": "ABB India",
+      "Symbol": "ABB",
+      "Sector": "Infrastructure",
+      "Microsector": "T&D & Heavy Electricals"
+    },
+    {
+      "Company": "Apar Industries",
+      "Symbol": "APARINDS",
+      "Sector": "Infrastructure",
+      "Microsector": "T&D & Heavy Electricals"
+    },
+    {
+      "Company": "Bharat Heavy Electricals",
+      "Symbol": "BHEL",
+      "Sector": "Infrastructure",
+      "Microsector": "T&D & Heavy Electricals"
+    },
+    {
+      "Company": "CG Power and Industrial Solutions",
+      "Symbol": "CGPOWER",
+      "Sector": "Infrastructure",
+      "Microsector": "T&D & Heavy Electricals"
+    },
+    {
+      "Company": "GE Vernova T&D India",
+      "Symbol": "GVT&D",
+      "Sector": "Infrastructure",
+      "Microsector": "T&D & Heavy Electricals"
+    },
+    {
+      "Company": "Hitachi Energy India",
+      "Symbol": "POWERINDIA",
+      "Sector": "Infrastructure",
+      "Microsector": "T&D & Heavy Electricals"
+    },
+    {
+      "Company": "Siemens",
+      "Symbol": "SIEMENS",
+      "Sector": "Infrastructure",
+      "Microsector": "T&D & Heavy Electricals"
+    },
+    {
+      "Company": "Siemens Energy India",
+      "Symbol": "ENRIN",
+      "Sector": "Infrastructure",
+      "Microsector": "T&D & Heavy Electricals"
+    },
+    {
+      "Company": "Bharti Airtel",
+      "Symbol": "BHARTIARTL",
+      "Sector": "Infrastructure",
+      "Microsector": "Telecom Services & Infra"
+    },
+    {
+      "Company": "Indus Towers",
+      "Symbol": "INDUSTOWER",
+      "Sector": "Infrastructure",
+      "Microsector": "Telecom Services & Infra"
+    },
+    {
+      "Company": "Vodafone Idea",
+      "Symbol": "IDEA",
+      "Sector": "Infrastructure",
+      "Microsector": "Telecom Services & Infra"
+    },
+    {
+      "Company": "Coal India",
+      "Symbol": "COALINDIA",
+      "Sector": "Metal",
+      "Microsector": "Coal"
+    },
+    {
+      "Company": "JSW Steel",
+      "Symbol": "JSWSTEEL",
+      "Sector": "Metal",
+      "Microsector": "Ferrous Metals (Steel)"
+    },
+    {
+      "Company": "Jindal Steel",
+      "Symbol": "JINDALSTEL",
+      "Sector": "Metal",
+      "Microsector": "Ferrous Metals (Steel)"
+    },
+    {
+      "Company": "Steel Authority of India",
+      "Symbol": "SAIL",
+      "Sector": "Metal",
+      "Microsector": "Ferrous Metals (Steel)"
+    },
+    {
+      "Company": "Tata Steel",
+      "Symbol": "TATASTEEL",
+      "Sector": "Metal",
+      "Microsector": "Ferrous Metals (Steel)"
+    },
+    {
+      "Company": "Adani Enterprises",
+      "Symbol": "ADANIENT",
+      "Sector": "Metal",
+      "Microsector": "Mining & Diversified Metals"
+    },
+    {
+      "Company": "NMDC",
+      "Symbol": "NMDC",
+      "Sector": "Metal",
+      "Microsector": "Mining & Diversified Metals"
+    },
+    {
+      "Company": "Vedanta",
+      "Symbol": "VEDL",
+      "Sector": "Metal",
+      "Microsector": "Mining & Diversified Metals"
+    },
+    {
+      "Company": "Hindalco Industries",
+      "Symbol": "HINDALCO",
+      "Sector": "Metal",
+      "Microsector": "Non-Ferrous Metals"
+    },
+    {
+      "Company": "Hindustan Zinc",
+      "Symbol": "HINDZINC",
+      "Sector": "Metal",
+      "Microsector": "Non-Ferrous Metals"
+    },
+    {
+      "Company": "National Aluminium",
+      "Symbol": "NATIONALUM",
+      "Sector": "Metal",
+      "Microsector": "Non-Ferrous Metals"
+    },
+    {
+      "Company": "Bank of Baroda",
+      "Symbol": "BANKBARODA",
+      "Sector": "PSU Bank",
+      "Microsector": "PSU Banks"
+    },
+    {
+      "Company": "Bank of India",
+      "Symbol": "BANKINDIA",
+      "Sector": "PSU Bank",
+      "Microsector": "PSU Banks"
+    },
+    {
+      "Company": "Bank of Maharashtra",
+      "Symbol": "MAHABANK",
+      "Sector": "PSU Bank",
+      "Microsector": "PSU Banks"
+    },
+    {
+      "Company": "Canara Bank",
+      "Symbol": "CANBK",
+      "Sector": "PSU Bank",
+      "Microsector": "PSU Banks"
+    },
+    {
+      "Company": "Indian Bank",
+      "Symbol": "INDIANB",
+      "Sector": "PSU Bank",
+      "Microsector": "PSU Banks"
+    },
+    {
+      "Company": "Punjab National Bank",
+      "Symbol": "PNB",
+      "Sector": "PSU Bank",
+      "Microsector": "PSU Banks"
+    },
+    {
+      "Company": "State Bank of India",
+      "Symbol": "SBIN",
+      "Sector": "PSU Bank",
+      "Microsector": "PSU Banks"
+    },
+    {
+      "Company": "Union Bank of India",
+      "Symbol": "UNIONBANK",
+      "Sector": "PSU Bank",
+      "Microsector": "PSU Banks"
+    },
+    {
+      "Company": "Acutaas Chemicals",
+      "Symbol": "ACUTAAS",
+      "Sector": "Pharma",
+      "Microsector": "API & CDMO"
+    },
+    {
+      "Company": "Divi's Laboratories",
+      "Symbol": "DIVISLAB",
+      "Sector": "Pharma",
+      "Microsector": "API & CDMO"
+    },
+    {
+      "Company": "Laurus Labs",
+      "Symbol": "LAURUSLABS",
+      "Sector": "Pharma",
+      "Microsector": "API & CDMO"
+    },
+    {
+      "Company": "Apollo Hospitals Enterprise",
+      "Symbol": "APOLLOHOSP",
+      "Sector": "Pharma",
+      "Microsector": "Hospitals"
+    },
+    {
+      "Company": "Fortis Healthcare",
+      "Symbol": "FORTIS",
+      "Sector": "Pharma",
+      "Microsector": "Hospitals"
+    },
+    {
+      "Company": "Max Healthcare Institute",
+      "Symbol": "MAXHEALTH",
+      "Sector": "Pharma",
+      "Microsector": "Hospitals"
+    },
+    {
+      "Company": "Alkem Laboratories",
+      "Symbol": "ALKEM",
+      "Sector": "Pharma",
+      "Microsector": "Pharmaceutical Formulations"
+    },
+    {
+      "Company": "Aurobindo Pharma",
+      "Symbol": "AUROPHARMA",
+      "Sector": "Pharma",
+      "Microsector": "Pharmaceutical Formulations"
+    },
+    {
+      "Company": "Biocon",
+      "Symbol": "BIOCON",
+      "Sector": "Pharma",
+      "Microsector": "Pharmaceutical Formulations"
+    },
+    {
+      "Company": "Cipla",
+      "Symbol": "CIPLA",
+      "Sector": "Pharma",
+      "Microsector": "Pharmaceutical Formulations"
+    },
+    {
+      "Company": "Dr. Reddy's Laboratories",
+      "Symbol": "DRREDDY",
+      "Sector": "Pharma",
+      "Microsector": "Pharmaceutical Formulations"
+    },
+    {
+      "Company": "Glenmark Pharmaceuticals",
+      "Symbol": "GLENMARK",
+      "Sector": "Pharma",
+      "Microsector": "Pharmaceutical Formulations"
+    },
+    {
+      "Company": "Lupin",
+      "Symbol": "LUPIN",
+      "Sector": "Pharma",
+      "Microsector": "Pharmaceutical Formulations"
+    },
+    {
+      "Company": "Mankind Pharma",
+      "Symbol": "MANKIND",
+      "Sector": "Pharma",
+      "Microsector": "Pharmaceutical Formulations"
+    },
+    {
+      "Company": "Sun Pharmaceutical Industries",
+      "Symbol": "SUNPHARMA",
+      "Sector": "Pharma",
+      "Microsector": "Pharmaceutical Formulations"
+    },
+    {
+      "Company": "Torrent Pharmaceuticals",
+      "Symbol": "TORNTPHARM",
+      "Sector": "Pharma",
+      "Microsector": "Pharmaceutical Formulations"
+    },
+    {
+      "Company": "Zydus Lifesciences",
+      "Symbol": "ZYDUSLIFE",
+      "Sector": "Pharma",
+      "Microsector": "Pharmaceutical Formulations"
+    },
+    {
+      "Company": "Navin Fluorine International",
+      "Symbol": "NAVINFLUOR",
+      "Sector": "Pharma",
+      "Microsector": "Specialty & Commodity Chemicals"
+    },
+    {
+      "Company": "Pidilite Industries",
+      "Symbol": "PIDILITIND",
+      "Sector": "Pharma",
+      "Microsector": "Specialty & Commodity Chemicals"
+    },
+    {
+      "Company": "SRF",
+      "Symbol": "SRF",
+      "Sector": "Pharma",
+      "Microsector": "Specialty & Commodity Chemicals"
+    },
+    {
+      "Company": "Solar Industries India",
+      "Symbol": "SOLARINDS",
+      "Sector": "Pharma",
+      "Microsector": "Specialty & Commodity Chemicals"
+    },
+    {
+      "Company": "Ambuja Cements",
+      "Symbol": "AMBUJACEM",
+      "Sector": "Realty",
+      "Microsector": "Cement, Paints & Building Materials"
+    },
+    {
+      "Company": "Asian Paints",
+      "Symbol": "ASIANPAINT",
+      "Sector": "Realty",
+      "Microsector": "Cement, Paints & Building Materials"
+    },
+    {
+      "Company": "Grasim Industries",
+      "Symbol": "GRASIM",
+      "Sector": "Realty",
+      "Microsector": "Cement, Paints & Building Materials"
+    },
+    {
+      "Company": "Shree Cement",
+      "Symbol": "SHREECEM",
+      "Sector": "Realty",
+      "Microsector": "Cement, Paints & Building Materials"
+    },
+    {
+      "Company": "UltraTech Cement",
+      "Symbol": "ULTRACEMCO",
+      "Sector": "Realty",
+      "Microsector": "Cement, Paints & Building Materials"
+    },
+    {
+      "Company": "DLF",
+      "Symbol": "DLF",
+      "Sector": "Realty",
+      "Microsector": "Real Estate Developers"
+    },
+    {
+      "Company": "Godrej Properties",
+      "Symbol": "GODREJPROP",
+      "Sector": "Realty",
+      "Microsector": "Real Estate Developers"
+    },
+    {
+      "Company": "Lodha Developers",
+      "Symbol": "LODHA",
+      "Sector": "Realty",
+      "Microsector": "Real Estate Developers"
+    },
+    {
+      "Company": "Oberoi Realty",
+      "Symbol": "OBEROIRLTY",
+      "Sector": "Realty",
+      "Microsector": "Real Estate Developers"
+    },
+    {
+      "Company": "Phoenix Mills",
+      "Symbol": "PHOENIXLTD",
+      "Sector": "Realty",
+      "Microsector": "Real Estate Developers"
+    },
+    {
+      "Company": "Prestige Estates Projects",
+      "Symbol": "PRESTIGE",
+      "Sector": "Realty",
+      "Microsector": "Real Estate Developers"
+    }
+  ]
+}
