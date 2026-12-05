@@ -1,0 +1,44 @@
+name: Canonical public data — daily 4 PM IST
+
+on:
+  schedule:
+    # 10:30 UTC = 16:00 Asia/Kolkata, Monday to Friday.
+    - cron: "30 10 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: canonical-public-data-daily
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Recalculate and publish canonical snapshots
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out canonical dashboard calculation code
+        uses: actions/checkout@v4
+        with:
+          ref: phase1-canonical-microsector-preview
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install calculation dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Recalculate and publish public snapshots
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PYTHONUNBUFFERED: "1"
+        run: python scripts/publish_daily_snapshots.py
