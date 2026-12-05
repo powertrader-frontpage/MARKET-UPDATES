@@ -31,19 +31,19 @@ def _download_price_batch(batch: tuple[str, ...]) -> pd.DataFrame:
     """Download and normalize one cached batch; retry transient Yahoo failures."""
     raw = None
     last_error = None
-    for attempt in range(3):
+    for attempt in range(2):
         try:
             raw = yf.download(
                 list(batch), period="3y", interval="1d", group_by="ticker",
                 auto_adjust=True, actions=False, progress=False, threads=False,
-                timeout=25,
+                timeout=20,
             )
             if raw is not None and not raw.empty:
                 break
             last_error = "Yahoo Finance returned no rows"
         except Exception as exc:
             last_error = f"{type(exc).__name__}: {exc}"
-        if attempt < 2:
+        if attempt < 1:
             import time
             time.sleep(1.5 * (attempt + 1))
 
@@ -93,7 +93,7 @@ def _download_prices(tickers: tuple[str, ...], progress=None) -> tuple[pd.DataFr
     frames = []
     errors = []
     found = set()
-    batch_size = 40
+    batch_size = 60
     batches = [tickers[i:i + batch_size] for i in range(0, len(tickers), batch_size)]
     for index, batch in enumerate(batches, start=1):
         try:
