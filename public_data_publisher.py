@@ -4,6 +4,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import os
 import re
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
@@ -20,6 +21,12 @@ API_ROOT = f"https://api.github.com/repos/{REPOSITORY}/contents"
 
 
 def _token() -> str:
+    # GitHub Actions supplies its short-lived repository token as GH_TOKEN.
+    for key in ("GH_TOKEN", "GITHUB_TOKEN", "MARKET_HISTORY_GITHUB_TOKEN"):
+        value = os.environ.get(key, "").strip()
+        if value:
+            return value
+    # Retain Streamlit Secrets support for dashboard-triggered publishing.
     for key in ("MARKET_HISTORY_GITHUB_TOKEN", "GITHUB_TOKEN", "GH_TOKEN"):
         try:
             value = str(st.secrets[key]).strip()
