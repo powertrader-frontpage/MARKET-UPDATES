@@ -20,10 +20,14 @@ API_ROOT = f"https://api.github.com/repos/{REPOSITORY}/contents"
 
 
 def _token() -> str:
-    try:
-        return str(st.secrets["MARKET_HISTORY_GITHUB_TOKEN"]).strip()
-    except Exception:
-        return ""
+    for key in ("MARKET_HISTORY_GITHUB_TOKEN", "GITHUB_TOKEN", "GH_TOKEN"):
+        try:
+            value = str(st.secrets[key]).strip()
+            if value:
+                return value
+        except Exception:
+            continue
+    return ""
 
 
 def _headers(token: str) -> dict:
@@ -84,7 +88,8 @@ def publish_dataset(dataset: str, frame: pd.DataFrame, metadata: dict | None = N
     headers = _headers(token)
     try:
         previous, previous_sha = _read_existing(session, headers, json_path)
-        if previous and previous.get("content_sha256") == fingerprint:
+        _existing_csv, csv_sha = _read_existing(session, headers, csv_path)
+        if previous and previous.get("content_sha256") == fingerprint and _existing_csv is not None:
             return True, f"{slug}: unchanged; existing public snapshot retained."
         if previous and previous.get("generated_at"):
             old = datetime.fromisoformat(str(previous["generated_at"]).replace("Z", "+00:00"))
@@ -108,8 +113,6 @@ def publish_dataset(dataset: str, frame: pd.DataFrame, metadata: dict | None = N
         csv_text = frame.to_csv(index=False, lineterminator="\n") if isinstance(frame, pd.DataFrame) else ""
         _write_file(session, headers, json_path, json_text, previous_sha,
                     f"Publish {slug} public JSON snapshot")
-        # Read the CSV after JSON commit to handle first-create and later-update safely.
-        _, csv_sha = _read_existing(session, headers, csv_path)
         _write_file(session, headers, csv_path, csv_text, csv_sha,
                     f"Publish {slug} public CSV snapshot")
         return True, f"{slug}: published {len(records)} records at {now.strftime('%Y-%m-%d %H:%M IST')}."
