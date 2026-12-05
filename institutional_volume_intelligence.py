@@ -152,6 +152,18 @@ def render_institutional_volume_intelligence(app_id: str | None, access_token: s
             latest_data_date == scan_clock.date() and (scan_clock.hour, scan_clock.minute) < (15, 30)
         )
         st.session_state["ivi_compact_time"] = datetime.now(ZoneInfo("Asia/Kolkata")).strftime("%d %b %Y, %H:%M IST")
+        try:
+            from public_data_publisher import publish_dataset
+            publish_dataset(
+                "hvq-ppv",
+                result.copy(),
+                {"universe": "Canonical F&O stock classifications", "stocks_scanned": int(total),
+                 "data_date": latest_data_date.isoformat() if latest_data_date else None,
+                 "provisional": bool(st.session_state["ivi_compact_data_provisional"]),
+                 "signals": "HVQ and/or PPV"},
+            )
+        except Exception:
+            pass
 
     if "ivi_compact_results" in st.session_state:
         result = st.session_state["ivi_compact_results"]
