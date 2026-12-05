@@ -19,7 +19,7 @@ IST = ZoneInfo("Asia/Kolkata")
 
 
 def _publish_rotation(baskets, master):
-    symbols = tuple(sorted(master["Symbol"].astype(str).str.upper().unique()))
+    symbols = tuple(sorted({str(symbol).upper() for _name, (_parent, members) in baskets.items() for symbol in members}))
     signature = tuple(
         (str(name), str(parent), tuple(sorted(str(s).upper() for s in members)))
         for name, (parent, members) in sorted(baskets.items())
