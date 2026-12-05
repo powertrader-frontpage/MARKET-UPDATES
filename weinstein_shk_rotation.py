@@ -403,7 +403,7 @@ def _build_timeframe_rows(master: pd.DataFrame, prices: pd.DataFrame, timeframe:
     histories = {ticker: group.sort_values("Date") for ticker, group in prices.groupby("Ticker", sort=False)}
     for item in master.itertuples(index=False):
         history = histories.get(item.Yahoo_Symbol)
-        if history.empty:
+        if history is None or history.empty:
             continue
         daily = _completed_daily(history)
         if timeframe == "Daily":
