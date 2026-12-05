@@ -523,6 +523,52 @@ def render_weinstein_shk_rotation(master: pd.DataFrame | None = None):
                 continue
             eligible_frame = frame[frame["Group Filter"].isin(["BUY eligible", "SELL eligible"])].copy()
 
+            # PE-selling comparison: preserve the strict two-timeframe rule and
+            # add a separate Daily-Stage-2-only view that removes ONLY the
+            # Weekly Stage 2 requirement. All other BUY gates remain identical.
+            if label == "Daily":
+                weekly_stage = weekly[["Symbol", "Stage"]].drop_duplicates("Symbol").rename(
+                    columns={"Stage": "Weekly Stage"}
+                ) if not weekly.empty else pd.DataFrame(columns=["Symbol", "Weekly Stage"])
+                pe_candidates = frame[
+                    frame["Signal"].isin(["BUY", "RE-BUY"])
+                    & frame["Stage"].eq("Stage 2")
+                    & frame["Group Filter"].eq("BUY eligible")
+                    & frame["Base Eligible"].fillna(False).astype(bool)
+                ].merge(weekly_stage, on="Symbol", how="left")
+                strict_pe = pe_candidates[pe_candidates["Weekly Stage"].eq("Stage 2")].copy()
+                daily_only_pe = pe_candidates.copy()
+                st.subheader("PE-Selling Candidate Comparison")
+                st.caption(
+                    "Both views require Daily Stage 2, a fresh Daily BUY / RE-BUY, "
+                    "Leading/Improving sector AND microsector, and a passed base. "
+                    "The right-hand view removes only the Weekly Stage 2 filter."
+                )
+                strict_col, relaxed_col = st.columns(2)
+                candidate_cols = [
+                    "Symbol", "Signal", "Stage", "Weekly Stage", "Sector Zone",
+                    "Microsector Zone", "Base Gate", "STC Turn", "Close"
+                ]
+                with strict_col:
+                    st.markdown("**Strict: Daily + Weekly Stage 2**")
+                    st.metric("Candidates", len(strict_pe))
+                    st.dataframe(
+                        strict_pe[[c for c in candidate_cols if c in strict_pe.columns]],
+                        use_container_width=True, hide_index=True
+                    )
+                with relaxed_col:
+                    st.markdown("**Additional: Daily Stage 2 only**")
+                    st.metric("Candidates", len(daily_only_pe))
+                    st.dataframe(
+                        daily_only_pe[[c for c in candidate_cols if c in daily_only_pe.columns]],
+                        use_container_width=True, hide_index=True
+                    )
+                excluded_weekly = daily_only_pe[~daily_only_pe["Weekly Stage"].eq("Stage 2")]
+                st.caption(
+                    f"Additional candidates admitted by removing the weekly filter: {len(excluded_weekly)}. "
+                    "This is a broader watchlist, not the same confirmation strength as the strict list."
+                )
+
             # Put the user's immediate decision first; retain full diagnostics below.
             entry_exit = {"BUY", "RE-BUY", "SELL", "RE-SELL", "EXIT BUY", "EXIT SELL"}
             def _action_label(row):
