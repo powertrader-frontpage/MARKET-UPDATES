@@ -1,0 +1,116 @@
+{
+  "schema_version": 1,
+  "dataset": "hvq-ppv",
+  "generated_at": "2026-12-05T12:31:42.560270+05:30",
+  "timezone": "Asia/Kolkata",
+  "source": "Canonical Market Intelligence Terminal",
+  "record_count": 14,
+  "content_sha256": "149eb1f0850d50b9b199f36e425c0ff0d19fc2046e9c06feb569c3f7f73d0a3b",
+  "metadata": {
+    "universe": "Canonical F&O stock classifications",
+    "stocks_scanned": 219,
+    "data_date": "2026-12-04",
+    "provisional": false,
+    "signals": "HVQ and/or PPV"
+  },
+  "records": [
+    {
+      "Stock": "AXISBANK",
+      "Signal": "PPV",
+      "Daily Change %": 2.5222024867,
+      "Sector": "Financial Services",
+      "Microsector": "Private Banks"
+    },
+    {
+      "Stock": "BANKBARODA",
+      "Signal": "PPV",
+      "Daily Change %": 4.3886581181,
+      "Sector": "PSU Bank",
+      "Microsector": "PSU Banks"
+    },
+    {
+      "Stock": "BANKINDIA",
+      "Signal": "HVQ + PPV",
+      "Daily Change %": 4.7272953162,
+      "Sector": "PSU Bank",
+      "Microsector": "PSU Banks"
+    },
+    {
+      "Stock": "CIPLA",
+      "Signal": "PPV",
+      "Daily Change %": 0.4098360656,
+      "Sector": "Pharma",
+      "Microsector": "Pharmaceutical Formulations"
+    },
+    {
+      "Stock": "DIVISLAB",
+      "Signal": "PPV",
+      "Daily Change %": 1.2617301475,
+      "Sector": "Pharma",
+      "Microsector": "API & CDMO"
+    },
+    {
+      "Stock": "FORCEMOT",
+      "Signal": "PPV",
+      "Daily Change %": 0.1090750436,
+      "Sector": "Auto",
+      "Microsector": "Auto Makers"
+    },
+    {
+      "Stock": "HCLTECH",
+      "Signal": "PPV",
+      "Daily Change %": 4.3743199129,
+      "Sector": "IT",
+      "Microsector": "IT Software & Consulting"
+    },
+    {
+      "Stock": "HINDUNILVR",
+      "Signal": "PPV",
+      "Daily Change %": 1.8270739134,
+      "Sector": "FMCG",
+      "Microsector": "Diversified FMCG & Personal Care"
+    },
+    {
+      "Stock": "KOTAKBANK",
+      "Signal": "PPV",
+      "Daily Change %": 2.4354885474,
+      "Sector": "Financial Services",
+      "Microsector": "Private Banks"
+    },
+    {
+      "Stock": "LICHSGFIN",
+      "Signal": "PPV",
+      "Daily Change %": 1.6407236012,
+      "Sector": "Financial Services",
+      "Microsector": "Housing Finance"
+    },
+    {
+      "Stock": "MANKIND",
+      "Signal": "PPV",
+      "Daily Change %": 0.5484460695,
+      "Sector": "Pharma",
+      "Microsector": "Pharmaceutical Formulations"
+    },
+    {
+      "Stock": "PETRONET",
+      "Signal": "PPV",
+      "Daily Change %": 3.3707865169,
+      "Sector": "Energy",
+      "Microsector": "Gas Transmission & Distribution"
+    },
+    {
+      "Stock": "RBLBANK",
+      "Signal": "PPV",
+      "Daily Change %": 4.8461538462,
+      "Sector": "Financial Services",
+      "Microsector": "Private Banks"
+    },
+    {
+      "Stock": "TCS",
+      "Signal": "PPV",
+      "Daily Change %": 1.84,
+      "Sector": "IT",
+      "Microsector": "IT Software & Consulting"
+    }
+  ]
+}
