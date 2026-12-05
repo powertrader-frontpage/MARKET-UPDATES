@@ -733,6 +733,19 @@ def render_fresh_breakdown_scan(fyers_session=None):
     st.caption(f"Universe: {len(universe)} canonical F&O stocks · usable price histories: {len(price_map)} · FYERS primary: {fyers_count} · Yahoo fallback attempts: {yahoo_count} · NIFTY 500 benchmark return (1M): {benchmark_return:+.2f}%.")
     st.caption("All six checks are mandatory. Sector and microsector confirmation uses their CURRENT canonical zones only: Weakening or Lagging qualifies, including fresh transitions from Leading or Improving into Weakening. Leading, Improving, Mixed and Insufficient Data do not qualify.")
     if result.empty:
+        try:
+            from public_data_publisher import publish_dataset
+            publish_dataset(
+                "fresh-breakdown",
+                pd.DataFrame(columns=["Stock", "Sector", "Sector zone", "Microsector", "Microsector zone",
+                                      "Price", "EMA 20", "Volume ratio", "Relative strength vs NIFTY 500 (pp)",
+                                      "Prior 20D low", "Breakdown depth %", "Fresh breakdown date",
+                                      "Confirmation status", "Breakdown strength score"]),
+                {"universe": "221 canonical F&O stocks", "qualifying_stocks": 0,
+                 "benchmark": "NIFTY 500", "confirmation": "All six strict checks required"},
+            )
+        except Exception:
+            pass
         st.info("No stock currently meets all fresh-breakdown conditions. No partial matches are included.")
         return
     result = result.sort_values(
@@ -740,6 +753,17 @@ def render_fresh_breakdown_scan(fyers_session=None):
         ascending=[False, True, False]
     ).reset_index(drop=True)
     result.insert(0, "Rank", np.arange(1, len(result) + 1))
+    try:
+        from public_data_publisher import publish_dataset
+        publish_dataset(
+            "fresh-breakdown",
+            result.copy(),
+            {"universe": "221 canonical F&O stocks", "qualifying_stocks": int(len(result)),
+             "benchmark": "NIFTY 500", "benchmark_1m_return_pct": benchmark_return,
+             "confirmation": "All six strict checks required"},
+        )
+    except Exception:
+        pass
     st.markdown("### Strongest fresh breakdown candidates")
     st.dataframe(result.head(20).style.format({
         "Price": "₹{:.2f}", "EMA 20": "₹{:.2f}", "Volume ratio": "{:.2f}x",
