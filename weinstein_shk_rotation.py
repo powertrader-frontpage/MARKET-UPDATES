@@ -64,13 +64,13 @@ def _download_prices(tickers: tuple[str, ...]) -> pd.DataFrame:
                     part = part.dropna(subset=["Date", "Close"]).sort_values("Date")
                     if not part.empty:
                         part["Ticker"] = ticker
-                        frames.append(part[["Date", "Ticker", "Close"]])
+                        frames.append(part[["Date", "Ticker", "Open", "High", "Low", "Close", "Volume"]])
                 except Exception:
                     continue
         except Exception:
             continue
     if not frames:
-        return pd.DataFrame(columns=["Date", "Ticker", "Close"])
+        return pd.DataFrame(columns=["Date", "Ticker", "Open", "High", "Low", "Close", "Volume"])
     return pd.concat(frames, ignore_index=True).drop_duplicates(
         ["Date", "Ticker"], keep="last"
     )
@@ -82,7 +82,7 @@ def _stc(close: pd.Series) -> pd.Series:
     macd = close.ewm(span=STC_FAST, adjust=False).mean() - close.ewm(
         span=STC_SLOW, adjust=False
     ).mean()
-    lowest = macd.rolling(STC_LENGTH, min_periods=1).min()
+    lowest = macd.rolling(STC_LENGTH, min_periods=STC_LENGTH).min()
     highest = macd.rolling(STC_LENGTH, min_periods=STC_LENGTH).max()
     macd_range = highest - lowest
     first = ((macd - lowest) / macd_range.replace(0, np.nan) * 100).ffill()
@@ -142,6 +142,87 @@ def _completed_weekly(daily: pd.DataFrame) -> pd.DataFrame:
         current_week = today + pd.Timedelta(days=(4 - today.weekday()) % 7)
         weekly = weekly[weekly.index.date < current_week]
     return weekly.reset_index()
+
+
+def _weekly_ohlc(daily: pd.DataFrame) -> pd.DataFrame:
+    if daily.empty:
+        return pd.DataFrame(columns=["Date", "Open", "High", "Low", "Close", "Volume"])
+    indexed = daily.set_index("Date").sort_index()
+    weekly = pd.DataFrame({
+        "Open": indexed["Open"].resample("W-FRI").first(),
+        "High": indexed["High"].resample("W-FRI").max(),
+        "Low": indexed["Low"].resample("W-FRI").min(),
+        "Close": indexed["Close"].resample("W-FRI").last(),
+        "Volume": indexed["Volume"].resample("W-FRI").sum(min_count=1),
+    }).dropna(subset=["Open", "High", "Low", "Close"])
+    now = datetime.now(ZoneInfo("Asia/Kolkata"))
+    today = now.date()
+    if today.weekday() != 4 or now.time() < time(16, 0):
+        current_friday = today + pd.Timedelta(days=(4 - today.weekday()) % 7)
+        weekly = weekly[weekly.index.date < current_friday]
+    return weekly.reset_index()
+
+
+def _base_progress(weekly: pd.DataFrame, minimum_advance_pct: float = 10.0):
+    """Port the canonical scanner's Weinstein base-count rules over completed weeks."""
+    if weekly.empty:
+        return {"Base Count": 0, "Base Breakout": False, "Base Advance %": np.nan,
+                "Base Duration (weeks)": 0, "Base Eligible": False}
+    count = 0
+    stage2_low = base_low = base_high = last_breakout = np.nan
+    base_start = None
+    last_breakout_event = False
+    last_advance = np.nan
+    last_duration = 0
+    stage = _stage(weekly["Close"], 30)
+    for i, row in weekly.iterrows():
+        c, h, l = float(row["Close"]), float(row["High"]), float(row["Low"])
+        if stage.iloc[i] != "Stage 2":
+            count = 0
+            stage2_low = base_low = base_high = last_breakout = np.nan
+            base_start = None
+            last_breakout_event = False
+            continue
+        if count == 0:
+            count = 1
+            stage2_low = base_low = l
+            base_high = last_breakout = h
+            base_start = i
+            last_breakout_event = False
+            continue
+        if l < stage2_low:
+            count = 1
+            stage2_low = base_low = l
+            base_high = last_breakout = h
+            base_start = i
+            last_breakout_event = False
+            continue
+        previous_base_high = base_high
+        base_low = min(base_low, l)
+        base_high = max(base_high, h)
+        duration = i - base_start
+        advance = ((c / last_breakout) - 1) * 100 if last_breakout > 0 else np.nan
+        duration_ok = duration >= 4
+        advance_ok = pd.notna(advance) and advance >= minimum_advance_pct
+        # First breakout is exempt from the advance test; subsequent breakouts
+        # must clear the user-selected percentage from the prior breakout.
+        first_breakout = count == 1
+        breakout = c > previous_base_high and duration_ok and (first_breakout or advance_ok)
+        last_breakout_event = bool(breakout)
+        last_advance = advance
+        last_duration = duration
+        if breakout:
+            count += 1
+            base_low, base_high = l, h
+            last_breakout = c
+            base_start = i
+    return {
+        "Base Count": int(count),
+        "Base Breakout": bool(last_breakout_event),
+        "Base Advance %": round(float(last_advance), 2) if pd.notna(last_advance) else np.nan,
+        "Base Duration (weeks)": int(last_duration),
+        "Base Eligible": bool(count >= 2),
+    }
 
 
 def _latest_signal(close: pd.Series, timeframe: str, stage_length: int):
@@ -222,7 +303,7 @@ def _latest_signal(close: pd.Series, timeframe: str, stage_length: int):
     }
 
 
-def _build_timeframe_rows(master: pd.DataFrame, prices: pd.DataFrame, timeframe: str):
+def _build_timeframe_rows(master: pd.DataFrame, prices: pd.DataFrame, timeframe: str, minimum_advance_pct: float = 10.0):
     rows = []
     for item in master.itertuples(index=False):
         history = prices.loc[prices["Ticker"].eq(item.Yahoo_Symbol)].sort_values("Date")
@@ -232,17 +313,21 @@ def _build_timeframe_rows(master: pd.DataFrame, prices: pd.DataFrame, timeframe:
         if timeframe == "Daily":
             data = daily.set_index("Date")["Close"] if not daily.empty else pd.Series(dtype=float)
             length = 150
+            weekly_bars = _weekly_ohlc(daily)
         else:
             weekly = _completed_weekly(daily)
             data = weekly.set_index("Date")["Close"] if not weekly.empty else pd.Series(dtype=float)
+            weekly_bars = _weekly_ohlc(daily)
             length = 30
         result = _latest_signal(data, timeframe, length)
         if result:
+            base = _base_progress(weekly_bars, minimum_advance_pct)
             rows.append({
                 "Symbol": item.Symbol,
                 "Company": item.Company,
                 "Sector": item.Sector,
                 "Microsector": item.Microsector,
+                **base,
                 **result,
             })
     return pd.DataFrame(rows)
@@ -287,8 +372,11 @@ def render_weinstein_shk_rotation(master: pd.DataFrame | None = None):
             "- **Exit:** Weinstein stage invalidation is the confirmed exit; STC reversal first is an early warning.\n"
             "- **Re-buy / Re-sell:** Fresh qualifying STC reversal after an exit, while the same Weinstein stage remains valid.\n"
             "- **Group filter:** both sector and microsector must be Leading/Improving for BUY, or Weakening/Lagging for SELL.\n"
+            "- **Base:** minimum 4 completed weeks; first breakout exempt from the advance filter; later breakouts require the selected 5–20% advance (10% default).\n"
             "- **Weinstein stage:** daily uses a 150-session proxy; weekly uses the classic 30-week average."
         )
+    min_advance = st.slider("Minimum advance between bases (%)", 5, 20, 10, 1, key="shk_minimum_advance")
+    st.caption(f"Base rule: minimum 4 completed weeks · first breakout exempt · subsequent advance ≥ {min_advance}%")
     if st.button("Scan / refresh 221 F&O stocks", type="primary", key="shk_scan_refresh"):
         _download_prices.clear()
         st.session_state.pop("shk_rotation_results", None)
@@ -309,8 +397,8 @@ def render_weinstein_shk_rotation(master: pd.DataFrame | None = None):
                     st.warning(f"Sector/microsector rotation filters unavailable: {error}")
             except Exception as exc:
                 st.warning(f"Sector/microsector rotation filters unavailable: {type(exc).__name__}: {exc}")
-            daily_rows = _apply_group_filters(_build_timeframe_rows(master, prices, "Daily"))
-            weekly_rows = _apply_group_filters(_build_timeframe_rows(master, prices, "Weekly"))
+            daily_rows = _apply_group_filters(_build_timeframe_rows(master, prices, "Daily", min_advance))
+            weekly_rows = _apply_group_filters(_build_timeframe_rows(master, prices, "Weekly", min_advance))
             st.session_state["shk_rotation_results"] = {
                 "Daily": daily_rows,
                 "Weekly": weekly_rows,
