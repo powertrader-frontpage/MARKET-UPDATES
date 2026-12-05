@@ -2,7 +2,7 @@
   "schema_version": 1,
   "project": "Canonical Market Intelligence Terminal",
   "description": "Public read-only static datasets for the canonical Indian F&O dashboard. These are snapshots, not a live API.",
-  "branch": "phase1-canonical-microsector-preview",
+  "branch": "canonical-public-data",
   "generated_at": "2026-12-05T06:42:13.894Z",
   "universe": {
     "stocks": 221,
@@ -14,15 +14,88 @@
       "id": "stock-classifications",
       "title": "Canonical F&O stock classifications",
       "format": "csv",
-      "url": "https://raw.githubusercontent.com/powertrader-frontpage/MARKET-UPDATES/phase1-canonical-microsector-preview/public_data/stock-classifications.csv",
+      "url": "https://raw.githubusercontent.com/powertrader-frontpage/MARKET-UPDATES/canonical-public-data/public_data/stock-classifications.csv",
       "record_count": 221
     },
     {
       "id": "stock-classifications-json",
       "title": "Canonical F&O stock classifications",
       "format": "json",
-      "url": "https://raw.githubusercontent.com/powertrader-frontpage/MARKET-UPDATES/phase1-canonical-microsector-preview/public_data/stock-classifications.json",
+      "url": "https://raw.githubusercontent.com/powertrader-frontpage/MARKET-UPDATES/canonical-public-data/public_data/stock-classifications.json",
       "record_count": 221
+    },
+    {
+      "id": "sector-rotation",
+      "title": "Canonical sector rotation snapshot",
+      "formats": [
+        "csv",
+        "json"
+      ],
+      "csv_url": "https://raw.githubusercontent.com/powertrader-frontpage/MARKET-UPDATES/canonical-public-data/public_data/sector-rotation.csv",
+      "json_url": "https://raw.githubusercontent.com/powertrader-frontpage/MARKET-UPDATES/canonical-public-data/public_data/sector-rotation.json",
+      "record_count": 11
+    },
+    {
+      "id": "microsector-rotation",
+      "title": "Canonical microsector rotation snapshot",
+      "formats": [
+        "csv",
+        "json"
+      ],
+      "csv_url": "https://raw.githubusercontent.com/powertrader-frontpage/MARKET-UPDATES/canonical-public-data/public_data/microsector-rotation.csv",
+      "json_url": "https://raw.githubusercontent.com/powertrader-frontpage/MARKET-UPDATES/canonical-public-data/public_data/microsector-rotation.json",
+      "record_count": 54
+    },
+    {
+      "id": "stock-rotation",
+      "title": "Canonical F&O constituent rotation snapshot",
+      "formats": [
+        "csv",
+        "json"
+      ],
+      "csv_url": "https://raw.githubusercontent.com/powertrader-frontpage/MARKET-UPDATES/canonical-public-data/public_data/stock-rotation.csv",
+      "json_url": "https://raw.githubusercontent.com/powertrader-frontpage/MARKET-UPDATES/canonical-public-data/public_data/stock-rotation.json",
+      "record_count": 221
+    },
+    {
+      "id": "hvq-ppv",
+      "title": "Latest HVQ and PPV scan",
+      "formats": [
+        "csv",
+        "json"
+      ],
+      "csv_url": "https://raw.githubusercontent.com/powertrader-frontpage/MARKET-UPDATES/canonical-public-data/public_data/hvq-ppv.csv",
+      "json_url": "https://raw.githubusercontent.com/powertrader-frontpage/MARKET-UPDATES/canonical-public-data/public_data/hvq-ppv.json"
+    },
+    {
+      "id": "momentum-daily",
+      "title": "Daily MACD eligible signals",
+      "formats": [
+        "csv",
+        "json"
+      ],
+      "csv_url": "https://raw.githubusercontent.com/powertrader-frontpage/MARKET-UPDATES/canonical-public-data/public_data/momentum-daily.csv",
+      "json_url": "https://raw.githubusercontent.com/powertrader-frontpage/MARKET-UPDATES/canonical-public-data/public_data/momentum-daily.json"
+    },
+    {
+      "id": "momentum-weekly",
+      "title": "Weekly MACD eligible signals",
+      "formats": [
+        "csv",
+        "json"
+      ],
+      "csv_url": "https://raw.githubusercontent.com/powertrader-frontpage/MARKET-UPDATES/canonical-public-data/public_data/momentum-weekly.csv",
+      "json_url": "https://raw.githubusercontent.com/powertrader-frontpage/MARKET-UPDATES/canonical-public-data/public_data/momentum-weekly.json"
+    },
+    {
+      "id": "fresh-breakdown",
+      "title": "Fresh breakdown scan candidates",
+      "formats": [
+        "csv",
+        "json"
+      ],
+      "csv_url": "https://raw.githubusercontent.com/powertrader-frontpage/MARKET-UPDATES/canonical-public-data/public_data/fresh-breakdown.csv",
+      "json_url": "https://raw.githubusercontent.com/powertrader-frontpage/MARKET-UPDATES/canonical-public-data/public_data/fresh-breakdown.json"
     }
   ],
   "security": {
@@ -30,5 +103,5 @@
     "credentials_included": false,
     "write_access_required_to_modify": true
   },
-  "freshness": "Classification data changes only when the canonical master is intentionally updated."
+  "freshness": "Dynamic datasets are published when their dashboard sections refresh; the JSON generated_at field reports the last successful publication. Publication is throttled to limit commits."
 }
