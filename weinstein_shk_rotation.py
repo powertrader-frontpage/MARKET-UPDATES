@@ -77,7 +77,7 @@ def _download_prices(tickers: tuple[str, ...]) -> pd.DataFrame:
 
 
 def _stc(close: pd.Series) -> pd.Series:
-    """Match the user's Pine STC recursion (EMA 26/50, length 12, alpha 0.5)."""
+    """Port the user's [SHK] Pine v5 STC recursion, including zero-range carry-forward."""
     close = pd.to_numeric(close, errors="coerce").astype(float)
     macd = close.ewm(span=STC_FAST, adjust=False).mean() - close.ewm(
         span=STC_SLOW, adjust=False
@@ -85,15 +85,56 @@ def _stc(close: pd.Series) -> pd.Series:
     lowest = macd.rolling(STC_LENGTH, min_periods=STC_LENGTH).min()
     highest = macd.rolling(STC_LENGTH, min_periods=STC_LENGTH).max()
     macd_range = highest - lowest
-    first = ((macd - lowest) / macd_range.replace(0, np.nan) * 100).ffill()
-    second = first.ewm(alpha=STC_ALPHA, adjust=False).mean()
-    lowest_second = second.rolling(STC_LENGTH, min_periods=STC_LENGTH).min()
-    highest_second = second.rolling(STC_LENGTH, min_periods=STC_LENGTH).max()
-    second_range = highest_second - lowest_second
-    second_scaled = (
-        (second - lowest_second) / second_range.replace(0, np.nan) * 100
-    ).ffill()
-    return second_scaled.ewm(alpha=STC_ALPHA, adjust=False).mean().clip(0, 100)
+
+    # Pine's CCCCC / DDD / DDDDDD / EEEEE are persistent recursive variables.
+    # Do not replace these with pandas ffill()/ewm(): the Pine script carries
+    # the prior value when a stochastic range is zero and smooths recursively.
+    first_values = []
+    first_smooth_values = []
+    second_values = []
+    final_values = []
+    previous_first = 0.0
+    previous_first_smooth = None
+    previous_second = 0.0
+    previous_final = None
+
+    for i in range(len(close)):
+        lo = lowest.iloc[i]
+        hi_range = macd_range.iloc[i]
+        if pd.notna(lo) and pd.notna(hi_range) and hi_range > 0:
+            first_value = (float(macd.iloc[i]) - float(lo)) / float(hi_range) * 100.0
+        else:
+            first_value = previous_first
+        previous_first = first_value
+        first_values.append(first_value)
+
+        if previous_first_smooth is None:
+            first_smooth = first_value
+        else:
+            first_smooth = previous_first_smooth + STC_ALPHA * (first_value - previous_first_smooth)
+        previous_first_smooth = first_smooth
+        first_smooth_values.append(first_smooth)
+
+        # The second stochastic is calculated from the smoothed first cycle.
+        second_series = pd.Series(first_smooth_values, index=close.index, dtype=float)
+        second_low = second_series.rolling(STC_LENGTH, min_periods=STC_LENGTH).min().iloc[i]
+        second_high = second_series.rolling(STC_LENGTH, min_periods=STC_LENGTH).max().iloc[i]
+        second_range = second_high - second_low if pd.notna(second_high) and pd.notna(second_low) else np.nan
+        if pd.notna(second_range) and second_range > 0:
+            second_value = (first_smooth - float(second_low)) / float(second_range) * 100.0
+        else:
+            second_value = previous_second
+        previous_second = second_value
+        second_values.append(second_value)
+
+        if previous_final is None:
+            final_value = second_value
+        else:
+            final_value = previous_final + STC_ALPHA * (second_value - previous_final)
+        previous_final = final_value
+        final_values.append(final_value)
+
+    return pd.Series(final_values, index=close.index, dtype=float).clip(0, 100)
 
 
 def _stage(close: pd.Series, ma_length: int) -> pd.Series:
@@ -360,9 +401,18 @@ def _apply_group_filters(frame: pd.DataFrame) -> pd.DataFrame:
     out["Group Filter"] = np.select([buy_ok, sell_ok], ["BUY eligible", "SELL eligible"], default="WAIT")
     out["Raw Signal"] = out["Signal"].astype(str)
     base_ok = out["Base Eligible"].fillna(False).astype(bool)
-    out.loc[out["Signal"].isin(["BUY", "RE-BUY"]) & ~buy_ok, "Signal"] = "WAIT · GROUP FILTER"
-    out.loc[out["Signal"].isin(["SELL", "RE-SELL"]) & ~sell_ok, "Signal"] = "WAIT · GROUP FILTER"
-    out.loc[out["Signal"].isin(["BUY", "RE-BUY"]) & ~base_ok, "Signal"] = "WAIT · BASE FILTER"
+    blocked_buy_group = out["Signal"].isin(["BUY", "RE-BUY"]) & ~buy_ok
+    blocked_sell_group = out["Signal"].isin(["SELL", "RE-SELL"]) & ~sell_ok
+    blocked_buy_base = out["Signal"].isin(["BUY", "RE-BUY"]) & buy_ok & ~base_ok
+    out.loc[blocked_buy_group | blocked_sell_group, "Signal"] = "WAIT · GROUP FILTER"
+    out.loc[blocked_buy_base, "Signal"] = "WAIT · BASE FILTER"
+
+    # _latest_signal replays the STC engine before sector/base filters are known.
+    # If today's entry event is rejected by a filter, do not leave a phantom
+    # LONG/SHORT position behind. Existing positions with Signal == WAIT remain
+    # untouched and continue to use stage invalidation for confirmed exits.
+    blocked_entry = blocked_buy_group | blocked_sell_group | blocked_buy_base
+    out.loc[blocked_entry, "Position State"] = "FLAT"
 
     diagnostics = []
     for _, row in out.iterrows():
