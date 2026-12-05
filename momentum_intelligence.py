@@ -412,6 +412,18 @@ def _render_signal_table(payload: dict | None, timeframe: str) -> None:
     # Suppress rotation-ineligible stocks entirely; only qualified signals are shown.
     if "Qualified signal" in view.columns:
         view = view[~view["Qualified signal"].astype(str).str.startswith("BLOCKED · ")].copy()
+    # Publish only recent, rotation-eligible signals; BLOCKED rows are never exported.
+    try:
+        from public_data_publisher import publish_dataset
+        publish_dataset(
+            f"momentum-{timeframe.lower()}",
+            view.copy(),
+            {"timeframe": timeframe, "macd_settings": "15/27/11",
+             "eligibility": "BUY side requires both zones Leading/Improving; SELL side requires both Weakening/Lagging",
+             "date_filter": "Latest MACD event today or yesterday; blocked rows excluded"},
+        )
+    except Exception:
+        pass
     st.caption(
         f"Showing eligible signals whose latest MACD event date is today ({today_ist:%d %b}) "
         f"or yesterday ({yesterday_ist:%d %b}) · Blocked stocks are hidden · Refreshed {payload.get('refreshed_at', 'unknown')} "
