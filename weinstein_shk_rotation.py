@@ -290,14 +290,28 @@ def _latest_signal(close: pd.Series, timeframe: str, stage_length: int):
         latest_warning = "Exit Sell Warning"
     else:
         latest_warning = ""
+    prior_stc_latest = float(valid["STC"].iloc[-3]) if len(valid) >= 3 else np.nan
+    latest_previous_stc = float(previous["STC"])
+    latest_current_stc = float(current["STC"])
+    was_green_latest = pd.notna(prior_stc_latest) and latest_previous_stc > prior_stc_latest
+    was_red_latest = pd.notna(prior_stc_latest) and latest_previous_stc < prior_stc_latest
+    latest_buy_turn = direction == "Green" and was_red_latest
+    latest_sell_turn = direction == "Red" and was_green_latest
+    stc_turn = (
+        "Red → Green" if latest_buy_turn else
+        "Green → Red" if latest_sell_turn else
+        "No fresh colour change"
+    )
     return {
         "Signal": latest_event,
         "STC Warning": latest_warning or "—",
         "Position State": "LONG" if position == "LONG" else "SHORT" if position == "SHORT" else "FLAT",
         "Stage": str(current["Stage"]),
         "Previous Stage": str(previous["Stage"]),
-        "STC": round(float(current["STC"]), 2),
+        "Previous STC": round(latest_previous_stc, 2),
+        "STC": round(latest_current_stc, 2),
         "STC Direction": direction,
+        "STC Turn": stc_turn,
         "Close": round(float(current["Close"]), 2),
         "Signal Date": pd.Timestamp(valid.index[-1]).strftime("%d %b %Y"),
     }
@@ -344,10 +358,55 @@ def _apply_group_filters(frame: pd.DataFrame) -> pd.DataFrame:
     buy_ok = out["Sector Zone"].isin(BUY_ZONES) & out["Microsector Zone"].isin(BUY_ZONES)
     sell_ok = out["Sector Zone"].isin(SELL_ZONES) & out["Microsector Zone"].isin(SELL_ZONES)
     out["Group Filter"] = np.select([buy_ok, sell_ok], ["BUY eligible", "SELL eligible"], default="WAIT")
+    out["Raw Signal"] = out["Signal"].astype(str)
+    base_ok = out["Base Eligible"].fillna(False).astype(bool)
     out.loc[out["Signal"].isin(["BUY", "RE-BUY"]) & ~buy_ok, "Signal"] = "WAIT · GROUP FILTER"
     out.loc[out["Signal"].isin(["SELL", "RE-SELL"]) & ~sell_ok, "Signal"] = "WAIT · GROUP FILTER"
-    base_ok = out["Base Eligible"].fillna(False).astype(bool)
     out.loc[out["Signal"].isin(["BUY", "RE-BUY"]) & ~base_ok, "Signal"] = "WAIT · BASE FILTER"
+
+    diagnostics = []
+    for row in out.itertuples(index=False):
+        stage = str(getattr(row, "Stage", "Unclassified"))
+        group_filter = str(getattr(row, "_asdict")().get("Group_Filter", "WAIT"))
+        position = str(getattr(row, "_asdict")().get("Position_State", "FLAT"))
+        turn = str(getattr(row, "_asdict")().get("STC_Turn", "No fresh colour change"))
+        base_eligible = bool(getattr(row, "_asdict")().get("Base_Eligible", False))
+        sector_zone = str(getattr(row, "_asdict")().get("Sector_Zone", "Unclassified"))
+        micro_zone = str(getattr(row, "_asdict")().get("Microsector_Zone", "Unclassified"))
+        final_signal = str(getattr(row, "_asdict")().get("Signal", "WAIT"))
+        raw_signal = str(getattr(row, "_asdict")().get("Raw_Signal", "WAIT"))
+
+        if final_signal in {"BUY", "RE-BUY", "SELL", "RE-SELL", "EXIT BUY", "EXIT SELL"}:
+            reason = f"Signal confirmed: {final_signal}"
+        elif position == "LONG":
+            reason = "Existing LONG position; STC reversal is an early warning, exit waits for Stage 2 invalidation"
+        elif position == "SHORT":
+            reason = "Existing SHORT position; STC reversal is an early warning, exit waits for Stage 4 invalidation"
+        elif stage == "Stage 2":
+            if group_filter != "BUY eligible":
+                reason = f"BUY blocked by group filter: sector {sector_zone}, microsector {micro_zone}"
+            elif not base_eligible:
+                reason = "BUY blocked: Stage 2 base is not yet eligible (base count / breakout conditions not met)"
+            elif turn != "Red → Green":
+                reason = f"Waiting for fresh STC Red → Green turn; latest STC turn: {turn}"
+            else:
+                reason = "Stage 2, group and base pass; reviewing position-transition state"
+        elif stage == "Stage 4":
+            if group_filter != "SELL eligible":
+                reason = f"SELL blocked by group filter: sector {sector_zone}, microsector {micro_zone}"
+            elif turn != "Green → Red":
+                reason = f"Waiting for fresh STC Green → Red turn; latest STC turn: {turn}"
+            else:
+                reason = "Stage 4 and group pass; reviewing position-transition state"
+        else:
+            reason = f"Weinstein {stage} is not an entry stage; BUY requires Stage 2 and SELL requires Stage 4"
+        if raw_signal.startswith("WAIT") and final_signal == raw_signal:
+            pass
+        diagnostics.append(reason)
+    out["Signal Diagnostic"] = diagnostics
+    out["Stage Gate"] = np.where(out["Stage"].eq("Stage 2"), "BUY stage", np.where(out["Stage"].eq("Stage 4"), "SELL stage", "Not eligible"))
+    out["Base Gate"] = np.where(out["Base Eligible"].fillna(False), "Pass", "Fail")
+    out["Group Gate"] = np.where(out["Group Filter"].eq("WAIT"), "Fail", "Pass")
     return out
 
 
@@ -419,22 +478,37 @@ def render_weinstein_shk_rotation(master: pd.DataFrame | None = None):
             if frame.empty:
                 st.info(f"No {label.lower()} signals are currently available. Check source history and refresh.")
                 continue
-            counts = frame["Signal"].value_counts()
+            eligible_frame = frame[frame["Group Filter"].isin(["BUY eligible", "SELL eligible"])].copy()
+            counts = eligible_frame["Signal"].value_counts()
             cols = st.columns(4)
             for col, name in zip(cols, ("BUY", "RE-BUY", "SELL", "RE-SELL")):
                 col.metric(name, int(counts.get(name, 0)))
+            st.caption(
+                f"Showing {len(eligible_frame)} group-eligible stocks only · "
+                f"{int((eligible_frame['Group Filter'] == 'BUY eligible').sum())} BUY eligible · "
+                f"{int((eligible_frame['Group Filter'] == 'SELL eligible').sum())} SELL eligible. "
+                "Stocks outside the sector/microsector filters are hidden."
+            )
             signal_filter = st.multiselect(
-                f"Show {label.lower()} signals",
-                sorted(frame["Signal"].dropna().unique().tolist()),
-                default=[x for x in ("BUY", "RE-BUY", "EXIT BUY", "SELL", "RE-SELL", "EXIT SELL", "WAIT", "WAIT · BASE FILTER", "WAIT · GROUP FILTER") if x in set(frame["Signal"])],
+                f"Show {label.lower()} signals / states",
+                sorted(eligible_frame["Signal"].dropna().unique().tolist()),
+                default=sorted(eligible_frame["Signal"].dropna().unique().tolist()),
                 key=f"shk_signal_filter_{label.lower()}",
             )
-            view = frame[frame["Signal"].isin(signal_filter)].copy()
+            view = eligible_frame[eligible_frame["Signal"].isin(signal_filter)].copy()
+            preferred_columns = [
+                "Symbol", "Company", "Signal", "Signal Diagnostic", "Stage", "Stage Gate",
+                "Group Filter", "Sector Zone", "Microsector Zone", "Base Count",
+                "Base Breakout", "Base Eligible", "Base Gate", "Previous STC", "STC",
+                "STC Direction", "STC Turn", "STC Warning", "Position State",
+                "Close", "Signal Date",
+            ]
+            view = view[[column for column in preferred_columns if column in view.columns]]
             st.dataframe(view, use_container_width=True, hide_index=True)
             st.download_button(
-                f"Download {label.lower()} signals CSV",
+                f"Download {label.lower()} eligible stocks with diagnostics CSV",
                 view.to_csv(index=False).encode("utf-8"),
-                f"weinstein_shk_{label.lower()}_signals.csv",
+                f"weinstein_shk_{label.lower()}_eligible_diagnostics.csv",
                 "text/csv",
                 key=f"shk_download_{label.lower()}",
             )
