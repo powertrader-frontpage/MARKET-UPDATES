@@ -88,7 +88,6 @@ def _stc(close: pd.Series) -> pd.Series:
 
     # Pine's CCCCC and DDD are persistent recursive variables. Preserve the
     # prior value when the first stochastic range is zero or not yet available.
-    first_values = []
     first_smooth_values = []
     previous_first = 0.0
     previous_first_smooth = None
@@ -99,7 +98,6 @@ def _stc(close: pd.Series) -> pd.Series:
         else:
             first_value = previous_first
         previous_first = first_value
-        first_values.append(first_value)
 
         if previous_first_smooth is None:
             first_smooth = first_value
