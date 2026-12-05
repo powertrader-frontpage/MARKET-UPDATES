@@ -3735,10 +3735,10 @@ if active_page == "Main Dashboard":
                                 "microsectors": int(CANONICAL_MICROSECTOR_MASTER["Microsector"].nunique()),
                                 "rotation_method": "Existing dashboard relative-strength calculation",
                             }
+                            _public_sector_frame = locals().get("sector_export")
+                            if not isinstance(_public_sector_frame, pd.DataFrame):
+                                _public_sector_frame = pd.DataFrame(locals().get("official_rows", []))
                             _public_results = [
-                                _public_sector_frame = locals().get("sector_export")
-                                if not isinstance(_public_sector_frame, pd.DataFrame):
-                                    _public_sector_frame = pd.DataFrame(locals().get("official_rows", []))
                                 publish_dataset("sector-rotation", _public_sector_frame,
                                                 {**_public_meta, "dataset_scope": "11 canonical parent sectors"}),
                                 publish_dataset("microsector-rotation", micro_export,
