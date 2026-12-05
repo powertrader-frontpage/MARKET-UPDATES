@@ -250,8 +250,8 @@ def _latest_signal(close: pd.Series, timeframe: str, stage_length: int):
         red = current_stc < previous_stc
         was_green = previous_stc > float(prior_stc)
         was_red = previous_stc < float(prior_stc)
-        buy_turn = green and was_red
-        sell_turn = red and was_green
+        buy_turn = green and not was_green
+        sell_turn = red and not was_red
         stage_now, stage_before = str(current["Stage"]), str(previous["Stage"])
         event = "WAIT"
 
@@ -295,8 +295,8 @@ def _latest_signal(close: pd.Series, timeframe: str, stage_length: int):
     latest_current_stc = float(current["STC"])
     was_green_latest = pd.notna(prior_stc_latest) and latest_previous_stc > prior_stc_latest
     was_red_latest = pd.notna(prior_stc_latest) and latest_previous_stc < prior_stc_latest
-    latest_buy_turn = direction == "Green" and was_red_latest
-    latest_sell_turn = direction == "Red" and was_green_latest
+    latest_buy_turn = direction == "Green" and not was_green_latest
+    latest_sell_turn = direction == "Red" and not was_red_latest
     stc_turn = (
         "Red → Green" if latest_buy_turn else
         "Green → Red" if latest_sell_turn else
