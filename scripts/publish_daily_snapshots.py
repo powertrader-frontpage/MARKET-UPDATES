@@ -1,9 +1,14 @@
 from __future__ import annotations
 
 import json
+import sys
 from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 import pandas as pd
 
@@ -13,7 +18,6 @@ from momentum_intelligence import _fetch_live_daily, _fetch_live_weekly
 from public_data_publisher import publish_dataset
 from weakness_breakdown_radar import _build_price_matrix, _download_daily, _series
 
-ROOT = Path(__file__).resolve().parents[1]
 MASTER_CSV = ROOT / "data" / "fno_sector_microsector_master.csv"
 IST = ZoneInfo("Asia/Kolkata")
 
