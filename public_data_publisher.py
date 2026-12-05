@@ -55,6 +55,15 @@ def _read_existing(session: requests.Session, headers: dict, path: str):
     return json.loads(raw), payload.get("sha")
 
 
+def _read_sha(session: requests.Session, headers: dict, path: str) -> str | None:
+    response = session.get(f"{API_ROOT}/{path}", headers=headers,
+                           params={"ref": PUBLIC_BRANCH}, timeout=20)
+    if response.status_code == 404:
+        return None
+    response.raise_for_status()
+    return response.json().get("sha")
+
+
 def _write_file(session: requests.Session, headers: dict, path: str,
                 content: str, sha: str | None, message: str) -> None:
     body = {
@@ -88,8 +97,8 @@ def publish_dataset(dataset: str, frame: pd.DataFrame, metadata: dict | None = N
     headers = _headers(token)
     try:
         previous, previous_sha = _read_existing(session, headers, json_path)
-        _existing_csv, csv_sha = _read_existing(session, headers, csv_path)
-        if previous and previous.get("content_sha256") == fingerprint and _existing_csv is not None:
+        csv_sha = _read_sha(session, headers, csv_path)
+        if previous and previous.get("content_sha256") == fingerprint and csv_sha is not None:
             return True, f"{slug}: unchanged; existing public snapshot retained."
         if previous and previous.get("generated_at"):
             old = datetime.fromisoformat(str(previous["generated_at"]).replace("Z", "+00:00"))
