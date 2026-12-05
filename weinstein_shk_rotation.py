@@ -346,6 +346,8 @@ def _apply_group_filters(frame: pd.DataFrame) -> pd.DataFrame:
     out["Group Filter"] = np.select([buy_ok, sell_ok], ["BUY eligible", "SELL eligible"], default="WAIT")
     out.loc[out["Signal"].isin(["BUY", "RE-BUY"]) & ~buy_ok, "Signal"] = "WAIT · GROUP FILTER"
     out.loc[out["Signal"].isin(["SELL", "RE-SELL"]) & ~sell_ok, "Signal"] = "WAIT · GROUP FILTER"
+    base_ok = out["Base Eligible"].fillna(False).astype(bool)
+    out.loc[out["Signal"].isin(["BUY", "RE-BUY"]) & ~base_ok, "Signal"] = "WAIT · BASE FILTER"
     return out
 
 
@@ -370,6 +372,7 @@ def render_weinstein_shk_rotation(master: pd.DataFrame | None = None):
             "- **BUY:** Stage 2 + STC turns red-to-green with the previous STC below 20.\n"
             "- **SELL:** Stage 4 + STC turns green-to-red with the previous STC above 80.\n"
             "- **Exit:** Weinstein stage invalidation is the confirmed exit; STC reversal first is an early warning.\n"
+            "- **BUY eligibility also requires a completed Stage 2 base breakout.**\n"
             "- **Re-buy / Re-sell:** Fresh qualifying STC reversal after an exit, while the same Weinstein stage remains valid.\n"
             "- **Group filter:** both sector and microsector must be Leading/Improving for BUY, or Weakening/Lagging for SELL.\n"
             "- **Base:** minimum 4 completed weeks; first breakout exempt from the advance filter; later breakouts require the selected 5–20% advance (10% default).\n"
@@ -416,12 +419,12 @@ def render_weinstein_shk_rotation(master: pd.DataFrame | None = None):
                 continue
             counts = frame["Signal"].value_counts()
             cols = st.columns(4)
-            for col, name in zip(cols, ("BUY", "SELL", "EXIT BUY", "EXIT SELL")):
+            for col, name in zip(cols, ("BUY", "RE-BUY", "SELL", "RE-SELL")):
                 col.metric(name, int(counts.get(name, 0)))
             signal_filter = st.multiselect(
                 f"Show {label.lower()} signals",
                 sorted(frame["Signal"].dropna().unique().tolist()),
-                default=[x for x in ("BUY", "SELL", "EXIT BUY", "EXIT SELL", "WAIT") if x in set(frame["Signal"])],
+                default=[x for x in ("BUY", "RE-BUY", "EXIT BUY", "SELL", "RE-SELL", "EXIT SELL", "WAIT", "WAIT · BASE FILTER", "WAIT · GROUP FILTER") if x in set(frame["Signal"])],
                 key=f"shk_signal_filter_{label.lower()}",
             )
             view = frame[frame["Signal"].isin(signal_filter)].copy()
