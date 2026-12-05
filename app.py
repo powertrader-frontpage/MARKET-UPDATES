@@ -3480,6 +3480,9 @@ if active_page == "Main Dashboard":
                         micro_df["Zone entry date"] = micro_df["Micro sector"].map(lambda name: micro_zone_durations.get(name, (0, None))[1])
 
                         # Sector/microsector matrix generated directly from the canonical F&O master.
+                        if st.session_state.get("public_data_rotation_status"):
+                            st.caption("Public data: " + " · ".join(st.session_state["public_data_rotation_status"]))
+
                         st.markdown("### Sector & Microsector Rotation Matrix")
                         st.caption("The matrix uses the exact 11-sector / 54-microsector taxonomy supplied in the F&O master. Both sector and microsector zones use the dashboard's shared rotation calculations.")
                         try:
@@ -3720,6 +3723,31 @@ if active_page == "Main Dashboard":
                         micro_df = micro_df.sort_values("Score", ascending=False).reset_index(drop=True)
                         micro_export = micro_df.drop(columns=["_raw_score"], errors="ignore").copy()
                         micro_stock_export = pd.DataFrame(micro_stock_export_rows)
+
+                        # Publish public read-only snapshots to a dedicated branch.
+                        # This never writes to the application-code branch or exposes credentials.
+                        try:
+                            from public_data_publisher import publish_dataset
+                            _public_meta = {
+                                "universe": "Canonical F&O master",
+                                "stocks": int(len(CANONICAL_MICROSECTOR_MASTER)),
+                                "sectors": int(CANONICAL_MICROSECTOR_MASTER["Sector"].nunique()),
+                                "microsectors": int(CANONICAL_MICROSECTOR_MASTER["Microsector"].nunique()),
+                                "rotation_method": "Existing dashboard relative-strength calculation",
+                            }
+                            _public_results = [
+                                publish_dataset("sector-rotation", sector_export if isinstance(sector_export, pd.DataFrame) else pd.DataFrame(official_rows),
+                                                {**_public_meta, "dataset_scope": "11 canonical parent sectors"}),
+                                publish_dataset("microsector-rotation", micro_export,
+                                                {**_public_meta, "dataset_scope": "54 canonical microsectors"}),
+                                publish_dataset("stock-rotation", micro_stock_export,
+                                                {**_public_meta, "dataset_scope": "221 canonical F&O constituents"}),
+                            ]
+                            st.session_state["public_data_rotation_status"] = [message for ok, message in _public_results]
+                        except Exception as _public_publish_error:
+                            st.session_state["public_data_rotation_status"] = [
+                                f"Public snapshot publishing unavailable ({type(_public_publish_error).__name__})."
+                            ]
 
                         # Daily resilience board: separate from the existing weekly rotation score and zones.
                         st.markdown("---")
