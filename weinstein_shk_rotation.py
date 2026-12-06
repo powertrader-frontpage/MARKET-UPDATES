@@ -280,7 +280,13 @@ def _latest_signal(close: pd.Series, timeframe: str, stage_length: int):
         )
         if raw_signal is None:
             continue
-        if last_accepted_index is None or (i - last_accepted_index - 1) > min_gap:
+        # Signals must alternate. A same-direction turn cannot reset the
+        # spacing clock; only the opposite turn after enough intervening
+        # candles may become the next accepted signal.
+        if last_accepted_signal is None:
+            last_accepted_index = i
+            last_accepted_signal = raw_signal
+        elif raw_signal != last_accepted_signal and (i - last_accepted_index - 1) > min_gap:
             last_accepted_index = i
             last_accepted_signal = raw_signal
 
