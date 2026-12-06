@@ -243,68 +243,6 @@ def _weekly_ohlc(daily: pd.DataFrame) -> pd.DataFrame:
     return weekly.reset_index()
 
 
-def _base_progress(weekly: pd.DataFrame, minimum_advance_pct: float = 10.0):
-    """Port the canonical scanner's Weinstein base-count rules over completed weeks."""
-    if weekly.empty:
-        return {"Base Count": 0, "Base Breakout": False, "Base Advance %": np.nan,
-                "Base Duration (weeks)": 0, "Base Eligible": False}
-    count = 0
-    stage2_low = base_low = base_high = last_breakout = np.nan
-    base_start = None
-    last_breakout_event = False
-    last_advance = np.nan
-    last_duration = 0
-    stage = _stage(weekly["Close"], 30)
-    for i, row in weekly.iterrows():
-        c, h, l = float(row["Close"]), float(row["High"]), float(row["Low"])
-        if stage.iloc[i] != "Stage 2":
-            count = 0
-            stage2_low = base_low = base_high = last_breakout = np.nan
-            base_start = None
-            last_breakout_event = False
-            continue
-        if count == 0:
-            count = 1
-            stage2_low = base_low = l
-            base_high = last_breakout = h
-            base_start = i
-            last_breakout_event = False
-            continue
-        if l < stage2_low:
-            count = 1
-            stage2_low = base_low = l
-            base_high = last_breakout = h
-            base_start = i
-            last_breakout_event = False
-            continue
-        previous_base_high = base_high
-        base_low = min(base_low, l)
-        base_high = max(base_high, h)
-        duration = i - base_start
-        advance = ((c / last_breakout) - 1) * 100 if last_breakout > 0 else np.nan
-        duration_ok = duration >= 4
-        advance_ok = pd.notna(advance) and advance >= minimum_advance_pct
-        # First breakout is exempt from the advance test; subsequent breakouts
-        # must clear the user-selected percentage from the prior breakout.
-        first_breakout = count == 1
-        breakout = c > previous_base_high and duration_ok and (first_breakout or advance_ok)
-        last_breakout_event = bool(breakout)
-        last_advance = advance
-        last_duration = duration
-        if breakout:
-            count += 1
-            base_low, base_high = l, h
-            last_breakout = c
-            base_start = i
-    return {
-        "Base Count": int(count),
-        "Base Breakout": bool(last_breakout_event),
-        "Base Advance %": round(float(last_advance), 2) if pd.notna(last_advance) else np.nan,
-        "Base Duration (weeks)": int(last_duration),
-        "Base Eligible": bool(count >= 2),
-    }
-
-
 def _latest_signal(close: pd.Series, timeframe: str, stage_length: int):
     """Return only a fresh STC reversal that qualifies for the current Weinstein stage."""
     close = pd.to_numeric(close, errors="coerce").dropna()
@@ -354,39 +292,39 @@ def _latest_signal(close: pd.Series, timeframe: str, stage_length: int):
     }
 
 
-def _build_timeframe_rows(master: pd.DataFrame, prices: pd.DataFrame, timeframe: str, minimum_advance_pct: float = 10.0):
+def _build_timeframe_rows(master: pd.DataFrame, prices: pd.DataFrame, timeframe: str):
+    """Calculate only the latest completed-candle STC turn and Weinstein stage."""
+    histories = {
+        ticker: group.sort_values("Date")
+        for ticker, group in prices.groupby("Ticker", sort=False)
+    }
     rows = []
-    # Split the price frame once; avoid rescanning all ~55k rows for every stock.
-    histories = {ticker: group.sort_values("Date") for ticker, group in prices.groupby("Ticker", sort=False)}
     for item in master.itertuples(index=False):
         history = histories.get(item.Yahoo_Symbol)
         if history is None or history.empty:
             continue
         daily = _completed_daily(history)
         if timeframe == "Daily":
-            data = daily.set_index("Date")["Close"] if not daily.empty else pd.Series(dtype=float)
-            length = 150
-            weekly_bars = _weekly_ohlc(daily)
+            close = daily.set_index("Date")["Close"] if not daily.empty else pd.Series(dtype=float)
+            ma_length = 150
         else:
             weekly = _completed_weekly(daily)
-            data = weekly.set_index("Date")["Close"] if not weekly.empty else pd.Series(dtype=float)
-            weekly_bars = _weekly_ohlc(daily)
-            length = 30
-        result = _latest_signal(data, timeframe, length)
+            close = weekly.set_index("Date")["Close"] if not weekly.empty else pd.Series(dtype=float)
+            ma_length = 30
+        result = _latest_signal(close, timeframe, ma_length)
         if result:
-            base = _base_progress(weekly_bars, minimum_advance_pct)
             rows.append({
                 "Symbol": item.Symbol,
                 "Company": item.Company,
                 "Sector": item.Sector,
                 "Microsector": item.Microsector,
-                **base,
                 **result,
             })
     return pd.DataFrame(rows)
 
 
 def _apply_group_filters(frame: pd.DataFrame) -> pd.DataFrame:
+    """Keep only fresh STC turns that match stage and both rotation zones."""
     if frame.empty:
         return frame
     sector_zones = st.session_state.get("master_sector_rotation_zones", {})
@@ -394,72 +332,28 @@ def _apply_group_filters(frame: pd.DataFrame) -> pd.DataFrame:
     out = frame.copy()
     out["Sector Zone"] = out["Sector"].map(sector_zones).fillna("Unclassified")
     out["Microsector Zone"] = out["Microsector"].map(micro_zones).fillna("Unclassified")
-    buy_ok = out["Sector Zone"].isin(BUY_ZONES) & out["Microsector Zone"].isin(BUY_ZONES)
-    sell_ok = out["Sector Zone"].isin(SELL_ZONES) & out["Microsector Zone"].isin(SELL_ZONES)
-    out["Group Filter"] = np.select([buy_ok, sell_ok], ["BUY eligible", "SELL eligible"], default="WAIT")
-    out["Raw Signal"] = out["Signal"].astype(str)
-    buy_stage_ok = out["Stage"].isin(["Stage 1", "Stage 2"])
-    sell_stage_ok = out["Stage"].eq("Stage 4")
-    blocked_buy_group = out["Signal"].eq("BUY") & ~(buy_ok & buy_stage_ok)
-    blocked_sell_group = out["Signal"].eq("SELL") & ~(sell_ok & sell_stage_ok)
-    out.loc[blocked_buy_group | blocked_sell_group, "Signal"] = "WAIT · FILTER"
-
-    # _latest_signal replays the STC engine before sector/base filters are known.
-    # If today's entry event is rejected by a filter, do not leave a phantom
-    # LONG/SHORT position behind. Existing positions with Signal == WAIT remain
-    # untouched and continue to use stage invalidation for confirmed exits.
-    blocked_entry = blocked_buy_group | blocked_sell_group
-    out.loc[blocked_entry, "Position State"] = "FLAT"
-
-    diagnostics = []
-    for _, row in out.iterrows():
-        stage = str(row.get("Stage", "Unclassified"))
-        group_filter = str(row.get("Group Filter", "WAIT"))
-        position = str(row.get("Position State", "FLAT"))
-        turn = str(row.get("STC Turn", "No fresh colour change"))
-        base_eligible = bool(row.get("Base Eligible", False))
-        sector_zone = str(row.get("Sector Zone", "Unclassified"))
-        micro_zone = str(row.get("Microsector Zone", "Unclassified"))
-        final_signal = str(row.get("Signal", "WAIT"))
-
-        if final_signal in {"BUY", "RE-BUY", "SELL", "RE-SELL", "EXIT BUY", "EXIT SELL"}:
-            reason = f"Signal confirmed: {final_signal}"
-        elif position == "LONG":
-            reason = "Existing LONG position; STC reversal is an early warning, exit waits for Stage 2 invalidation"
-        elif position == "SHORT":
-            reason = "Existing SHORT position; STC reversal is an early warning, exit waits for Stage 4 invalidation"
-        elif stage == "Stage 2":
-            if group_filter != "BUY eligible":
-                reason = f"BUY blocked by group filter: sector {sector_zone}, microsector {micro_zone}"
-            elif not base_eligible:
-                reason = "BUY blocked: Stage 2 base is not yet eligible (minimum duration / breakout count conditions not met)"
-            elif turn != "Red → Green":
-                reason = f"Waiting for fresh STC Red → Green turn; latest STC turn: {turn}"
-            else:
-                reason = "Stage 2, group and base pass; no new position event was recorded"
-        elif stage == "Stage 4":
-            if group_filter != "SELL eligible":
-                reason = f"SELL blocked by group filter: sector {sector_zone}, microsector {micro_zone}"
-            elif turn != "Green → Red":
-                reason = f"Waiting for fresh STC Green → Red turn; latest STC turn: {turn}"
-            else:
-                reason = "Stage 4 and group pass; no new position event was recorded"
-        else:
-            reason = f"Weinstein {stage} is not an entry stage; BUY requires Stage 2 and SELL requires Stage 4"
-        diagnostics.append(reason)
-    out["Signal Diagnostic"] = diagnostics
-    out["Stage Gate"] = np.where(out["Stage"].eq("Stage 2"), "BUY stage", np.where(out["Stage"].eq("Stage 4"), "SELL stage", "Not eligible"))
-    out["Base Gate"] = np.where(out["Stage"].eq("Stage 2"), np.where(out["Base Eligible"].fillna(False), "Pass", "Fail"), "Not required")
-    out["Group Gate"] = np.where(out["Group Filter"].eq("WAIT"), "Fail", "Pass")
-    return out
+    buy = (
+        out["Signal"].eq("BUY")
+        & out["Stage"].isin(["Stage 1", "Stage 2"])
+        & out["Sector Zone"].isin(BUY_ZONES)
+        & out["Microsector Zone"].isin(BUY_ZONES)
+    )
+    sell = (
+        out["Signal"].eq("SELL")
+        & out["Stage"].eq("Stage 4")
+        & out["Sector Zone"].isin(SELL_ZONES)
+        & out["Microsector Zone"].isin(SELL_ZONES)
+    )
+    return out.loc[buy | sell].copy()
 
 
 def render_weinstein_shk_rotation(master: pd.DataFrame | None = None):
-    st.title("🧭 Weinstein SHK Rotation")
+    st.title("Weinstein + STC Signals")
     st.caption(
-        "Canonical F&O universe · Weinstein stage eligibility + Schaff Trend Cycle timing · "
-        "Daily and Weekly engines run independently on completed candles"
+        "BUY: fresh STC Red → Green + Stage 1/2 + sector AND microsector Leading/Improving. "
+        "SELL: fresh STC Green → Red + Stage 4 + sector AND microsector Weakening/Lagging."
     )
+
     if master is None or master.empty:
         try:
             _, _, master = load_canonical_microsectors()
@@ -467,105 +361,74 @@ def render_weinstein_shk_rotation(master: pd.DataFrame | None = None):
             st.error(f"Canonical F&O master unavailable: {type(exc).__name__}: {exc}")
             return
     if len(master) != 221 or master["Symbol"].nunique() != 221:
-        st.error("Integrity check failed: this scanner requires exactly 221 unique canonical F&O stocks.")
+        st.error("Expected exactly 221 unique canonical F&O stocks.")
         return
 
-    st.caption(
-        "BUY: fresh STC Red → Green after falling + Stage 1/2 + both sector and microsector Leading/Improving. "
-        "SELL: fresh STC Green → Red after rising + Stage 4 + both groups Weakening/Lagging. "
-        "Daily and Weekly are calculated independently."
-    )
-    if st.button("Scan / refresh 221 F&O stocks", type="primary", key="shk_scan_refresh"):
+    if st.button("Scan / refresh", type="primary", key="shk_scan_refresh"):
         _download_price_batch.clear()
         st.session_state.pop("shk_rotation_results", None)
 
-    if ("shk_rotation_results" not in st.session_state
-            or st.session_state.get("shk_minimum_advance_used") is not None):
-        with st.spinner("Downloading daily history and calculating independent Daily / Weekly signals…"):
+    if "shk_rotation_results" not in st.session_state:
+        with st.spinner("Loading prices and calculating Daily / Weekly signals…"):
             tickers = tuple(master["Yahoo_Symbol"].astype(str).tolist())
-            progress_bar = st.progress(0.0, text="Connecting to Yahoo Finance…")
+            progress = st.progress(0.0, text="Downloading price history…")
             try:
-                prices, missing_tickers, download_errors = _download_prices(tickers, progress_bar.progress)
+                prices, missing, errors = _download_prices(tickers, progress.progress)
             finally:
-                progress_bar.empty()
-            if download_errors:
-                with st.expander("Download diagnostics", expanded=True):
-                    for message in download_errors:
-                        st.warning(message)
-            if missing_tickers:
-                st.warning(
-                    f"Partial price-history coverage: {len(missing_tickers)} of {len(tickers)} stocks "
-                    "did not return usable history. These symbols will remain missing; no substitute values are used."
-                )
-                st.caption("Missing Yahoo symbols: " + ", ".join(missing_tickers))
+                progress.empty()
             if prices.empty:
-                st.error("Price history is unavailable. No sample or substitute values are displayed.")
+                st.error("Price history unavailable. Please refresh and try again.")
                 return
+            if errors or missing:
+                st.warning(
+                    f"Partial source coverage: {len(missing)} stocks missing; "
+                    f"{len(errors)} download batch errors. Missing stocks are excluded."
+                )
             try:
                 ready, error = ensure_canonical_rotation_context(
-                    {name: (str(group["Sector"].iloc[0]), group["Yahoo_Symbol"].tolist())
-                     for name, group in master.groupby("Microsector", sort=True)}
+                    {
+                        name: (str(group["Sector"].iloc[0]), group["Yahoo_Symbol"].tolist())
+                        for name, group in master.groupby("Microsector", sort=True)
+                    }
                 )
                 if not ready:
-                    st.warning(f"Sector/microsector rotation filters unavailable: {error}")
+                    st.error(f"Rotation data unavailable: {error}")
+                    return
             except Exception as exc:
-                st.warning(f"Sector/microsector rotation filters unavailable: {type(exc).__name__}: {exc}")
-            daily_rows = _apply_group_filters(_build_timeframe_rows(master, prices, "Daily"))
-            weekly_rows = _apply_group_filters(_build_timeframe_rows(master, prices, "Weekly"))
-            st.session_state["shk_minimum_advance_used"] = None
+                st.error(f"Rotation data unavailable: {type(exc).__name__}: {exc}")
+                return
+
+            daily = _apply_group_filters(_build_timeframe_rows(master, prices, "Daily"))
+            weekly = _apply_group_filters(_build_timeframe_rows(master, prices, "Weekly"))
             st.session_state["shk_rotation_results"] = {
-                "Daily": daily_rows,
-                "Weekly": weekly_rows,
+                "Daily": daily,
+                "Weekly": weekly,
                 "asof": datetime.now(ZoneInfo("Asia/Kolkata")).strftime("%d %b %Y %H:%M IST"),
             }
 
-    result = st.session_state.get("shk_rotation_results", {})
-    st.caption(f"Last calculated: {result.get('asof', '—')} · Data source: Yahoo Finance daily adjusted closes")
-    daily, weekly = result.get("Daily", pd.DataFrame()), result.get("Weekly", pd.DataFrame())
-    tabs = st.tabs(["Daily Signals", "Weekly Signals", "Signal Definitions"])
-    for tab, frame, label in ((tabs[0], daily, "Daily"), (tabs[1], weekly, "Weekly")):
-        with tab:
-            if frame.empty:
-                st.info(f"No {label.lower()} signals are currently available. Check source history and refresh.")
-                continue
-            # Display only fresh signals that pass every requested stage and rotation rule.
-            buys = (
-                frame["Signal"].eq("BUY")
-                & frame["Stage"].isin(["Stage 1", "Stage 2"])
-                & frame["Sector Zone"].isin(BUY_ZONES)
-                & frame["Microsector Zone"].isin(BUY_ZONES)
-            )
-            sells = (
-                frame["Signal"].eq("SELL")
-                & frame["Stage"].eq("Stage 4")
-                & frame["Sector Zone"].isin(SELL_ZONES)
-                & frame["Microsector Zone"].isin(SELL_ZONES)
-            )
-            candidates = frame.loc[buys | sells].copy()
-            candidates.insert(0, "ACTION", np.where(buys.loc[candidates.index], "BUY", "SELL"))
-            columns = [
-                "ACTION", "Symbol", "Company", "Stage", "Sector Zone",
-                "Microsector Zone", "STC", "STC Turn", "Close", "Signal Date",
-            ]
-            display = candidates[[c for c in columns if c in candidates.columns]].copy()
-            if not display.empty:
-                display = display.sort_values(["ACTION", "Symbol"])
-                def _signal_colour(value):
-                    value = str(value)
-                    if value == "BUY" or value in {"Leading", "Improving"}:
-                        return "background-color: #14532d; color: #dcfce7"
-                    if value == "SELL" or value in {"Weakening", "Lagging"}:
-                        return "background-color: #7f1d1d; color: #fee2e2"
-                    return ""
-                st.dataframe(display.style.map(_signal_colour), use_container_width=True, hide_index=True)
-            else:
-                st.info(f"No qualifying {label.lower()} BUY or SELL signals at this time.")
-            st.caption(f"{label} · {len(display)} qualifying stocks · Green = BUY · Red = SELL")
-    with tabs[2]:
-        st.markdown(
-            "**Daily Weinstein proxy:** 150-session moving average. **Weekly Weinstein:** 30-week moving average. "
-            "Stage 2 requires price above a rising average; Stage 4 requires price below a falling average. "
-            "The other sides are classified as Stage 3 / Stage 1 respectively.\n\n"
-            "**STC:** Pine-compatible EMA 26/50 MACD normalization, 12-period stochastic smoothing, alpha 0.5. "
-            "STC reversal warnings are displayed separately and do not independently close a position."
-        )
+    results = st.session_state.get("shk_rotation_results", {})
+    st.caption(f"Last scan: {results.get('asof', '—')} · Source: Yahoo Finance")
+    daily, weekly = results.get("Daily", pd.DataFrame()), results.get("Weekly", pd.DataFrame())
+
+    def show_table(frame: pd.DataFrame, timeframe: str):
+        st.subheader(timeframe)
+        if frame.empty:
+            st.info("No qualifying stocks.")
+            return
+        columns = [
+            "Signal", "Symbol", "Company", "Stage", "Sector Zone",
+            "Microsector Zone", "STC", "Close", "Signal Date",
+        ]
+        display = frame[[column for column in columns if column in frame.columns]].copy()
+        display = display.sort_values(["Signal", "Symbol"])
+        def colour(value):
+            value = str(value)
+            if value in {"BUY", "Leading", "Improving"}:
+                return "background-color: #14532d; color: #dcfce7"
+            if value in {"SELL", "Weakening", "Lagging"}:
+                return "background-color: #7f1d1d; color: #fee2e2"
+            return ""
+        st.dataframe(display.style.map(colour), use_container_width=True, hide_index=True)
+
+    show_table(daily, "Daily")
+    show_table(weekly, "Weekly")
