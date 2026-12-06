@@ -19,9 +19,9 @@ from canonical_microsector import load_canonical_microsectors
 from canonical_rotation_context import ensure_canonical_rotation_context
 
 
-STC_LENGTH = 12
-STC_FAST = 26
-STC_SLOW = 50
+STC_LENGTH = 21
+STC_FAST = 10
+STC_SLOW = 33
 STC_ALPHA = 0.5
 BUY_ZONES = {"Leading", "Improving"}
 SELL_ZONES = {"Weakening", "Lagging"}
