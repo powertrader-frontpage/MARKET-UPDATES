@@ -36,7 +36,7 @@ def _download_price_batch(batch: tuple[str, ...]) -> pd.DataFrame:
         try:
             raw = yf.download(
                 list(batch), period="1y", interval="1d", group_by="ticker",
-                auto_adjust=True, actions=False, progress=False, threads=False,
+                auto_adjust=False, actions=False, progress=False, threads=False,
                 timeout=15,
             )
             if raw is not None and not raw.empty:
@@ -119,62 +119,62 @@ def _download_prices(tickers: tuple[str, ...], progress=None) -> tuple[pd.DataFr
     )
     return prices, missing, errors
 
+def _pine_ema(source: pd.Series, length: int) -> pd.Series:
+    """TradingView ta.ema recurrence, seeded from the first source value."""
+    values = pd.to_numeric(source, errors="coerce").astype(float).to_numpy()
+    alpha = 2.0 / (length + 1.0)
+    output = np.full(len(values), np.nan, dtype=float)
+    previous = np.nan
+    for i, value in enumerate(values):
+        if np.isnan(value):
+            output[i] = previous
+            continue
+        previous = value if np.isnan(previous) else alpha * value + (1.0 - alpha) * previous
+        output[i] = previous
+    return pd.Series(output, index=source.index, dtype=float)
+
+
 def _stc(close: pd.Series) -> pd.Series:
-    """Port the user's [SHK] Pine v5 STC recursion, including zero-range carry-forward."""
+    """Reproduce the supplied [SHK] Pine STC recursion with explicit nz/na handling."""
     close = pd.to_numeric(close, errors="coerce").astype(float)
-    macd = close.ewm(span=STC_FAST, adjust=False).mean() - close.ewm(
-        span=STC_SLOW, adjust=False
-    ).mean()
+    macd = _pine_ema(close, STC_FAST) - _pine_ema(close, STC_SLOW)
     lowest = macd.rolling(STC_LENGTH, min_periods=STC_LENGTH).min()
     highest = macd.rolling(STC_LENGTH, min_periods=STC_LENGTH).max()
-    macd_range = highest - lowest
+    first_raw = (macd - lowest) / (highest - lowest) * 100.0
 
-    # Pine's CCCCC and DDD are persistent recursive variables. Preserve the
-    # prior value when the first stochastic range is zero or not yet available.
-    first_smooth_values = []
-    previous_first = 0.0
-    previous_first_smooth = None
-    for i in range(len(close)):
-        lo, width = lowest.iloc[i], macd_range.iloc[i]
-        if pd.notna(lo) and pd.notna(width) and width > 0:
-            first_value = (float(macd.iloc[i]) - float(lo)) / float(width) * 100.0
-        else:
-            first_value = previous_first
-        previous_first = first_value
+    first_values = []
+    previous_first_raw = 0.0
+    for i, value in enumerate(first_raw.to_numpy()):
+        width = highest.iloc[i] - lowest.iloc[i]
+        current = float(value) if np.isfinite(value) and np.isfinite(width) and width > 0 else previous_first_raw
+        first_values.append(current)
+        previous_first_raw = current
+    first = pd.Series(first_values, index=close.index, dtype=float)
 
-        if previous_first_smooth is None:
-            first_smooth = first_value
-        else:
-            first_smooth = previous_first_smooth + STC_ALPHA * (first_value - previous_first_smooth)
-        previous_first_smooth = first_smooth
-        first_smooth_values.append(first_smooth)
+    smooth_first = []
+    previous = np.nan
+    for value in first.to_numpy():
+        previous = value if not np.isfinite(previous) else previous + STC_ALPHA * (value - previous)
+        smooth_first.append(previous)
+    smooth_first = pd.Series(smooth_first, index=close.index, dtype=float)
 
-    # Pine's DDDDDD / EEEEE second stochastic and recursive smoothing.
-    first_smooth_series = pd.Series(first_smooth_values, index=close.index, dtype=float)
-    second_low = first_smooth_series.rolling(STC_LENGTH, min_periods=STC_LENGTH).min()
-    second_high = first_smooth_series.rolling(STC_LENGTH, min_periods=STC_LENGTH).max()
-    second_range = second_high - second_low
+    second_low = smooth_first.rolling(STC_LENGTH, min_periods=STC_LENGTH).min()
+    second_high = smooth_first.rolling(STC_LENGTH, min_periods=STC_LENGTH).max()
+    second_raw = (smooth_first - second_low) / (second_high - second_low) * 100.0
     second_values = []
+    previous_second_raw = 0.0
+    for i, value in enumerate(second_raw.to_numpy()):
+        width = second_high.iloc[i] - second_low.iloc[i]
+        current = float(value) if np.isfinite(value) and np.isfinite(width) and width > 0 else previous_second_raw
+        second_values.append(current)
+        previous_second_raw = current
+
     final_values = []
-    previous_second = 0.0
-    previous_final = None
-    for i in range(len(close)):
-        lo, width = second_low.iloc[i], second_range.iloc[i]
-        if pd.notna(lo) and pd.notna(width) and width > 0:
-            second_value = (first_smooth_values[i] - float(lo)) / float(width) * 100.0
-        else:
-            second_value = previous_second
-        previous_second = second_value
-        second_values.append(second_value)
-
-        if previous_final is None:
-            final_value = second_value
-        else:
-            final_value = previous_final + STC_ALPHA * (second_value - previous_final)
-        previous_final = final_value
-        final_values.append(final_value)
-
-    return pd.Series(final_values, index=close.index, dtype=float).clip(0, 100)
+    previous_final = np.nan
+    for value in second_values:
+        previous_final = value if not np.isfinite(previous_final) else previous_final + STC_ALPHA * (value - previous_final)
+        final_values.append(previous_final)
+    return pd.Series(final_values, index=close.index, dtype=float)
 
 def _stage(close: pd.Series, ma_length: int) -> pd.Series:
     close = pd.to_numeric(close, errors="coerce")
@@ -258,14 +258,11 @@ def _latest_signal(close: pd.Series, timeframe: str, stage_length: int):
     prior = float(valid["STC"].iloc[-3])
     previous = float(valid["STC"].iloc[-2])
     current = float(valid["STC"].iloc[-1])
-    was_falling = previous < prior
-    was_rising = previous > prior
-    is_rising = current > previous
-    is_falling = current < previous
+    prior_colour = "Green" if previous > prior else "Red" if previous < prior else "Flat"
+    current_colour = "Green" if current > previous else "Red" if current < previous else "Flat"
     stage = str(valid["Stage"].iloc[-1])
-
-    buy_turn = is_rising and was_falling
-    sell_turn = is_falling and was_rising
+    buy_turn = current_colour == "Green" and prior_colour == "Red"
+    sell_turn = current_colour == "Red" and prior_colour == "Green"
     signal = (
         "BUY" if buy_turn and stage in {"Stage 1", "Stage 2"} else
         "SELL" if sell_turn and stage == "Stage 4" else
@@ -276,7 +273,7 @@ def _latest_signal(close: pd.Series, timeframe: str, stage_length: int):
         "Green → Red" if sell_turn else
         "No fresh colour change"
     )
-    direction = "Green" if is_rising else "Red" if is_falling else "Flat"
+    direction = current_colour
     return {
         "Signal": signal,
         "STC Warning": "—",
