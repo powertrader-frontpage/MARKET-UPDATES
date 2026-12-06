@@ -19,10 +19,12 @@ from canonical_microsector import load_canonical_microsectors
 from canonical_rotation_context import ensure_canonical_rotation_context
 
 
-STC_LENGTH = 21
-STC_FAST = 10
-STC_SLOW = 33
+STC_LENGTH = 80
+STC_FAST = 27
+STC_SLOW = 60
 STC_ALPHA = 0.5
+DAILY_MIN_SIGNAL_GAP = 15
+WEEKLY_MIN_SIGNAL_GAP = 8
 BUY_ZONES = {"Leading", "Improving"}
 SELL_ZONES = {"Weakening", "Lagging"}
 
@@ -35,7 +37,7 @@ def _download_price_batch(batch: tuple[str, ...]) -> pd.DataFrame:
     for attempt in range(2):
         try:
             raw = yf.download(
-                list(batch), period="1y", interval="1d", group_by="ticker",
+                list(batch), period="2y", interval="1d", group_by="ticker",
                 auto_adjust=False, actions=False, progress=False, threads=False,
                 timeout=15,
             )
@@ -244,50 +246,77 @@ def _weekly_ohlc(daily: pd.DataFrame) -> pd.DataFrame:
 
 
 def _latest_signal(close: pd.Series, timeframe: str, stage_length: int):
-    """Return only a fresh STC reversal that qualifies for the current Weinstein stage."""
+    """Return a fresh STC turn only when enough candles separate opposite turns."""
     close = pd.to_numeric(close, errors="coerce").dropna()
-    min_rows = max(stage_length + 25, STC_LENGTH * 3 + STC_SLOW)
+    min_rows = max(stage_length + 25, STC_LENGTH + 5)
     if len(close) < min_rows:
         return None
+
     stages = _stage(close, stage_length)
     stc = _stc(close)
     valid = pd.DataFrame({"Close": close, "Stage": stages, "STC": stc}).dropna()
     if len(valid) < 3:
         return None
 
-    prior = float(valid["STC"].iloc[-3])
-    previous = float(valid["STC"].iloc[-2])
-    current = float(valid["STC"].iloc[-1])
-    prior_colour = "Green" if previous > prior else "Red" if previous < prior else "Flat"
-    current_colour = "Green" if current > previous else "Red" if current < previous else "Flat"
+    values = valid["STC"].to_numpy(dtype=float)
+    colours = np.full(len(values), "Flat", dtype=object)
+    for i in range(1, len(values)):
+        if values[i] > values[i - 1]:
+            colours[i] = "Green"
+        elif values[i] < values[i - 1]:
+            colours[i] = "Red"
+
+    # Count candles between accepted opposite STC turns. A rejected turn
+    # does not reset the last accepted turn, allowing a later turn to qualify.
+    min_gap = DAILY_MIN_SIGNAL_GAP if timeframe == "Daily" else WEEKLY_MIN_SIGNAL_GAP
+    last_accepted_index = None
+    last_accepted_signal = None
+    for i in range(2, len(colours)):
+        previous_colour, current_colour = colours[i - 1], colours[i]
+        raw_signal = (
+            "BUY" if previous_colour == "Red" and current_colour == "Green" else
+            "SELL" if previous_colour == "Green" and current_colour == "Red" else
+            None
+        )
+        if raw_signal is None:
+            continue
+        if last_accepted_index is None or (i - last_accepted_index) > min_gap:
+            last_accepted_index = i
+            last_accepted_signal = raw_signal
+
+    # Only display a signal generated on the latest completed candle.
+    latest_signal = last_accepted_signal if last_accepted_index == len(valid) - 1 else None
     stage = str(valid["Stage"].iloc[-1])
-    buy_turn = current_colour == "Green" and prior_colour == "Red"
-    sell_turn = current_colour == "Red" and prior_colour == "Green"
-    signal = (
-        "BUY" if buy_turn and stage in {"Stage 1", "Stage 2"} else
-        "SELL" if sell_turn and stage == "Stage 4" else
-        "WAIT"
-    )
+    if latest_signal == "BUY" and stage not in {"Stage 1", "Stage 2"}:
+        latest_signal = None
+    if latest_signal == "SELL" and stage != "Stage 4":
+        latest_signal = None
+
+    prior = float(valid["STC"].iloc[-2])
+    current = float(valid["STC"].iloc[-1])
+    previous_colour, current_colour = colours[-2], colours[-1]
+    raw_buy_turn = previous_colour == "Red" and current_colour == "Green"
+    raw_sell_turn = previous_colour == "Green" and current_colour == "Red"
+    gap_pass = latest_signal is not None
     turn = (
-        "Red → Green" if buy_turn else
-        "Green → Red" if sell_turn else
+        "Red → Green" if raw_buy_turn else
+        "Green → Red" if raw_sell_turn else
         "No fresh colour change"
     )
-    direction = current_colour
     return {
-        "Signal": signal,
+        "Signal": latest_signal or "WAIT",
         "STC Warning": "—",
         "Position State": "FLAT",
         "Stage": stage,
         "Previous Stage": str(valid["Stage"].iloc[-2]),
-        "Previous STC": round(previous, 2),
+        "Previous STC": round(prior, 2),
         "STC": round(current, 2),
-        "STC Direction": direction,
+        "STC Direction": current_colour,
         "STC Turn": turn,
+        "Signal Gap": min_gap,
         "Close": round(float(valid["Close"].iloc[-1]), 2),
         "Signal Date": pd.Timestamp(valid.index[-1]).strftime("%d %b %Y"),
     }
-
 
 def _build_timeframe_rows(master: pd.DataFrame, prices: pd.DataFrame, timeframe: str):
     """Calculate only the latest completed-candle STC turn and Weinstein stage."""
