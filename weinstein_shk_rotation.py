@@ -306,6 +306,7 @@ def _base_progress(weekly: pd.DataFrame, minimum_advance_pct: float = 10.0):
 
 
 def _latest_signal(close: pd.Series, timeframe: str, stage_length: int):
+    """Return only a fresh STC reversal that qualifies for the current Weinstein stage."""
     close = pd.to_numeric(close, errors="coerce").dropna()
     min_rows = max(stage_length + 25, STC_LENGTH * 3 + STC_SLOW)
     if len(close) < min_rows:
@@ -316,83 +317,39 @@ def _latest_signal(close: pd.Series, timeframe: str, stage_length: int):
     if len(valid) < 3:
         return None
 
-    position = None
-    last_exit = None
-    latest_event = "WAIT"
-    latest_warning = ""
-    for i in range(2, len(valid)):
-        previous = valid.iloc[i - 1]
-        current = valid.iloc[i]
-        prior_stc = valid["STC"].iloc[i - 2]
-        current_stc = float(current["STC"])
-        previous_stc = float(previous["STC"])
-        green = current_stc > previous_stc
-        red = current_stc < previous_stc
-        was_green = previous_stc > float(prior_stc)
-        was_red = previous_stc < float(prior_stc)
-        buy_turn = green and not was_green
-        sell_turn = red and not was_red
-        stage_now, stage_before = str(current["Stage"]), str(previous["Stage"])
-        event = "WAIT"
+    prior = float(valid["STC"].iloc[-3])
+    previous = float(valid["STC"].iloc[-2])
+    current = float(valid["STC"].iloc[-1])
+    was_falling = previous < prior
+    was_rising = previous > prior
+    is_rising = current > previous
+    is_falling = current < previous
+    stage = str(valid["Stage"].iloc[-1])
 
-        if position == "LONG":
-            if stage_now != "Stage 2" and stage_before == "Stage 2":
-                event, position, last_exit = "EXIT BUY", None, "EXIT BUY"
-            elif red:
-                latest_warning = "Exit Buy Warning"
-        elif position == "SHORT":
-            if stage_now != "Stage 4" and stage_before == "Stage 4":
-                event, position, last_exit = "EXIT SELL", None, "EXIT SELL"
-            elif green:
-                latest_warning = "Exit Sell Warning"
-        else:
-            if stage_now in {"Stage 1", "Stage 2"} and buy_turn:
-                event = "BUY"
-                position, latest_warning = "LONG", ""
-            elif stage_now == "Stage 4" and sell_turn:
-                event = "SELL"
-                position, latest_warning = "SHORT", ""
-        if event != "WAIT":
-            latest_event = event
-        elif i == len(valid) - 1:
-            latest_event = "WAIT"
-
-    previous, current = valid.iloc[-2], valid.iloc[-1]
-    direction = (
-        "Green" if current["STC"] > previous["STC"]
-        else "Red" if current["STC"] < previous["STC"] else "Flat"
+    buy_turn = is_rising and was_falling
+    sell_turn = is_falling and was_rising
+    signal = (
+        "BUY" if buy_turn and stage in {"Stage 1", "Stage 2"} else
+        "SELL" if sell_turn and stage == "Stage 4" else
+        "WAIT"
     )
-    # A warning is only shown while a position remains open and STC has
-    # reversed against it before Weinstein confirms the exit.
-    if position == "LONG" and direction == "Red":
-        latest_warning = "Exit Buy Warning"
-    elif position == "SHORT" and direction == "Green":
-        latest_warning = "Exit Sell Warning"
-    else:
-        latest_warning = ""
-    prior_stc_latest = float(valid["STC"].iloc[-3]) if len(valid) >= 3 else np.nan
-    latest_previous_stc = float(previous["STC"])
-    latest_current_stc = float(current["STC"])
-    was_green_latest = pd.notna(prior_stc_latest) and latest_previous_stc > prior_stc_latest
-    was_red_latest = pd.notna(prior_stc_latest) and latest_previous_stc < prior_stc_latest
-    latest_buy_turn = direction == "Green" and was_red_latest
-    latest_sell_turn = direction == "Red" and was_green_latest
-    stc_turn = (
-        "Red → Green" if latest_buy_turn else
-        "Green → Red" if latest_sell_turn else
+    turn = (
+        "Red → Green" if buy_turn else
+        "Green → Red" if sell_turn else
         "No fresh colour change"
     )
+    direction = "Green" if is_rising else "Red" if is_falling else "Flat"
     return {
-        "Signal": latest_event,
-        "STC Warning": latest_warning or "—",
-        "Position State": "LONG" if position == "LONG" else "SHORT" if position == "SHORT" else "FLAT",
-        "Stage": str(current["Stage"]),
-        "Previous Stage": str(previous["Stage"]),
-        "Previous STC": round(latest_previous_stc, 2),
-        "STC": round(latest_current_stc, 2),
+        "Signal": signal,
+        "STC Warning": "—",
+        "Position State": "FLAT",
+        "Stage": stage,
+        "Previous Stage": str(valid["Stage"].iloc[-2]),
+        "Previous STC": round(previous, 2),
+        "STC": round(current, 2),
         "STC Direction": direction,
-        "STC Turn": stc_turn,
-        "Close": round(float(current["Close"]), 2),
+        "STC Turn": turn,
+        "Close": round(float(valid["Close"].iloc[-1]), 2),
         "Signal Date": pd.Timestamp(valid.index[-1]).strftime("%d %b %Y"),
     }
 
