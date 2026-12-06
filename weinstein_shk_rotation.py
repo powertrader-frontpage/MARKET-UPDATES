@@ -280,7 +280,7 @@ def _latest_signal(close: pd.Series, timeframe: str, stage_length: int):
         )
         if raw_signal is None:
             continue
-        if last_accepted_index is None or (i - last_accepted_index) > min_gap:
+        if last_accepted_index is None or (i - last_accepted_index - 1) > min_gap:
             last_accepted_index = i
             last_accepted_signal = raw_signal
 
