@@ -346,11 +346,11 @@ def _latest_signal(close: pd.Series, timeframe: str, stage_length: int):
             elif green:
                 latest_warning = "Exit Sell Warning"
         else:
-            if stage_now == "Stage 2" and buy_turn:
-                event = "RE-BUY" if last_exit == "EXIT BUY" else "BUY"
+            if stage_now in {"Stage 1", "Stage 2"} and buy_turn:
+                event = "BUY"
                 position, latest_warning = "LONG", ""
             elif stage_now == "Stage 4" and sell_turn:
-                event = "RE-SELL" if last_exit == "EXIT SELL" else "SELL"
+                event = "SELL"
                 position, latest_warning = "SHORT", ""
         if event != "WAIT":
             latest_event = event
@@ -375,8 +375,8 @@ def _latest_signal(close: pd.Series, timeframe: str, stage_length: int):
     latest_current_stc = float(current["STC"])
     was_green_latest = pd.notna(prior_stc_latest) and latest_previous_stc > prior_stc_latest
     was_red_latest = pd.notna(prior_stc_latest) and latest_previous_stc < prior_stc_latest
-    latest_buy_turn = direction == "Green" and not was_green_latest
-    latest_sell_turn = direction == "Red" and not was_red_latest
+    latest_buy_turn = direction == "Green" and was_red_latest
+    latest_sell_turn = direction == "Red" and was_green_latest
     stc_turn = (
         "Red → Green" if latest_buy_turn else
         "Green → Red" if latest_sell_turn else
@@ -441,18 +441,17 @@ def _apply_group_filters(frame: pd.DataFrame) -> pd.DataFrame:
     sell_ok = out["Sector Zone"].isin(SELL_ZONES) & out["Microsector Zone"].isin(SELL_ZONES)
     out["Group Filter"] = np.select([buy_ok, sell_ok], ["BUY eligible", "SELL eligible"], default="WAIT")
     out["Raw Signal"] = out["Signal"].astype(str)
-    base_ok = out["Base Eligible"].fillna(False).astype(bool)
-    blocked_buy_group = out["Signal"].isin(["BUY", "RE-BUY"]) & ~buy_ok
-    blocked_sell_group = out["Signal"].isin(["SELL", "RE-SELL"]) & ~sell_ok
-    blocked_buy_base = out["Signal"].isin(["BUY", "RE-BUY"]) & buy_ok & ~base_ok
-    out.loc[blocked_buy_group | blocked_sell_group, "Signal"] = "WAIT · GROUP FILTER"
-    out.loc[blocked_buy_base, "Signal"] = "WAIT · BASE FILTER"
+    buy_stage_ok = out["Stage"].isin(["Stage 1", "Stage 2"])
+    sell_stage_ok = out["Stage"].eq("Stage 4")
+    blocked_buy_group = out["Signal"].eq("BUY") & ~(buy_ok & buy_stage_ok)
+    blocked_sell_group = out["Signal"].eq("SELL") & ~(sell_ok & sell_stage_ok)
+    out.loc[blocked_buy_group | blocked_sell_group, "Signal"] = "WAIT · FILTER"
 
     # _latest_signal replays the STC engine before sector/base filters are known.
     # If today's entry event is rejected by a filter, do not leave a phantom
     # LONG/SHORT position behind. Existing positions with Signal == WAIT remain
     # untouched and continue to use stage invalidation for confirmed exits.
-    blocked_entry = blocked_buy_group | blocked_sell_group | blocked_buy_base
+    blocked_entry = blocked_buy_group | blocked_sell_group
     out.loc[blocked_entry, "Position State"] = "FLAT"
 
     diagnostics = []
@@ -514,25 +513,17 @@ def render_weinstein_shk_rotation(master: pd.DataFrame | None = None):
         st.error("Integrity check failed: this scanner requires exactly 221 unique canonical F&O stocks.")
         return
 
-    with st.expander("Signal rules", expanded=False):
-        st.markdown(
-            "- **BUY:** Stage 2 + STC turns red-to-green (no 20-level restriction).\n"
-            "- **SELL:** Stage 4 + STC turns green-to-red (no 80-level restriction).\n"
-            "- **Exit:** Weinstein stage invalidation is the confirmed exit; STC reversal first is an early warning.\n"
-            "- **BUY eligibility also requires a completed Stage 2 base breakout.**\n"
-            "- **Re-buy / Re-sell:** Fresh STC colour reversal after an exit, while the same Weinstein stage remains valid.\n"
-            "- **Group filter:** both sector and microsector must be Leading/Improving for BUY, or Weakening/Lagging for SELL.\n"
-            "- **Base:** minimum 4 completed weeks; first breakout exempt from the advance filter; later breakouts require the selected 5–20% advance (10% default).\n"
-            "- **Weinstein stage:** daily uses a 150-session proxy; weekly uses the classic 30-week average."
-        )
-    min_advance = st.slider("Minimum advance between bases (%)", 5, 20, 10, 1, key="shk_minimum_advance")
-    st.caption(f"Base rule: minimum 4 completed weeks · first breakout exempt · subsequent advance ≥ {min_advance}%")
+    st.caption(
+        "BUY: fresh STC Red → Green after falling + Stage 1/2 + both sector and microsector Leading/Improving. "
+        "SELL: fresh STC Green → Red after rising + Stage 4 + both groups Weakening/Lagging. "
+        "Daily and Weekly are calculated independently."
+    )
     if st.button("Scan / refresh 221 F&O stocks", type="primary", key="shk_scan_refresh"):
         _download_price_batch.clear()
         st.session_state.pop("shk_rotation_results", None)
 
     if ("shk_rotation_results" not in st.session_state
-            or st.session_state.get("shk_minimum_advance_used") != min_advance):
+            or st.session_state.get("shk_minimum_advance_used") is not None):
         with st.spinner("Downloading daily history and calculating independent Daily / Weekly signals…"):
             tickers = tuple(master["Yahoo_Symbol"].astype(str).tolist())
             progress_bar = st.progress(0.0, text="Connecting to Yahoo Finance…")
@@ -562,9 +553,9 @@ def render_weinstein_shk_rotation(master: pd.DataFrame | None = None):
                     st.warning(f"Sector/microsector rotation filters unavailable: {error}")
             except Exception as exc:
                 st.warning(f"Sector/microsector rotation filters unavailable: {type(exc).__name__}: {exc}")
-            daily_rows = _apply_group_filters(_build_timeframe_rows(master, prices, "Daily", min_advance))
-            weekly_rows = _apply_group_filters(_build_timeframe_rows(master, prices, "Weekly", min_advance))
-            st.session_state["shk_minimum_advance_used"] = min_advance
+            daily_rows = _apply_group_filters(_build_timeframe_rows(master, prices, "Daily"))
+            weekly_rows = _apply_group_filters(_build_timeframe_rows(master, prices, "Weekly"))
+            st.session_state["shk_minimum_advance_used"] = None
             st.session_state["shk_rotation_results"] = {
                 "Daily": daily_rows,
                 "Weekly": weekly_rows,
@@ -580,63 +571,39 @@ def render_weinstein_shk_rotation(master: pd.DataFrame | None = None):
             if frame.empty:
                 st.info(f"No {label.lower()} signals are currently available. Check source history and refresh.")
                 continue
-            # One consolidated, colour-coded table per timeframe.
-            table = frame.copy()
-
-            def _action_label(row):
-                signal = str(row.get("Signal", "WAIT"))
-                position = str(row.get("Position State", "FLAT"))
-                warning = str(row.get("STC Warning", ""))
-                if signal in {"BUY", "RE-BUY", "SELL", "RE-SELL", "EXIT BUY", "EXIT SELL"}:
-                    return signal
-                if signal.startswith("WAIT"):
-                    return signal
-                if position == "LONG":
-                    return "EXIT BUY WARNING" if warning == "Exit Buy Warning" else "HOLD LONG"
-                if position == "SHORT":
-                    return "EXIT SELL WARNING" if warning == "Exit Sell Warning" else "HOLD SHORT"
-                return "WAIT"
-
-            table.insert(0, "ACTION", table.apply(_action_label, axis=1))
-            preferred_columns = [
+            # Display only fresh signals that pass every requested stage and rotation rule.
+            buys = (
+                frame["Signal"].eq("BUY")
+                & frame["Stage"].isin(["Stage 1", "Stage 2"])
+                & frame["Sector Zone"].isin(BUY_ZONES)
+                & frame["Microsector Zone"].isin(BUY_ZONES)
+            )
+            sells = (
+                frame["Signal"].eq("SELL")
+                & frame["Stage"].eq("Stage 4")
+                & frame["Sector Zone"].isin(SELL_ZONES)
+                & frame["Microsector Zone"].isin(SELL_ZONES)
+            )
+            candidates = frame.loc[buys | sells].copy()
+            candidates.insert(0, "ACTION", np.where(buys.loc[candidates.index], "BUY", "SELL"))
+            columns = [
                 "ACTION", "Symbol", "Company", "Stage", "Sector Zone",
-                "Microsector Zone", "Base Gate", "STC", "STC Turn",
-                "Position State", "Close", "Signal Date",
+                "Microsector Zone", "STC", "STC Turn", "Close", "Signal Date",
             ]
-            display = table[[c for c in preferred_columns if c in table.columns]].copy()
-            display = display.sort_values(
-                by=["ACTION", "Symbol"],
-                key=lambda col: col.map({
-                    "BUY": 0, "RE-BUY": 1, "SELL": 2, "RE-SELL": 3,
-                    "EXIT BUY": 4, "EXIT SELL": 5,
-                    "EXIT BUY WARNING": 6, "EXIT SELL WARNING": 7,
-                    "HOLD LONG": 8, "HOLD SHORT": 9, "WAIT": 10,
-                    "WAIT · GROUP FILTER": 11, "WAIT · BASE FILTER": 12,
-                }).fillna(20) if col.name == "ACTION" else col,
-            )
-
-            def _cell_colour(value):
-                value = str(value)
-                if value in {"BUY", "RE-BUY", "Leading", "Improving", "Pass", "LONG"}:
-                    return "background-color: #14532d; color: #dcfce7"
-                if value in {"SELL", "RE-SELL", "Lagging", "Weakening", "SHORT"}:
-                    return "background-color: #7f1d1d; color: #fee2e2"
-                if value.startswith("EXIT"):
-                    return "background-color: #78350f; color: #fef3c7"
-                if value.startswith("WAIT") or value in {"Unclassified", "Fail"}:
-                    return "background-color: #713f12; color: #fef9c3"
-                if value in {"HOLD LONG", "HOLD SHORT"}:
-                    return "background-color: #1e3a8a; color: #dbeafe"
-                return ""
-
-            styled = display.style.map(_cell_colour)
-            st.dataframe(styled, use_container_width=True, hide_index=True)
-            st.caption(
-                f"{label}: {len(display)} stocks with available history · "
-                f"Green = BUY / improving · Red = SELL / weakening · "
-                f"Amber = WAIT / exit warning · Blue = existing position"
-            )
-
+            display = candidates[[c for c in columns if c in candidates.columns]].copy()
+            if not display.empty:
+                display = display.sort_values(["ACTION", "Symbol"])
+                def _signal_colour(value):
+                    value = str(value)
+                    if value == "BUY" or value in {"Leading", "Improving"}:
+                        return "background-color: #14532d; color: #dcfce7"
+                    if value == "SELL" or value in {"Weakening", "Lagging"}:
+                        return "background-color: #7f1d1d; color: #fee2e2"
+                    return ""
+                st.dataframe(display.style.map(_signal_colour), use_container_width=True, hide_index=True)
+            else:
+                st.info(f"No qualifying {label.lower()} BUY or SELL signals at this time.")
+            st.caption(f"{label} · {len(display)} qualifying stocks · Green = BUY · Red = SELL")
     with tabs[2]:
         st.markdown(
             "**Daily Weinstein proxy:** 150-session moving average. **Weekly Weinstein:** 30-week moving average. "
