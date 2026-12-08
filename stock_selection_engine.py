@@ -57,7 +57,10 @@ def build_stock_selection_candidates(
     """Return independent BUY and SELL candidate tables plus the evaluated session date."""
     from datetime import date
 
-    current_date = pd.Timestamp(today).date() if today is not None else date.today()
+    as_of = pd.Timestamp(today) if today is not None else pd.Timestamp.now(tz="Asia/Kolkata")
+    current_date = as_of.date()
+    # Include today's daily bar only after the NSE cash-market close plus a small data-settlement buffer.
+    completed_through = current_date if as_of.strftime("%H:%M") >= "15:35" else (current_date - pd.Timedelta(days=1))
     sector_zones = {
         str(row.get("Sector")): str(row.get("Current zone"))
         for row in (rotation_rows or [])
@@ -101,9 +104,8 @@ def build_stock_selection_candidates(
         frame = _symbol_frame(raw, ticker)
         if len(frame) < 53:
             continue
-        # The current calendar day's bar is not considered complete until after the NSE close.
-        # This engine deliberately uses the latest prior-session bar to avoid partial-day signals.
-        frame = frame[frame["Date"].dt.date < current_date].copy()
+        # Exclude an in-progress daily candle; include today's bar only after 15:35 IST.
+        frame = frame[frame["Date"].dt.date <= completed_through].copy()
         if len(frame) < 53:
             continue
         latest = frame.iloc[-1]
