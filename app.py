@@ -123,6 +123,15 @@ def _style_rotation_table(frame, zone_columns=(), transition_columns=()):
     neutral_css = "color: #d1d5db;"
     for column in frame.columns:
         label = str(column).strip().lower()
+        if column == "EMA status":
+            styles[column] = frame[column].astype(str).map(
+                lambda value: "color: #ef4444; font-weight: 800; background-color: rgba(239,68,68,0.12);"
+                if "Below 5 EMA" in value or "Below 10 EMA" in value
+                else "color: #22c55e; font-weight: 700;" if "Reclaimed" in value
+                else "color: #86efac;" if "Above" in value
+                else ""
+            )
+            continue
         if column == "EMA Alignment":
             alignment_colors = {
                 "Bullish aligned": "background-color: #166534; color: #ffffff; font-weight: 700;",
