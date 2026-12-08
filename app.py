@@ -3614,7 +3614,7 @@ if active_page == "Main Dashboard":
                         from stock_selection_engine import build_stock_selection_candidates
                         _selection_buy, _selection_sell, _selection_asof = build_stock_selection_candidates(
                             micro_raw, micro_stock_export_rows, micro_df, rotation_rows,
-                            today=now_ist.date()
+                            today=now_ist
                         )
                         if _selection_asof:
                             st.caption(f"Evaluated completed daily session: {_selection_asof} · Light blue = up-day volume above 50-day average · Red = down-day volume above 50-day average")
