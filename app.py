@@ -611,6 +611,7 @@ with st.sidebar:
             "Breakout Scanners",
             "Stage 2 B1 Fundamentals",
             "Sector Leadership & Heatmap",
+            "Stock Selection Engine",
             "Historical Returns",
             "Research Tools",
         ],
@@ -3606,38 +3607,8 @@ if active_page == "Main Dashboard":
                         st.download_button("⬇ Download stock strength scanner CSV", strength_display.to_csv(index=False).encode("utf-8-sig"), file_name="leading_improving_200ema_strength.csv", mime="text/csv", key="download_leading_improving_200ema_strength")
                     else:
                         st.info("No stocks currently meet the sector-eligibility and Daily/Weekly 200 EMA rules. Unmapped micro groups are retained when their micro-sector zone qualifies.")
-                    # Independent daily Stock Selection Engine. Existing rotation and scanner logic is untouched.
-                    st.markdown("---")
-                    st.subheader("Stock Selection Engine")
-                    st.caption("Daily completed-candle breakouts and breakdowns, filtered by the existing Fyers stock, microsector and parent-sector rotation zones. Stock zone freshness is limited to five completed trading sessions.")
-                    try:
-                        from stock_selection_engine import build_stock_selection_candidates
-                        _selection_buy, _selection_sell, _selection_asof = build_stock_selection_candidates(
-                            micro_raw, micro_stock_export_rows, micro_df, rotation_rows,
-                            today=now_ist
-                        )
-                        if _selection_asof:
-                            st.caption(f"Evaluated completed daily session: {_selection_asof} · Light blue = up-day volume above 50-day average · Red = down-day volume above 50-day average")
-                        _buy_tab, _sell_tab = st.tabs([
-                            f"Bullish Stocks · BUY ({len(_selection_buy)})",
-                            f"Bearish Stocks · SELL ({len(_selection_sell)})",
-                        ])
-                        with _buy_tab:
-                            if not _selection_buy.empty:
-                                _buy_cols = ["Stock", "Signal date", "Close", "Breakout level", "Volume classification", "Volume / 50D average", "Sector", "Sector zone", "Microsector", "Microsector zone", "Stock zone", "Stock zone age (sessions)", "Stock zone entry date"]
-                                st.dataframe(_style_rotation_table(_selection_buy[_buy_cols], zone_columns=("Sector zone", "Microsector zone", "Stock zone")), use_container_width=True, hide_index=True)
-                                st.download_button("Download bullish BUY candidates CSV", _selection_buy[_buy_cols].to_csv(index=False).encode("utf-8-sig"), file_name="fyers_bullish_buy_candidates.csv", mime="text/csv", key="download_fyers_bullish_selection")
-                            else:
-                                st.info("No bullish stocks currently meet every Stock Selection Engine condition.")
-                        with _sell_tab:
-                            if not _selection_sell.empty:
-                                _sell_cols = ["Stock", "Signal date", "Close", "Breakdown level", "Volume classification", "Volume / 50D average", "Sector", "Sector zone", "Microsector", "Microsector zone", "Stock zone", "Stock zone age (sessions)", "Stock zone entry date"]
-                                st.dataframe(_style_rotation_table(_selection_sell[_sell_cols], zone_columns=("Sector zone", "Microsector zone", "Stock zone")), use_container_width=True, hide_index=True)
-                                st.download_button("Download bearish SELL candidates CSV", _selection_sell[_sell_cols].to_csv(index=False).encode("utf-8-sig"), file_name="fyers_bearish_sell_candidates.csv", mime="text/csv", key="download_fyers_bearish_selection")
-                            else:
-                                st.info("No bearish stocks currently meet every Stock Selection Engine condition.")
-                    except Exception as _selection_error:
-                        st.warning(f"Stock Selection Engine is unavailable: {type(_selection_error).__name__}. Existing dashboard scanners remain unaffected.")
+                    # Candidate tables are rendered on the dedicated Stock Selection Engine page.
+                    # This page only calculates and stores the outputs; eligibility logic remains unchanged.
 
                     # Micro-sector institutional context is inherited only from an explicitly
                     # mapped NSDL parent industry. It is labelled as parent context, never as
@@ -5038,6 +5009,39 @@ if active_page == "Sector Leadership & Heatmap":
             heatmap_fig.update_layout(template="plotly_dark", height=520, margin=dict(l=4, r=4, t=8, b=4), coloraxis_colorbar_title="Daily %")
             st.plotly_chart(heatmap_fig, use_container_width=True, config={"displaylogo": False}, key="nifty50_only_treemap")
     st.divider()
+
+if active_page == "Stock Selection Engine":
+    st.title("Stock Selection Engine")
+    st.caption("Completed daily-candle breakouts and breakdowns. Moving-average status is informational only and never changes candidate eligibility.")
+    _buy = st.session_state.get("fyers_selection_buy", pd.DataFrame())
+    _sell = st.session_state.get("fyers_selection_sell", pd.DataFrame())
+    _asof = st.session_state.get("fyers_selection_asof", "")
+    if not _asof:
+        st.info("Open Main Dashboard, expand Sector rotation, and load/refresh the leading-sector rankings once. The engine will then populate this dedicated page.")
+    else:
+        st.caption(f"Latest evaluated completed daily session: {_asof}")
+        _buy_tab, _sell_tab = st.tabs([
+            f"Bullish Stocks · BUY ({len(_buy)})",
+            f"Bearish Stocks · SELL ({len(_sell)})",
+        ])
+        _ma_cols = ["EMA status"]
+        with _buy_tab:
+            if not _buy.empty:
+                _buy_cols = ["Stock", "Signal date", "Close", "Breakout level", "Volume classification", "Volume / 50D average", "EMA status", "Sector", "Sector zone", "Microsector", "Microsector zone", "Stock zone", "Stock zone age (sessions)", "Stock zone entry date"]
+                _buy_cols = [c for c in _buy_cols if c in _buy.columns]
+                st.dataframe(_style_rotation_table(_buy[_buy_cols], zone_columns=("Sector zone", "Microsector zone", "Stock zone")), use_container_width=True, hide_index=True)
+                st.download_button("Download bullish BUY candidates CSV", _buy[_buy_cols].to_csv(index=False).encode("utf-8-sig"), file_name="fyers_bullish_buy_candidates.csv", mime="text/csv", key="download_fyers_bullish_selection_dedicated")
+            else:
+                st.info("No bullish stocks currently meet every Stock Selection Engine condition.")
+        with _sell_tab:
+            if not _sell.empty:
+                _sell_cols = ["Stock", "Signal date", "Close", "Breakdown level", "Volume classification", "Volume / 50D average", "EMA status", "Sector", "Sector zone", "Microsector", "Microsector zone", "Stock zone", "Stock zone age (sessions)", "Stock zone entry date"]
+                _sell_cols = [c for c in _sell_cols if c in _sell.columns]
+                st.dataframe(_style_rotation_table(_sell[_sell_cols], zone_columns=("Sector zone", "Microsector zone", "Stock zone")), use_container_width=True, hide_index=True)
+                st.download_button("Download bearish SELL candidates CSV", _sell[_sell_cols].to_csv(index=False).encode("utf-8-sig"), file_name="fyers_bearish_sell_candidates.csv", mime="text/csv", key="download_fyers_bearish_selection_dedicated")
+            else:
+                st.info("No bearish stocks currently meet every Stock Selection Engine condition.")
+
 
 if active_page == "Historical Returns":
     tabs = [st.expander("NIFTY historical returns", expanded=False)]
