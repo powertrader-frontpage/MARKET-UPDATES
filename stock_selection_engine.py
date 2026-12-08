@@ -121,6 +121,7 @@ def build_stock_selection_candidates(
         # EMA context: informational for BUY; fresh 5/10 EMA cross-down is the SELL trigger.
         ma_status = []
         fresh_breakdown_emas = []
+        fresh_reclaim_emas = []
         for span in (5, 10, 20, 50, 100, 200):
             ema = frame["Close"].ewm(span=span, adjust=False, min_periods=span).mean()
             current_ema = ema.iloc[-1]
@@ -138,6 +139,8 @@ def build_stock_selection_candidates(
                 fresh_breakdown_emas.append(f"{span} EMA")
             if pd.notna(prior_ema) and pd.notna(prior_close) and prior_close <= prior_ema and latest["Close"] > current_ema:
                 ma_status.append(f"Reclaimed {span} EMA")
+                if span in (5, 10):
+                    fresh_reclaim_emas.append(f"{span} EMA")
             elif latest["Close"] > current_ema:
                 ma_status.append(f"Above {span} EMA")
             elif span in (5, 10):
@@ -162,6 +165,7 @@ def build_stock_selection_candidates(
             "Volume classification": "Light blue · High-volume buying" if light_blue else "Red · High-volume selling" if red else "",
             "EMA status": ma_status_text,
             "Fresh breakdown EMA": " / ".join(fresh_breakdown_emas),
+            "Fresh 5/10 EMA reclaim": " / ".join(fresh_reclaim_emas),
             "Sector": sector,
             "Sector zone": sector_zone,
             "Microsector": micro,
