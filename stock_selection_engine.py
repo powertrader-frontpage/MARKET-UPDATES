@@ -151,9 +151,10 @@ def build_stock_selection_candidates(
         if pd.isna(vol_avg) or vol_avg <= 0:
             continue
         volume_ratio = float(latest["Volume"] / vol_avg)
-        high_volume = volume_ratio >= 1.5
-        light_blue = latest["Close"] > latest["Open"] and high_volume
-        red = latest["Close"] < latest["Open"] and high_volume
+        buy_high_volume = volume_ratio >= 1.5
+        sell_high_volume = volume_ratio >= 1.2
+        light_blue = latest["Close"] > latest["Open"] and buy_high_volume
+        red = latest["Close"] < latest["Open"] and sell_high_volume
         base = {
             "Stock": symbol,
             "Signal date": evaluated_date,
