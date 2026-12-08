@@ -5040,39 +5040,152 @@ if active_page == "Sector Leadership & Heatmap":
 
 if active_page == "Stock Selection Engine":
     st.title("Stock Selection Engine")
-    st.caption("Completed daily-candle breakouts and breakdowns. Moving-average status is informational only and never changes candidate eligibility.")
-    _buy = st.session_state.get("fyers_selection_buy", pd.DataFrame())
-    _sell = st.session_state.get("fyers_selection_sell", pd.DataFrame())
-    _asof = st.session_state.get("fyers_selection_asof", "")
-    if not _asof:
-        _selection_error = st.session_state.get("fyers_selection_error", "")
-        if _selection_error:
-            st.error(f"Stock Selection Engine data build failed: {_selection_error}")
+    st.caption("Independent live calculation from completed daily candles. Sector and microsector rotations use the dashboard's existing methodologies; EMA status is informational only.")
+
+    from stock_selection_engine import build_stock_selection_candidates
+
+    @st.cache_data(ttl=900, show_spinner=False)
+    def _selection_bulk_daily_download(symbols):
+        try:
+            return yf.download(list(symbols), period="1y", interval="1d", group_by="ticker", auto_adjust=True, progress=False, threads=False)
+        except Exception:
+            return pd.DataFrame()
+
+    _now_ist = pd.Timestamp.now(tz="Asia/Kolkata")
+    _completed_through = _now_ist.date() if _now_ist.strftime("%H:%M") >= "15:35" else (_now_ist.date() - pd.Timedelta(days=1))
+    _selection_symbols = sorted({s for _, members in MICRO_SECTORS.values() for s in members})
+    _selection_symbols = sorted(set(_selection_symbols) | {"^CRSLDX"})
+    _selection_raw = pd.DataFrame()
+    _selection_micro_rows, _selection_stock_rows, _selection_sector_rows = [], [], []
+    _selection_warnings = []
+
+    with st.spinner("Building BUY/SELL candidates from current daily prices and rotation data…"):
+        _selection_raw = _selection_bulk_daily_download(tuple(_selection_symbols))
+
+        def _selection_close(symbol):
+            try:
+                if isinstance(_selection_raw.columns, pd.MultiIndex):
+                    if (symbol, "Close") in _selection_raw.columns:
+                        out = _selection_raw[(symbol, "Close")].dropna()
+                    elif ("Close", symbol) in _selection_raw.columns:
+                        out = _selection_raw[("Close", symbol)].dropna()
+                    else:
+                        return pd.Series(dtype=float)
+                else:
+                    return pd.Series(dtype=float)
+                out.index = pd.to_datetime(out.index).tz_localize(None)
+                return out[out.index.date <= _completed_through].sort_index()
+            except Exception:
+                return pd.Series(dtype=float)
+
+        _bench500 = _selection_close("^CRSLDX")
+        _nifty, _nifty_error = get_history(INDEXES["NIFTY 50"], "1y", "1d")
+        if not _nifty.empty:
+            _nifty = _nifty.dropna(subset=["Date", "Close"]).copy()
+            _nifty["Date"] = pd.to_datetime(_nifty["Date"], errors="coerce").dt.tz_localize(None)
+            _nifty = _nifty[_nifty["Date"].dt.date <= _completed_through].drop_duplicates("Date", keep="last").set_index("Date")["Close"].sort_index()
         else:
-            st.info("No candidate snapshot is available yet. Open Main Dashboard once so the daily stock and rotation datasets can be calculated, then return here.")
-    else:
-        st.caption(f"Latest evaluated completed daily session: {_asof}")
-        _buy_tab, _sell_tab = st.tabs([
-            f"Bullish Stocks · BUY ({len(_buy)})",
-            f"Bearish Stocks · SELL ({len(_sell)})",
-        ])
-        _ma_cols = ["EMA status"]
+            _nifty = pd.Series(dtype=float)
+            _selection_warnings.append("NIFTY 50 benchmark history unavailable.")
+
+        # Official sector-index rotation: relative sector/NIFTY ratio, 20-session mean and 5-session momentum.
+        for _sector_name, _ticker in SECTOR_TICKERS.items():
+            _sdf, _serr = get_history(_ticker, "1y", "1d")
+            if _sdf.empty or _nifty.empty:
+                continue
+            _sdf = _sdf.dropna(subset=["Date", "Close"]).copy()
+            _sdf["Date"] = pd.to_datetime(_sdf["Date"], errors="coerce").dt.tz_localize(None)
+            _sdf = _sdf[_sdf["Date"].dt.date <= _completed_through].drop_duplicates("Date", keep="last")
+            _sclose = _sdf.set_index("Date")["Close"].sort_index()
+            _aligned = pd.concat([_sclose.rename("sector"), _nifty.rename("nifty")], axis=1).dropna()
+            if len(_aligned) < 25:
+                continue
+            _relative = (_aligned["sector"] / _aligned["nifty"]) * 100
+            _mean20 = _relative.rolling(20, min_periods=8).mean()
+            _mom5 = _relative.pct_change(5) * 100
+            _zones = []
+            for _i in range(len(_aligned)):
+                if pd.isna(_mean20.iloc[_i]) or pd.isna(_mom5.iloc[_i]):
+                    _zones.append(None)
+                else:
+                    _strong = _relative.iloc[_i] >= _mean20.iloc[_i]
+                    _accelerating = _mom5.iloc[_i] >= 0
+                    _zones.append("Leading" if _strong and _accelerating else "Weakening" if _strong else "Improving" if _accelerating else "Lagging")
+            _zone_series = pd.Series(_zones, index=_aligned.index, dtype="object")
+            _zone_days, _zone_entry = _zone_streak_details(_zone_series)
+            if _zones[-1]:
+                _selection_sector_rows.append({"Sector": _sector_name, "Current zone": _zones[-1], "Days in current zone": _zone_days, "Zone entry date": _zone_entry})
+
+        # Microsector and constituent-stock zones use the existing NIFTY 500-relative 1M/3M model.
+        if _bench500.empty:
+            _selection_warnings.append("NIFTY 500 benchmark history unavailable; stock and microsector zones cannot be confirmed.")
+        else:
+            for _micro_name, (_group, _members) in MICRO_SECTORS.items():
+                _member_series, _member_rows = [], []
+                for _symbol in _members:
+                    _close = _selection_close(_symbol)
+                    _aligned_stock = pd.concat([_close.rename("stock"), _bench500.rename("bench")], axis=1).dropna()
+                    if len(_aligned_stock) < 64:
+                        continue
+                    _r1 = (_aligned_stock["stock"] / _aligned_stock["stock"].shift(21) - 1) - (_aligned_stock["bench"] / _aligned_stock["bench"].shift(21) - 1)
+                    _r3 = (_aligned_stock["stock"] / _aligned_stock["stock"].shift(63) - 1) - (_aligned_stock["bench"] / _aligned_stock["bench"].shift(63) - 1)
+                    _stock_zones = pd.Series(
+                        np.select([(_r3 >= 0) & (_r1 >= 0), (_r3 >= 0) & (_r1 < 0), (_r3 < 0) & (_r1 >= 0)], ["Leading", "Weakening", "Improving"], default="Lagging"),
+                        index=_aligned_stock.index,
+                    ).where(_r1.notna() & _r3.notna())
+                    _days, _entry = _zone_streak_details(_stock_zones)
+                    _latest_zone = str(_stock_zones.dropna().iloc[-1]) if not _stock_zones.dropna().empty else "Unavailable"
+                    _member_rows.append({"Stock": _symbol.replace(".NS", ""), "Micro sector": _micro_name, "Group": _group, "Stock Rotation Zone": _latest_zone, "Days in current zone": _days, "Zone entry date": _entry})
+                    _member_series.append(_close.rename(_symbol))
+                if not _member_series:
+                    continue
+                _basket = pd.concat(_member_series, axis=1).mean(axis=1).dropna()
+                _basket_aligned = pd.concat([_basket.rename("micro"), _bench500.rename("bench")], axis=1).dropna()
+                if len(_basket_aligned) < 64:
+                    continue
+                _micro_r1 = (_basket_aligned["micro"].iloc[-1] / _basket_aligned["micro"].iloc[-22] - 1) - (_basket_aligned["bench"].iloc[-1] / _basket_aligned["bench"].iloc[-22] - 1)
+                _micro_r3 = (_basket_aligned["micro"].iloc[-1] / _basket_aligned["micro"].iloc[-64] - 1) - (_basket_aligned["bench"].iloc[-1] / _basket_aligned["bench"].iloc[-64] - 1)
+                _micro_zone = "Leading" if _micro_r3 >= 0 and _micro_r1 >= 0 else "Weakening" if _micro_r3 >= 0 else "Improving" if _micro_r1 >= 0 else "Lagging"
+                _selection_micro_rows.append({"Micro sector": _micro_name, "Zone": _micro_zone})
+                _selection_stock_rows.extend(_member_rows)
+
+        if _selection_raw.empty:
+            st.error("Daily OHLCV download returned no usable data. No candidate list has been generated.")
+            _buy, _sell, _asof = pd.DataFrame(), pd.DataFrame(), ""
+        elif not _selection_sector_rows or not _selection_micro_rows:
+            st.error("Required sector or microsector rotation inputs are incomplete. No candidate list has been generated.")
+            _buy, _sell, _asof = pd.DataFrame(), pd.DataFrame(), ""
+        else:
+            _buy, _sell, _asof = build_stock_selection_candidates(
+                _selection_raw, _selection_stock_rows,
+                pd.DataFrame(_selection_micro_rows), _selection_sector_rows,
+                today=_now_ist,
+            )
+            if _selection_warnings:
+                for _warning in _selection_warnings:
+                    st.warning(_warning)
+
+    if _asof:
+        st.caption(f"Latest evaluated completed daily session: {_asof} · Data refresh cache: up to 15 minutes")
+        _buy_tab, _sell_tab = st.tabs([f"Bullish Stocks · BUY ({len(_buy)})", f"Bearish Stocks · SELL ({len(_sell)})"])
         with _buy_tab:
             if not _buy.empty:
-                _buy_cols = ["Stock", "Signal date", "Close", "Breakout level", "Volume classification", "Volume / 50D average", "EMA status", "Sector", "Sector zone", "Microsector", "Microsector zone", "Stock zone", "Stock zone age (sessions)", "Stock zone entry date"]
-                _buy_cols = [c for c in _buy_cols if c in _buy.columns]
-                st.dataframe(_style_rotation_table(_buy[_buy_cols], zone_columns=("Sector zone", "Microsector zone", "Stock zone")), use_container_width=True, hide_index=True)
-                st.download_button("Download bullish BUY candidates CSV", _buy[_buy_cols].to_csv(index=False).encode("utf-8-sig"), file_name="fyers_bullish_buy_candidates.csv", mime="text/csv", key="download_fyers_bullish_selection_dedicated")
+                _cols = ["Stock", "Signal date", "Close", "Breakout level", "Volume classification", "Volume / 20D average", "EMA status", "Sector", "Sector zone", "Microsector", "Microsector zone", "Stock zone", "Stock zone age (sessions)", "Stock zone entry date"]
+                _cols = [x for x in _cols if x in _buy.columns]
+                st.dataframe(_style_rotation_table(_buy[_cols], zone_columns=("Sector zone", "Microsector zone", "Stock zone")), use_container_width=True, hide_index=True)
+                st.download_button("Download BUY candidates CSV", _buy[_cols].to_csv(index=False).encode("utf-8-sig"), file_name="fyers_bullish_buy_candidates.csv", mime="text/csv", key="download_fyers_bullish_selection_dedicated")
             else:
                 st.info("No bullish stocks currently meet every Stock Selection Engine condition.")
         with _sell_tab:
             if not _sell.empty:
-                _sell_cols = ["Stock", "Signal date", "Close", "Breakdown level", "Volume classification", "Volume / 50D average", "EMA status", "Sector", "Sector zone", "Microsector", "Microsector zone", "Stock zone", "Stock zone age (sessions)", "Stock zone entry date"]
-                _sell_cols = [c for c in _sell_cols if c in _sell.columns]
-                st.dataframe(_style_rotation_table(_sell[_sell_cols], zone_columns=("Sector zone", "Microsector zone", "Stock zone")), use_container_width=True, hide_index=True)
-                st.download_button("Download bearish SELL candidates CSV", _sell[_sell_cols].to_csv(index=False).encode("utf-8-sig"), file_name="fyers_bearish_sell_candidates.csv", mime="text/csv", key="download_fyers_bearish_selection_dedicated")
+                _cols = ["Stock", "Signal date", "Close", "Breakdown level", "Volume classification", "Volume / 20D average", "EMA status", "Sector", "Sector zone", "Microsector", "Microsector zone", "Stock zone", "Stock zone age (sessions)", "Stock zone entry date"]
+                _cols = [x for x in _cols if x in _sell.columns]
+                st.dataframe(_style_rotation_table(_sell[_cols], zone_columns=("Sector zone", "Microsector zone", "Stock zone")), use_container_width=True, hide_index=True)
+                st.download_button("Download SELL candidates CSV", _sell[_cols].to_csv(index=False).encode("utf-8-sig"), file_name="fyers_bearish_sell_candidates.csv", mime="text/csv", key="download_fyers_bearish_selection_dedicated")
             else:
                 st.info("No bearish stocks currently meet every Stock Selection Engine condition.")
+    elif not _selection_raw.empty:
+        st.info("No candidates were emitted because the rotation inputs or completed-candle data were insufficient. Review the warnings above; criteria have not been relaxed.")
 
 
 if active_page == "Historical Returns":
