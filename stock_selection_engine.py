@@ -1,0 +1,148 @@
+"""Daily Stock Selection Engine for the Fyers Phase 1 dashboard.
+
+Uses the dashboard's existing stock, microsector and parent-sector rotation outputs.
+Signals are evaluated only on completed daily candles.
+"""
+from __future__ import annotations
+
+import pandas as pd
+
+
+_GROUP_TO_SECTOR = {
+    "Pharma": "Pharma",
+    "Technology": "IT",
+    "Industrials": "Infrastructure",
+    "Media & Services": "Media",
+    "Financials": "Financial Services",
+    "Consumer": "Consumption",
+    "Consumer Durables": "Consumption",
+    "Power": "Energy",
+    "Auto": "Auto",
+    "Construction": "Infrastructure",
+    "Real Estate": "Realty",
+}
+
+
+def _symbol_frame(raw: pd.DataFrame, symbol: str) -> pd.DataFrame:
+    if raw is None or raw.empty or not isinstance(raw.columns, pd.MultiIndex):
+        return pd.DataFrame()
+    for key in ((symbol, "Close"), ("Close", symbol)):
+        if key in raw.columns:
+            try:
+                frame = raw[symbol].copy() if key[0] == symbol else raw.xs(symbol, axis=1, level=1).copy()
+                break
+            except Exception:
+                frame = pd.DataFrame()
+    else:
+        return pd.DataFrame()
+    frame = frame.rename_axis("Date").reset_index()
+    required = {"Open", "High", "Low", "Close", "Volume"}
+    if not required.issubset(frame.columns):
+        return pd.DataFrame()
+    frame["Date"] = pd.to_datetime(frame["Date"], errors="coerce")
+    for col in required:
+        frame[col] = pd.to_numeric(frame[col], errors="coerce")
+    return frame.dropna(subset=["Date", "Open", "High", "Low", "Close", "Volume"]).sort_values("Date")
+
+
+def build_stock_selection_candidates(
+    raw: pd.DataFrame,
+    stock_rows: list[dict],
+    micro_df: pd.DataFrame,
+    rotation_rows: list[dict],
+    today=None,
+) -> tuple[pd.DataFrame, pd.DataFrame, str]:
+    """Return independent BUY and SELL candidate tables plus the evaluated session date."""
+    from datetime import date
+
+    current_date = pd.Timestamp(today).date() if today is not None else date.today()
+    sector_zones = {
+        str(row.get("Sector")): str(row.get("Current zone"))
+        for row in (rotation_rows or [])
+        if row.get("Sector") and row.get("Current zone")
+    }
+    micro_lookup = {}
+    if isinstance(micro_df, pd.DataFrame) and not micro_df.empty:
+        for row in micro_df.to_dict("records"):
+            micro_lookup[str(row.get("Micro sector"))] = {
+                "zone": str(row.get("Zone", "Unavailable")),
+            }
+
+    buy_rows, sell_rows = [], []
+    seen = set()
+    evaluated_date = ""
+    for item in stock_rows or []:
+        symbol = str(item.get("Stock", "")).strip()
+        micro = str(item.get("Micro sector", "")).strip()
+        group = str(item.get("Group", "")).strip()
+        if not symbol or not micro:
+            continue
+        # Retain one membership row per stock/microsector; do not duplicate the same match.
+        key = (symbol, micro)
+        if key in seen:
+            continue
+        seen.add(key)
+        sector = _GROUP_TO_SECTOR.get(group)
+        if not sector:
+            continue
+        sector_zone = sector_zones.get(sector, "Unavailable")
+        micro_zone = micro_lookup.get(micro, {}).get("zone", "Unavailable")
+        stock_zone = str(item.get("Stock Rotation Zone", "Unavailable"))
+        try:
+            stock_age = int(item.get("Days in current zone", 0))
+        except (TypeError, ValueError):
+            stock_age = 0
+        if stock_age < 1 or stock_age > 5:
+            continue
+
+        ticker = symbol if symbol.endswith(".NS") else symbol + ".NS"
+        frame = _symbol_frame(raw, ticker)
+        if len(frame) < 53:
+            continue
+        # The current calendar day's bar is not considered complete until after the NSE close.
+        # This engine deliberately uses the latest prior-session bar to avoid partial-day signals.
+        frame = frame[frame["Date"].dt.date < current_date].copy()
+        if len(frame) < 53:
+            continue
+        latest = frame.iloc[-1]
+        previous = frame.iloc[-3:-1]
+        if len(previous) != 2:
+            continue
+        evaluated_date = latest["Date"].strftime("%d %b %Y")
+        vol_avg = frame["Volume"].rolling(50, min_periods=50).mean().iloc[-1]
+        if pd.isna(vol_avg) or vol_avg <= 0:
+            continue
+        light_blue = latest["Close"] > latest["Open"] and latest["Volume"] > vol_avg
+        red = latest["Close"] < latest["Open"] and latest["Volume"] > vol_avg
+        base = {
+            "Stock": symbol,
+            "Signal date": evaluated_date,
+            "Close": float(latest["Close"]),
+            "Volume classification": "Light blue · High-volume buying" if light_blue else "Red · High-volume selling" if red else "",
+            "Sector": sector,
+            "Sector zone": sector_zone,
+            "Microsector": micro,
+            "Microsector zone": micro_zone,
+            "Stock zone": stock_zone,
+            "Stock zone age (sessions)": stock_age,
+            "Stock zone entry date": item.get("Zone entry date"),
+            "Volume / 50D average": round(float(latest["Volume"] / vol_avg), 2),
+        }
+        if (
+            latest["Close"] > float(previous["High"].max())
+            and light_blue
+            and sector_zone in ("Leading", "Improving")
+            and micro_zone in ("Leading", "Improving")
+            and stock_zone in ("Leading", "Improving")
+        ):
+            buy_rows.append({**base, "Breakout level": float(previous["High"].max())})
+        if (
+            latest["Close"] < float(previous["Low"].min())
+            and red
+            and sector_zone in ("Weakening", "Lagging")
+            and micro_zone in ("Weakening", "Lagging")
+            and stock_zone in ("Weakening", "Lagging")
+        ):
+            sell_rows.append({**base, "Breakdown level": float(previous["Low"].min())})
+
+    return pd.DataFrame(buy_rows), pd.DataFrame(sell_rows), evaluated_date
