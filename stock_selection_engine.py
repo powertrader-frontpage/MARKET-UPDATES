@@ -97,7 +97,7 @@ def build_stock_selection_candidates(
             stock_age = int(item.get("Days in current zone", 0))
         except (TypeError, ValueError):
             stock_age = 0
-        if stock_age < 1 or stock_age > 5:
+        if stock_age < 0 or stock_age > 5:
             continue
 
         ticker = symbol if symbol.endswith(".NS") else symbol + ".NS"
@@ -113,6 +113,26 @@ def build_stock_selection_candidates(
         if len(previous) != 2:
             continue
         evaluated_date = latest["Date"].strftime("%d %b %Y")
+
+        # Informational moving-average context only; it never changes eligibility.
+        ma_status = []
+        for span in (5, 10, 20, 50, 100, 200):
+            ema = frame["Close"].ewm(span=span, adjust=False, min_periods=span).mean()
+            current_ema = ema.iloc[-1]
+            prior_ema = ema.iloc[-2] if len(ema) >= 2 else float("nan")
+            prior_close = frame["Close"].iloc[-2] if len(frame) >= 2 else float("nan")
+            if pd.isna(current_ema):
+                continue
+            if pd.notna(prior_ema) and pd.notna(prior_close) and prior_close <= prior_ema and latest["Close"] > current_ema:
+                ma_status.append(f"Reclaimed {span} EMA")
+            elif latest["Close"] > current_ema:
+                ma_status.append(f"Above {span} EMA")
+            elif span in (5, 10):
+                ma_status.append(f"⚠ Below {span} EMA")
+            else:
+                ma_status.append(f"Below {span} EMA")
+        ma_status_text = " · ".join(ma_status) if ma_status else "EMA data unavailable"
+
         vol_avg = frame["Volume"].rolling(50, min_periods=50).mean().iloc[-1]
         if pd.isna(vol_avg) or vol_avg <= 0:
             continue
@@ -123,6 +143,7 @@ def build_stock_selection_candidates(
             "Signal date": evaluated_date,
             "Close": float(latest["Close"]),
             "Volume classification": "Light blue · High-volume buying" if light_blue else "Red · High-volume selling" if red else "",
+            "EMA status": ma_status_text,
             "Sector": sector,
             "Sector zone": sector_zone,
             "Microsector": micro,
