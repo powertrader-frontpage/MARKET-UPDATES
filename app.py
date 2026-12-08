@@ -3370,6 +3370,25 @@ if active_page == "Main Dashboard":
                         rising = pd.notna(row["1M vs NIFTY 500 (pp)"]) and row["1M vs NIFTY 500 (pp)"] >= 0
                         return "Leading" if ahead and rising else "Weakening" if ahead else "Improving" if rising else "Lagging"
                     micro_df["Zone"] = micro_df.apply(_micro_zone, axis=1)
+
+                    # Build and persist Stock Selection Engine candidates from the same
+                    # authoritative daily OHLCV, stock-zone and sector/microsector outputs.
+                    try:
+                        from stock_selection_engine import build_stock_selection_candidates
+                        _selection_buy, _selection_sell, _selection_asof = build_stock_selection_candidates(
+                            micro_raw,
+                            micro_stock_export_rows,
+                            micro_df,
+                            rotation_rows,
+                            today=pd.Timestamp.now(tz="Asia/Kolkata"),
+                        )
+                        st.session_state["fyers_selection_buy"] = _selection_buy.copy()
+                        st.session_state["fyers_selection_sell"] = _selection_sell.copy()
+                        st.session_state["fyers_selection_asof"] = _selection_asof
+                        st.session_state["fyers_selection_error"] = ""
+                    except Exception as _selection_error:
+                        st.session_state["fyers_selection_error"] = str(_selection_error)
+
                     # Share the exact Main Dashboard microsector rotation zones with HVQ.
                     st.session_state["master_microsector_rotation_zones"] = dict(zip(
                         micro_df["Micro sector"].astype(str), micro_df["Zone"].astype(str)
@@ -5026,7 +5045,12 @@ if active_page == "Stock Selection Engine":
     _sell = st.session_state.get("fyers_selection_sell", pd.DataFrame())
     _asof = st.session_state.get("fyers_selection_asof", "")
     if not _asof:
-        st.info("Open Main Dashboard, expand Sector rotation, and load/refresh the leading-sector rankings once. The engine will then populate this dedicated page.")
+        _selection_error = st.session_state.get("fyers_selection_error", "")
+        if _selection_error:
+            st.error(f"Stock Selection Engine data build failed: {_selection_error}")
+        else:
+            st.info("No candidate snapshot is available yet. Open Main Dashboard once so the daily stock and rotation datasets can be calculated, then return here.")
+    if _asof:
     else:
         st.caption(f"Latest evaluated completed daily session: {_asof}")
         _buy_tab, _sell_tab = st.tabs([
