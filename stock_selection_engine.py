@@ -121,7 +121,6 @@ def build_stock_selection_candidates(
         # EMA context: informational for BUY; fresh 5/10 EMA cross-down is the SELL trigger.
         ma_status = []
         fresh_breakdown_emas = []
-        fresh_breakdown_levels = {}
         for span in (5, 10, 20, 50, 100, 200):
             ema = frame["Close"].ewm(span=span, adjust=False, min_periods=span).mean()
             current_ema = ema.iloc[-1]
@@ -137,7 +136,6 @@ def build_stock_selection_candidates(
                 and latest["Close"] < current_ema
             ):
                 fresh_breakdown_emas.append(f"{span} EMA")
-                fresh_breakdown_levels[span] = float(current_ema)
             if pd.notna(prior_ema) and pd.notna(prior_close) and prior_close <= prior_ema and latest["Close"] > current_ema:
                 ma_status.append(f"Reclaimed {span} EMA")
             elif latest["Close"] > current_ema:
