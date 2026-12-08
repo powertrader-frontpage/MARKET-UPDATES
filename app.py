@@ -123,6 +123,12 @@ def _style_rotation_table(frame, zone_columns=(), transition_columns=()):
     neutral_css = "color: #d1d5db;"
     for column in frame.columns:
         label = str(column).strip().lower()
+        if column == "Stock" and "Fresh 5/10 EMA reclaim" in frame.columns:
+            styles[column] = frame["Fresh 5/10 EMA reclaim"].astype(str).map(
+                lambda value: "background-color: rgba(34,197,94,0.22); color: #86efac; font-weight: 900; border-left: 4px solid #22c55e;"
+                if value.strip() else ""
+            )
+            continue
         if column == "EMA status":
             styles[column] = frame[column].astype(str).map(
                 lambda value: "color: #ef4444; font-weight: 800; background-color: rgba(239,68,68,0.12);"
@@ -5175,10 +5181,14 @@ if active_page == "Stock Selection Engine":
         _buy_tab, _sell_tab = st.tabs([f"Bullish Stocks · BUY ({len(_buy)})", f"Bearish Stocks · SELL ({len(_sell)})"])
         with _buy_tab:
             if not _buy.empty:
-                _cols = ["Stock", "Signal date", "Close", "Breakout level", "Fresh 5/10 EMA reclaim", "Volume classification", "Volume / 20D average", "EMA status", "Sector", "Sector zone", "Microsector", "Microsector zone", "Stock zone", "Stock zone age (sessions)", "Stock zone entry date"]
-                _cols = [x for x in _cols if x in _buy.columns]
-                st.dataframe(_style_rotation_table(_buy[_cols], zone_columns=("Sector zone", "Microsector zone", "Stock zone")), use_container_width=True, hide_index=True)
-                st.download_button("Download BUY candidates CSV", _buy[_cols].to_csv(index=False).encode("utf-8-sig"), file_name="fyers_bullish_buy_candidates.csv", mime="text/csv", key="download_fyers_bullish_selection_dedicated")
+                _style_cols = ["Stock", "Signal date", "Close", "Breakout level", "Fresh 5/10 EMA reclaim", "Volume classification", "Volume / 20D average", "EMA status", "Sector", "Sector zone", "Microsector", "Microsector zone", "Stock zone", "Stock zone age (sessions)", "Stock zone entry date"]
+                _style_cols = [x for x in _style_cols if x in _buy.columns]
+                _display_style = _style_rotation_table(_buy[_style_cols], zone_columns=("Sector zone", "Microsector zone", "Stock zone"))
+                if "Fresh 5/10 EMA reclaim" in _style_cols:
+                    _display_style = _display_style.hide(axis="columns", subset=["Fresh 5/10 EMA reclaim"])
+                st.dataframe(_display_style, use_container_width=True, hide_index=True)
+                _download_cols = [x for x in _style_cols if x != "Fresh 5/10 EMA reclaim"]
+                st.download_button("Download BUY candidates CSV", _buy[_download_cols].to_csv(index=False).encode("utf-8-sig"), file_name="fyers_bullish_buy_candidates.csv", mime="text/csv", key="download_fyers_bullish_selection_dedicated")
             else:
                 st.info("No bullish stocks currently meet every Stock Selection Engine condition.")
         with _sell_tab:
