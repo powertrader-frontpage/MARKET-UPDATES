@@ -1,39 +1,21 @@
 {
   "schema_version": 1,
   "dataset": "fresh-breakdown",
-  "generated_at": "2026-12-08T05:30:20.665526+05:30",
+  "generated_at": "2026-12-09T03:33:25.793389+05:30",
   "timezone": "Asia/Kolkata",
   "source": "Canonical Market Intelligence Terminal",
-  "record_count": 1,
-  "content_sha256": "761adb29d8e8a582a4ec40243b6a1517bd394290741fe023b2c60449757acd27",
+  "record_count": 0,
+  "content_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
   "metadata": {
     "universe": "221 canonical F&O stocks",
-    "qualifying_stocks": 1,
+    "qualifying_stocks": 0,
     "benchmark": "NIFTY 500",
-    "benchmark_1m_return_pct": 6.864459999242012,
+    "benchmark_1m_return_pct": 6.44599380845321,
     "fyers_primary": false,
     "price_source": "Yahoo Finance fallback",
     "fyers_count": 0,
     "yahoo_fallback_attempts": 221,
     "confirmation": "All six existing strict checks required"
   },
-  "records": [
-    {
-      "Rank": 1,
-      "Stock": "VMM",
-      "Sector": "Consumption",
-      "Sector zone": "Lagging",
-      "Microsector": "Brick & Mortar Retail",
-      "Microsector zone": "Lagging",
-      "Price": 88.8499984741,
-      "EMA 20": 93.6318632738,
-      "Volume ratio": 2.7062037151,
-      "Relative strength vs NIFTY 500 (pp)": -8.9041496755,
-      "Prior 20D low": 89.3199996948,
-      "Breakdown depth %": 0.5261993085,
-      "Fresh breakdown date": "04 Dec 2026",
-      "Confirmation status": "Confirmed · all 6 checks",
-      "Breakdown strength score": 19.8210305603
-    }
-  ]
+  "records": []
 }
