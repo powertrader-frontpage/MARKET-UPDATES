@@ -5050,7 +5050,6 @@ if active_page == "Stock Selection Engine":
             st.error(f"Stock Selection Engine data build failed: {_selection_error}")
         else:
             st.info("No candidate snapshot is available yet. Open Main Dashboard once so the daily stock and rotation datasets can be calculated, then return here.")
-    if _asof:
     else:
         st.caption(f"Latest evaluated completed daily session: {_asof}")
         _buy_tab, _sell_tab = st.tabs([
