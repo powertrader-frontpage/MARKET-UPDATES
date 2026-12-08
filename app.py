@@ -5183,7 +5183,7 @@ if active_page == "Stock Selection Engine":
                 st.info("No bullish stocks currently meet every Stock Selection Engine condition.")
         with _sell_tab:
             if not _sell.empty:
-                _cols = ["Stock", "Signal date", "Close", "Breakdown level", "Volume classification", "Volume / 20D average", "EMA status", "Sector", "Sector zone", "Microsector", "Microsector zone", "Stock zone", "Stock zone age (sessions)", "Stock zone entry date"]
+                _cols = ["Stock", "Signal date", "Close", "Fresh breakdown EMA", "Volume classification", "Volume / 20D average", "EMA status", "Sector", "Sector zone", "Microsector", "Microsector zone", "Stock zone", "Stock zone age (sessions)", "Stock zone entry date"]
                 _cols = [x for x in _cols if x in _sell.columns]
                 st.dataframe(_style_rotation_table(_sell[_cols], zone_columns=("Sector zone", "Microsector zone", "Stock zone")), use_container_width=True, hide_index=True)
                 st.download_button("Download SELL candidates CSV", _sell[_cols].to_csv(index=False).encode("utf-8-sig"), file_name="fyers_bearish_sell_candidates.csv", mime="text/csv", key="download_fyers_bearish_selection_dedicated")
