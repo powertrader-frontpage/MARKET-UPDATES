@@ -5175,7 +5175,7 @@ if active_page == "Stock Selection Engine":
         _buy_tab, _sell_tab = st.tabs([f"Bullish Stocks · BUY ({len(_buy)})", f"Bearish Stocks · SELL ({len(_sell)})"])
         with _buy_tab:
             if not _buy.empty:
-                _cols = ["Stock", "Signal date", "Close", "Breakout level", "Volume classification", "Volume / 20D average", "EMA status", "Sector", "Sector zone", "Microsector", "Microsector zone", "Stock zone", "Stock zone age (sessions)", "Stock zone entry date"]
+                _cols = ["Stock", "Signal date", "Close", "Breakout level", "Fresh 5/10 EMA reclaim", "Volume classification", "Volume / 20D average", "EMA status", "Sector", "Sector zone", "Microsector", "Microsector zone", "Stock zone", "Stock zone age (sessions)", "Stock zone entry date"]
                 _cols = [x for x in _cols if x in _buy.columns]
                 st.dataframe(_style_rotation_table(_buy[_cols], zone_columns=("Sector zone", "Microsector zone", "Stock zone")), use_container_width=True, hide_index=True)
                 st.download_button("Download BUY candidates CSV", _buy[_cols].to_csv(index=False).encode("utf-8-sig"), file_name="fyers_bullish_buy_candidates.csv", mime="text/csv", key="download_fyers_bullish_selection_dedicated")
