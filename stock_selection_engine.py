@@ -84,6 +84,18 @@ def build_stock_selection_candidates(
         if key in seen:
             continue
         seen.add(key)
+        ticker = symbol if symbol.endswith(".NS") else symbol + ".NS"
+        frame = _symbol_frame(raw, ticker)
+        # Twenty prior sessions are needed for volume; longer EMAs are informational only.
+        if len(frame) < 22:
+            continue
+        # Exclude an in-progress daily candle; include today's bar only after 15:35 IST.
+        frame = frame[frame["Date"].dt.date <= completed_through].copy()
+        if len(frame) < 22:
+            continue
+        latest = frame.iloc[-1]
+        evaluated_date = latest["Date"].strftime("%d %b %Y")
+
         sector = _GROUP_TO_SECTOR.get(group)
         if not sector:
             continue
@@ -101,16 +113,6 @@ def build_stock_selection_candidates(
         if stock_age > 5:
             continue
 
-        ticker = symbol if symbol.endswith(".NS") else symbol + ".NS"
-        frame = _symbol_frame(raw, ticker)
-        # Twenty prior sessions are needed for volume; longer EMAs are informational only.
-        if len(frame) < 22:
-            continue
-        # Exclude an in-progress daily candle; include today's bar only after 15:35 IST.
-        frame = frame[frame["Date"].dt.date <= completed_through].copy()
-        if len(frame) < 22:
-            continue
-        latest = frame.iloc[-1]
         previous = frame.iloc[-3:-1]
         if len(previous) != 2:
             continue
