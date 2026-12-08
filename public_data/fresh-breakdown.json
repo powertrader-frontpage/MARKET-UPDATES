@@ -1,38 +1,25 @@
 {
   "schema_version": 1,
   "dataset": "fresh-breakdown",
-  "generated_at": "2026-12-05T12:37:23.947601+05:30",
+  "generated_at": "2026-12-08T05:30:20.665526+05:30",
   "timezone": "Asia/Kolkata",
   "source": "Canonical Market Intelligence Terminal",
-  "record_count": 2,
-  "content_sha256": "70323ab8465d9f2710b780d245b130836b6186d044c89342c98764cbb99a4d63",
+  "record_count": 1,
+  "content_sha256": "761adb29d8e8a582a4ec40243b6a1517bd394290741fe023b2c60449757acd27",
   "metadata": {
     "universe": "221 canonical F&O stocks",
-    "qualifying_stocks": 2,
+    "qualifying_stocks": 1,
     "benchmark": "NIFTY 500",
     "benchmark_1m_return_pct": 6.864459999242012,
-    "confirmation": "All six strict checks required"
+    "fyers_primary": false,
+    "price_source": "Yahoo Finance fallback",
+    "fyers_count": 0,
+    "yahoo_fallback_attempts": 221,
+    "confirmation": "All six existing strict checks required"
   },
   "records": [
     {
       "Rank": 1,
-      "Stock": "CROMPTON",
-      "Sector": "Infrastructure",
-      "Sector zone": "Lagging",
-      "Microsector": "Appliances & Consumer Electronics",
-      "Microsector zone": "Lagging",
-      "Price": 192.0,
-      "EMA 20": 208.8963603288,
-      "Volume ratio": 2.2227790673,
-      "Relative strength vs NIFTY 500 (pp)": -9.8947630295,
-      "Prior 20D low": 192.8099975586,
-      "Breakdown depth %": 0.4201014309,
-      "Fresh breakdown date": "04 Dec 2026",
-      "Confirmation status": "Confirmed · all 6 checks",
-      "Breakdown strength score": 20.1279055407
-    },
-    {
-      "Rank": 2,
       "Stock": "VMM",
       "Sector": "Consumption",
       "Sector zone": "Lagging",
