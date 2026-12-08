@@ -8,6 +8,8 @@ from __future__ import annotations
 import pandas as pd
 
 
+# Match the dashboard's established broad-group to official-sector crosswalk.
+# Groups without an established parent-sector mapping are excluded, not guessed.
 _GROUP_TO_SECTOR = {
     "Pharma": "Pharma",
     "Technology": "IT",
