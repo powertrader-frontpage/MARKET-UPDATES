@@ -5136,7 +5136,7 @@ if active_page == "Stock Selection Engine":
                     _days, _entry = _zone_streak_details(_stock_zones)
                     _latest_zone = str(_stock_zones.dropna().iloc[-1]) if not _stock_zones.dropna().empty else "Unavailable"
                     _member_rows.append({"Stock": _symbol.replace(".NS", ""), "Micro sector": _micro_name, "Group": _group, "Stock Rotation Zone": _latest_zone, "Days in current zone": _days, "Zone entry date": _entry})
-                    _member_series.append(_close.rename(_symbol))
+                    _member_series.append((_close / float(_close.iloc[-min(127, len(_close))]) * 100).rename(_symbol))
                 if not _member_series:
                     continue
                 _basket = pd.concat(_member_series, axis=1).mean(axis=1).dropna()
