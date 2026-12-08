@@ -129,6 +129,12 @@ def _style_rotation_table(frame, zone_columns=(), transition_columns=()):
                 if value.strip() else ""
             )
             continue
+        if column == "Stock" and "EMA status" in frame.columns:
+            styles[column] = frame["EMA status"].astype(str).map(
+                lambda value: "background-color: rgba(239,68,68,0.22); color: #fca5a5; font-weight: 900; border-left: 4px solid #ef4444;"
+                if "Below 5 EMA" in value or "Below 10 EMA" in value else ""
+            )
+            continue
         if column == "EMA status":
             styles[column] = frame[column].astype(str).map(
                 lambda value: "color: #ef4444; font-weight: 800; background-color: rgba(239,68,68,0.12);"
