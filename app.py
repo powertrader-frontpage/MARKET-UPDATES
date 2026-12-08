@@ -5053,6 +5053,7 @@ if active_page == "Stock Selection Engine":
 
     if st.button("↻ Refresh candidate data", key="refresh_stock_selection_engine"):
         _selection_bulk_daily_download.clear()
+        get_history.clear()
         st.rerun()
 
     _now_ist = pd.Timestamp.now(tz="Asia/Kolkata")
