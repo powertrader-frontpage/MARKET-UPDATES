@@ -11,16 +11,13 @@ import pandas as pd
 # Match the dashboard's established broad-group to official-sector crosswalk.
 # Groups without an established parent-sector mapping are excluded, not guessed.
 _GROUP_TO_SECTOR = {
+    # Only broad groups with a defensible one-to-one official sector-index match.
+    # Other groups are intentionally excluded rather than assigned a guessed proxy.
     "Pharma": "Pharma",
     "Technology": "IT",
-    "Industrials": "Infrastructure",
     "Media & Services": "Media",
     "Financials": "Financial Services",
-    "Consumer": "Consumption",
-    "Consumer Durables": "Consumption",
-    "Power": "Energy",
     "Auto": "Auto",
-    "Construction": "Infrastructure",
     "Real Estate": "Realty",
 }
 
