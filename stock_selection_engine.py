@@ -93,20 +93,25 @@ def build_stock_selection_candidates(
         sector_zone = sector_zones.get(sector, "Unavailable")
         micro_zone = micro_lookup.get(micro, {}).get("zone", "Unavailable")
         stock_zone = str(item.get("Stock Rotation Zone", "Unavailable"))
+        # Existing zone-streak counts the entry session as day 1; expose age 0 on entry.
         try:
-            stock_age = int(item.get("Days in current zone", 0))
+            streak_days = int(item.get("Days in current zone"))
         except (TypeError, ValueError):
-            stock_age = 0
-        if stock_age < 0 or stock_age > 5:
+            continue
+        if streak_days < 1:
+            continue
+        stock_age = streak_days - 1
+        if stock_age > 5:
             continue
 
         ticker = symbol if symbol.endswith(".NS") else symbol + ".NS"
         frame = _symbol_frame(raw, ticker)
-        if len(frame) < 53:
+        # Twenty prior sessions are needed for volume; longer EMAs are informational only.
+        if len(frame) < 22:
             continue
         # Exclude an in-progress daily candle; include today's bar only after 15:35 IST.
         frame = frame[frame["Date"].dt.date <= completed_through].copy()
-        if len(frame) < 53:
+        if len(frame) < 22:
             continue
         latest = frame.iloc[-1]
         previous = frame.iloc[-3:-1]
@@ -133,11 +138,14 @@ def build_stock_selection_candidates(
                 ma_status.append(f"Below {span} EMA")
         ma_status_text = " · ".join(ma_status) if ma_status else "EMA data unavailable"
 
-        vol_avg = frame["Volume"].rolling(50, min_periods=50).mean().iloc[-1]
+        # Match dashboard confirmation: current volume / preceding 20-session average.
+        vol_avg = frame["Volume"].shift(1).rolling(20, min_periods=20).mean().iloc[-1]
         if pd.isna(vol_avg) or vol_avg <= 0:
             continue
-        light_blue = latest["Close"] > latest["Open"] and latest["Volume"] > vol_avg
-        red = latest["Close"] < latest["Open"] and latest["Volume"] > vol_avg
+        volume_ratio = float(latest["Volume"] / vol_avg)
+        high_volume = volume_ratio >= 1.5
+        light_blue = latest["Close"] > latest["Open"] and high_volume
+        red = latest["Close"] < latest["Open"] and high_volume
         base = {
             "Stock": symbol,
             "Signal date": evaluated_date,
@@ -151,7 +159,7 @@ def build_stock_selection_candidates(
             "Stock zone": stock_zone,
             "Stock zone age (sessions)": stock_age,
             "Stock zone entry date": item.get("Zone entry date"),
-            "Volume / 50D average": round(float(latest["Volume"] / vol_avg), 2),
+            "Volume / 20D average": round(volume_ratio, 2),
         }
         if (
             latest["Close"] > float(previous["High"].max())
