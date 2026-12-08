@@ -5051,6 +5051,10 @@ if active_page == "Stock Selection Engine":
         except Exception:
             return pd.DataFrame()
 
+    if st.button("↻ Refresh candidate data", key="refresh_stock_selection_engine"):
+        _selection_bulk_daily_download.clear()
+        st.rerun()
+
     _now_ist = pd.Timestamp.now(tz="Asia/Kolkata")
     _completed_through = _now_ist.date() if _now_ist.strftime("%H:%M") >= "15:35" else (_now_ist.date() - pd.Timedelta(days=1))
     _selection_symbols = sorted({s for _, members in MICRO_SECTORS.values() for s in members})
