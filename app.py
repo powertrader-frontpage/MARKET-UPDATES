@@ -5196,11 +5196,13 @@ if active_page == "Stock Selection Engine":
                 _cols = ["Stock", "Signal date", "Close", "Fresh breakdown EMA", "Volume classification", "Volume / 20D average", "EMA status", "Sector", "Sector zone", "Microsector", "Microsector zone", "Stock zone", "Stock zone age (sessions)", "Stock zone entry date"]
                 _cols = [x for x in _cols if x in _sell.columns]
                 _sell_style = _style_rotation_table(_sell[_cols], zone_columns=("Sector zone", "Microsector zone", "Stock zone"))
-                _sell_stock_style = _sell["EMA status"].astype(str).map(
+                _sell_stock_style = _sell["Fresh breakdown EMA"].astype(str).map(
                     lambda value: "background-color: rgba(239,68,68,0.22); color: #fca5a5; font-weight: 900; border-left: 4px solid #ef4444;"
-                    if "Below 5 EMA" in value or "Below 10 EMA" in value else ""
+                    if value.strip() else ""
                 )
                 _sell_style = _sell_style.apply(lambda _: pd.DataFrame({"Stock": _sell_stock_style}, index=_sell.index), axis=None)
+                if "Fresh breakdown EMA" in _cols:
+                    _sell_style = _sell_style.hide(axis="columns", subset=["Fresh breakdown EMA"])
                 st.dataframe(_sell_style, use_container_width=True, hide_index=True)
                 st.download_button("Download SELL candidates CSV", _sell[_cols].to_csv(index=False).encode("utf-8-sig"), file_name="fyers_bearish_sell_candidates.csv", mime="text/csv", key="download_fyers_bearish_selection_dedicated")
             else:
