@@ -4741,6 +4741,14 @@ if active_page == "Stock Selection Engine":
     from canonical_stock_selection_engine import build_stock_selection_candidates, build_weekly_stochastic_mtm_candidates
     from canonical_rotation_context import ensure_canonical_rotation_context
 
+    @st.cache_data(ttl=900, show_spinner=False)
+    def _canonical_selection_download(symbols):
+        try:
+            return yf.download(list(symbols), period="1y", interval="1d", group_by="ticker",
+                               auto_adjust=True, progress=False, threads=False)
+        except Exception:
+            return pd.DataFrame()
+
     if CANONICAL_MICROSECTOR_MASTER is None or CANONICAL_MICROSECTOR_MASTER.empty:
         st.error("The canonical F&O master is unavailable. No stock universe has been substituted.")
     else:
@@ -4748,14 +4756,6 @@ if active_page == "Stock Selection Engine":
             _canonical_selection_download.clear()
             st.cache_data.clear()
             st.rerun()
-
-        @st.cache_data(ttl=900, show_spinner=False)
-        def _canonical_selection_download(symbols):
-            try:
-                return yf.download(list(symbols), period="1y", interval="1d", group_by="ticker",
-                                   auto_adjust=True, progress=False, threads=False)
-            except Exception:
-                return pd.DataFrame()
 
         _canonical_symbols = tuple(sorted(CANONICAL_MICROSECTOR_MASTER["Yahoo_Symbol"].astype(str).unique()))
         _canonical_selection_tickers = tuple(sorted(set(_canonical_symbols) | {"^NSEI"}))
