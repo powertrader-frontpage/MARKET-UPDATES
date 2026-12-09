@@ -129,6 +129,14 @@ def _style_rotation_table(frame, zone_columns=(), transition_columns=()):
                 if value.strip() else ""
             )
             continue
+        if column == "Volume classification":
+            styles[column] = frame[column].astype(str).map(
+                lambda value: "background-color: rgba(56,189,248,0.20); color: #7dd3fc; font-weight: 800;"
+                if value.startswith("High-volume") else
+                "background-color: rgba(245,158,11,0.16); color: #fbbf24; font-weight: 700;"
+                if value.startswith("Low-volume") else "color: #9ca3af;"
+            )
+            continue
         if column == "EMA status":
             styles[column] = frame[column].astype(str).map(
                 lambda value: "color: #ef4444; font-weight: 800; background-color: rgba(239,68,68,0.12);"
