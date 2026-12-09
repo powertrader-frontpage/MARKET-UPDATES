@@ -189,12 +189,14 @@ def build_stock_selection_candidates(
             and stock_zone in ("Leading", "Improving")
         ):
             buy_rows.append({**base, "Breakout level": float(previous["High"].max())})
+        previous_two_day_low = float(previous["Low"].min())
         if (
-            bearish_candle
+            latest["Close"] < previous_two_day_low
+            and bearish_candle
             and sector_zone in ("Weakening", "Lagging")
             and micro_zone in ("Weakening", "Lagging")
             and stock_zone in ("Weakening", "Lagging")
         ):
-            sell_rows.append({**base, "Fresh breakdown EMA": " / ".join(fresh_breakdown_emas)})
+            sell_rows.append({**base, "Breakdown level": previous_two_day_low, "Fresh breakdown EMA": " / ".join(fresh_breakdown_emas)})
 
     return pd.DataFrame(buy_rows), pd.DataFrame(sell_rows), evaluated_date
