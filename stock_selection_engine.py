@@ -156,13 +156,19 @@ def build_stock_selection_candidates(
         volume_ratio = float(latest["Volume"] / vol_avg)
         buy_high_volume = volume_ratio >= 1.5
         sell_high_volume = volume_ratio >= 1.2
-        light_blue = latest["Close"] > latest["Open"] and buy_high_volume
-        red = latest["Close"] < latest["Open"] and sell_high_volume
+        bullish_candle = latest["Close"] > latest["Open"]
+        bearish_candle = latest["Close"] < latest["Open"]
+        volume_classification = (
+            ("High-volume buying" if buy_high_volume else "Low-volume buying")
+            if bullish_candle else
+            ("High-volume selling" if sell_high_volume else "Low-volume selling")
+            if bearish_candle else "Neutral candle"
+        )
         base = {
             "Stock": symbol,
             "Signal date": evaluated_date,
             "Close": float(latest["Close"]),
-            "Volume classification": "Light blue · High-volume buying" if light_blue else "Red · High-volume selling" if red else "",
+            "Volume classification": volume_classification,
             "EMA status": ma_status_text,
             "Fresh breakdown EMA": " / ".join(fresh_breakdown_emas),
             "Fresh 5/10 EMA reclaim": " / ".join(fresh_reclaim_emas),
@@ -177,14 +183,14 @@ def build_stock_selection_candidates(
         }
         if (
             latest["Close"] > float(previous["High"].max())
-            and light_blue
+            and bullish_candle
             and sector_zone in ("Leading", "Improving")
             and micro_zone in ("Leading", "Improving")
             and stock_zone in ("Leading", "Improving")
         ):
             buy_rows.append({**base, "Breakout level": float(previous["High"].max())})
         if (
-            red
+            bearish_candle
             and sector_zone in ("Weakening", "Lagging")
             and micro_zone in ("Weakening", "Lagging")
             and stock_zone in ("Weakening", "Lagging")
