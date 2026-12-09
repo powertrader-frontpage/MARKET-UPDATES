@@ -184,8 +184,7 @@ def build_stock_selection_candidates(
         ):
             buy_rows.append({**base, "Breakout level": float(previous["High"].max())})
         if (
-            bool(fresh_breakdown_emas)
-            and red
+            red
             and sector_zone in ("Weakening", "Lagging")
             and micro_zone in ("Weakening", "Lagging")
             and stock_zone in ("Weakening", "Lagging")
