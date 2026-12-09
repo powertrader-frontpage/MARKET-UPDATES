@@ -200,3 +200,110 @@ def build_stock_selection_candidates(
             sell_rows.append({**base, "Breakdown level": previous_two_day_low, "Fresh breakdown EMA": " / ".join(fresh_breakdown_emas)})
 
     return pd.DataFrame(buy_rows), pd.DataFrame(sell_rows), evaluated_date
+
+
+def build_weekly_stochastic_mtm_candidates(
+    raw: pd.DataFrame,
+    stock_rows: list[dict],
+    micro_df: pd.DataFrame,
+    rotation_rows: list[dict],
+    today=None,
+) -> tuple[pd.DataFrame, pd.DataFrame, str]:
+    """Find weekly SMI reversals using completed weekly candles and sector/microsector zones.
+
+    TradingView settings: %K length 15, first smoothing 5, second smoothing 5,
+    %D EMA length 15. Stock-zone and daily price-breakout filters are not used.
+    """
+    as_of = pd.Timestamp(today) if today is not None else pd.Timestamp.now(tz="Asia/Kolkata")
+    local_date = as_of.date()
+    # A weekly candle is eligible only after Friday's cash-market close and settlement buffer.
+    days_since_friday = (local_date.weekday() - 4) % 7
+    latest_friday = local_date - pd.Timedelta(days=days_since_friday)
+    if local_date.weekday() == 4 and as_of.strftime("%H:%M") < "15:35":
+        latest_friday = latest_friday - pd.Timedelta(days=7)
+    latest_friday = pd.Timestamp(latest_friday).date()
+
+    sector_zones = {
+        str(row.get("Sector")): str(row.get("Current zone"))
+        for row in (rotation_rows or [])
+        if row.get("Sector") and row.get("Current zone")
+    }
+    micro_zones = {}
+    if isinstance(micro_df, pd.DataFrame) and not micro_df.empty:
+        micro_zones = {
+            str(row.get("Micro sector")): str(row.get("Zone", "Unavailable"))
+            for row in micro_df.to_dict("records")
+        }
+
+    bullish_rows, bearish_rows, seen = [], [], set()
+    evaluated_week = ""
+    for item in stock_rows or []:
+        symbol = str(item.get("Stock", "")).strip()
+        micro = str(item.get("Micro sector", "")).strip()
+        group = str(item.get("Group", "")).strip()
+        sector = _GROUP_TO_SECTOR.get(group)
+        if not symbol or not micro or not sector:
+            continue
+        key = (symbol, micro)
+        if key in seen:
+            continue
+        seen.add(key)
+        sector_zone = sector_zones.get(sector, "Unavailable")
+        micro_zone = micro_zones.get(micro, "Unavailable")
+        ticker = symbol if symbol.endswith(".NS") else symbol + ".NS"
+        daily = _symbol_frame(raw, ticker)
+        if daily.empty:
+            continue
+        daily = daily[daily["Date"].dt.date <= local_date].copy()
+        if daily.empty:
+            continue
+        weekly = (
+            daily.set_index("Date")[["Open", "High", "Low", "Close", "Volume"]]
+            .resample("W-FRI", label="right", closed="right")
+            .agg({"Open": "first", "High": "max", "Low": "min", "Close": "last", "Volume": "sum"})
+            .dropna(subset=["Open", "High", "Low", "Close"])
+        )
+        weekly = weekly[weekly.index.date <= latest_friday]
+        if len(weekly) < 40:
+            continue
+
+        highest = weekly["High"].rolling(15, min_periods=15).max()
+        lowest = weekly["Low"].rolling(15, min_periods=15).min()
+        midpoint = (highest + lowest) / 2.0
+        half_range = (highest - lowest) / 2.0
+        relative_close = weekly["Close"] - midpoint
+        numerator = relative_close.ewm(span=5, adjust=False, min_periods=5).mean().ewm(span=5, adjust=False, min_periods=5).mean()
+        denominator = half_range.ewm(span=5, adjust=False, min_periods=5).mean().ewm(span=5, adjust=False, min_periods=5).mean()
+        k_line = (100.0 * numerator / denominator).where(denominator > 0)
+        d_line = k_line.ewm(span=15, adjust=False, min_periods=15).mean()
+        values = pd.concat([k_line.rename("K"), d_line.rename("D")], axis=1).dropna()
+        if len(values) < 2:
+            continue
+        previous, latest = values.iloc[-2], values.iloc[-1]
+        evaluated_week = values.index[-1].strftime("%d %b %Y")
+        base = {
+            "Stock": symbol,
+            "Signal week ending": evaluated_week,
+            "Stochastic %K": round(float(latest["K"]), 2),
+            "Stochastic %D": round(float(latest["D"]), 2),
+            "Sector": sector,
+            "Sector zone": sector_zone,
+            "Microsector": micro,
+            "Microsector zone": micro_zone,
+        }
+        bullish_cross = previous["K"] <= previous["D"] and latest["K"] > latest["D"]
+        bearish_cross = previous["K"] >= previous["D"] and latest["K"] < latest["D"]
+        if (
+            latest["K"] < -30 and latest["D"] < -30 and bullish_cross
+            and sector_zone in ("Leading", "Improving")
+            and micro_zone in ("Leading", "Improving")
+        ):
+            bullish_rows.append(base)
+        if (
+            latest["K"] > 30 and latest["D"] > 30 and bearish_cross
+            and sector_zone in ("Weakening", "Lagging")
+            and micro_zone in ("Weakening", "Lagging")
+        ):
+            bearish_rows.append(base)
+
+    return pd.DataFrame(bullish_rows), pd.DataFrame(bearish_rows), evaluated_week
