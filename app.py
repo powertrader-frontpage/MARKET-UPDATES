@@ -579,6 +579,7 @@ with st.sidebar:
         "Navigate",
         [
             "Main Dashboard",
+            "Stock Selection Engine",
             "News Intelligence",
             "Breakout Scanners",
             "Stage 2 B1 Fundamentals",
@@ -4732,6 +4733,147 @@ if active_page == "Main Dashboard":
         except Exception as _momentum_error:
             st.error(f"Momentum Intelligence failed: {type(_momentum_error).__name__}: {_momentum_error}")
             st.caption("Existing canonical dashboard tabs remain unchanged. Share this exact error if it appears.")
+
+
+if active_page == "Stock Selection Engine":
+    st.title("Stock Selection Engine")
+    st.caption("Canonical F&O universe only · 221 stocks · 11 sectors · 54 microsectors. Daily price triggers and weekly Stochastic MTM reversals are evaluated independently.")
+    from canonical_stock_selection_engine import build_stock_selection_candidates, build_weekly_stochastic_mtm_candidates
+    from canonical_rotation_context import ensure_canonical_rotation_context
+
+    if CANONICAL_MICROSECTOR_MASTER is None or CANONICAL_MICROSECTOR_MASTER.empty:
+        st.error("The canonical F&O master is unavailable. No stock universe has been substituted.")
+    else:
+        if st.button("↻ Refresh candidate data", key="refresh_canonical_stock_selection"):
+            _canonical_selection_download.clear()
+            st.cache_data.clear()
+            st.rerun()
+
+        @st.cache_data(ttl=900, show_spinner=False)
+        def _canonical_selection_download(symbols):
+            try:
+                return yf.download(list(symbols), period="1y", interval="1d", group_by="ticker",
+                                   auto_adjust=True, progress=False, threads=False)
+            except Exception:
+                return pd.DataFrame()
+
+        _canonical_symbols = tuple(sorted(CANONICAL_MICROSECTOR_MASTER["Yahoo_Symbol"].astype(str).unique()))
+        _canonical_selection_tickers = tuple(sorted(set(_canonical_symbols) | {"^NSEI"}))
+        _canonical_now = pd.Timestamp.now(tz="Asia/Kolkata")
+        _canonical_cutoff = _canonical_now.date() if _canonical_now.strftime("%H:%M") >= "15:35" else (_canonical_now.date() - pd.Timedelta(days=1))
+
+        with st.spinner("Loading canonical F&O prices and the dashboard's sector/microsector rotation zones…"):
+            _canonical_raw = _canonical_selection_download(_canonical_selection_tickers)
+            _rotation_ready, _rotation_error = ensure_canonical_rotation_context(MICRO_SECTORS)
+
+        if _canonical_raw.empty:
+            st.error("Daily OHLCV download returned no usable data. No candidates have been generated.")
+        elif not _rotation_ready:
+            st.error("Canonical rotation inputs are unavailable: " + str(_rotation_error))
+        else:
+            def _canonical_selection_close(symbol):
+                try:
+                    if isinstance(_canonical_raw.columns, pd.MultiIndex):
+                        if (symbol, "Close") in _canonical_raw.columns:
+                            series = _canonical_raw[(symbol, "Close")]
+                        elif ("Close", symbol) in _canonical_raw.columns:
+                            series = _canonical_raw[("Close", symbol)]
+                        else:
+                            return pd.Series(dtype=float)
+                    else:
+                        return pd.Series(dtype=float)
+                    series = pd.to_numeric(series, errors="coerce").dropna()
+                    series.index = pd.to_datetime(series.index).tz_localize(None)
+                    return series[~series.index.duplicated(keep="last")].sort_index()
+                except Exception:
+                    return pd.Series(dtype=float)
+
+            _canonical_benchmark = _canonical_selection_close("^NSEI")
+            _canonical_stock_rows = []
+            _canonical_micro_map = {}
+            for _master_row in CANONICAL_MICROSECTOR_MASTER.itertuples(index=False):
+                _symbol = str(_master_row.Symbol)
+                _ticker = str(_master_row.Yahoo_Symbol)
+                _micro = str(_master_row.Microsector)
+                _sector = str(_master_row.Sector)
+                _close = _canonical_selection_close(_ticker)
+                _aligned = pd.concat([_close.rename("stock"), _canonical_benchmark.rename("bench")], axis=1).dropna().sort_index()
+                if len(_aligned) < 64:
+                    continue
+                _rel1 = (_aligned["stock"] / _aligned["stock"].shift(21) - 1) - (_aligned["bench"] / _aligned["bench"].shift(21) - 1)
+                _rel3 = (_aligned["stock"] / _aligned["stock"].shift(63) - 1) - (_aligned["bench"] / _aligned["bench"].shift(63) - 1)
+                _zone_values = pd.Series(
+                    np.select(
+                        [(_rel3 >= 0) & (_rel1 >= 0), (_rel3 >= 0) & (_rel1 < 0), (_rel3 < 0) & (_rel1 >= 0)],
+                        ["Leading", "Weakening", "Improving"], default="Lagging"
+                    ), index=_aligned.index, dtype="object"
+                ).where(_rel1.notna() & _rel3.notna())
+                _days, _entry = _zone_streak_details(_zone_values)
+                _valid_zones = _zone_values.dropna()
+                if _valid_zones.empty:
+                    continue
+                _canonical_stock_rows.append({
+                    "Stock": _symbol, "Micro sector": _micro, "Group": _sector,
+                    "Stock Rotation Zone": str(_valid_zones.iloc[-1]),
+                    "Days in current zone": _days, "Zone entry date": _entry,
+                })
+
+            _canonical_sector_zones = st.session_state.get("master_sector_rotation_zones", {})
+            _canonical_micro_zones = st.session_state.get("master_microsector_rotation_zones", {})
+            _canonical_rotation_rows = [{"Sector": k, "Current zone": v} for k, v in _canonical_sector_zones.items()]
+            _canonical_micro_df = pd.DataFrame([{"Micro sector": k, "Zone": v} for k, v in _canonical_micro_zones.items()])
+
+            if not _canonical_rotation_rows or not _canonical_micro_zones:
+                st.error("Sector or microsector rotation maps are incomplete. No candidates have been generated.")
+            else:
+                _canonical_buy, _canonical_sell, _canonical_daily_asof = build_stock_selection_candidates(
+                    _canonical_raw, _canonical_stock_rows, _canonical_micro_df,
+                    _canonical_rotation_rows, today=_canonical_now
+                )
+                _canonical_weekly_buy, _canonical_weekly_sell, _canonical_weekly_asof = build_weekly_stochastic_mtm_candidates(
+                    _canonical_raw, _canonical_stock_rows, _canonical_micro_df,
+                    _canonical_rotation_rows, today=_canonical_now
+                )
+                st.caption(f"Latest evaluated completed daily session: {_canonical_daily_asof or 'Unavailable'} · Rotation zones: Canonical dashboard model · Price cache: up to 15 minutes")
+                _canonical_buy_tab, _canonical_sell_tab, _canonical_smi_tab = st.tabs([
+                    f"Bullish Stocks · BUY ({len(_canonical_buy)})",
+                    f"Bearish Stocks · SELL ({len(_canonical_sell)})",
+                    "Weekly Stochastic MTM"
+                ])
+                with _canonical_buy_tab:
+                    if not _canonical_buy.empty:
+                        _cols = [c for c in ["Stock", "Signal date", "Close", "Breakout level", "Volume classification", "Volume / 20D average", "EMA status", "Sector", "Sector zone", "Microsector", "Microsector zone", "Stock zone", "Stock zone age (sessions)", "Stock zone entry date"] if c in _canonical_buy.columns]
+                        st.dataframe(_style_rotation_table(_canonical_buy[_cols], zone_columns=("Sector zone", "Microsector zone", "Stock zone")), use_container_width=True, hide_index=True)
+                        st.download_button("Download BUY candidates CSV", _canonical_buy[_cols].to_csv(index=False).encode("utf-8-sig"), file_name="canonical_bullish_buy_candidates.csv", mime="text/csv", key="canonical_selection_buy_csv")
+                    else:
+                        st.info("No bullish stocks currently meet every daily Stock Selection Engine condition.")
+                with _canonical_sell_tab:
+                    if not _canonical_sell.empty:
+                        _cols = [c for c in ["Stock", "Signal date", "Close", "Volume classification", "Volume / 20D average", "EMA status", "Sector", "Sector zone", "Microsector", "Microsector zone", "Stock zone", "Stock zone age (sessions)", "Stock zone entry date"] if c in _canonical_sell.columns]
+                        st.dataframe(_style_rotation_table(_canonical_sell[_cols], zone_columns=("Sector zone", "Microsector zone", "Stock zone")), use_container_width=True, hide_index=True)
+                        st.download_button("Download SELL candidates CSV", _canonical_sell[_cols].to_csv(index=False).encode("utf-8-sig"), file_name="canonical_bearish_sell_candidates.csv", mime="text/csv", key="canonical_selection_sell_csv")
+                    else:
+                        st.info("No bearish stocks currently meet every daily Stock Selection Engine condition.")
+                with _canonical_smi_tab:
+                    st.subheader("Weekly Stochastic MTM Reversal")
+                    st.caption("Completed weekly candles only · K 15 / smoothing 5 / double smoothing 5 / D EMA 15. Bullish: K and D below -30 with K crossing above D; sector and microsector Leading/Improving. Bearish: K and D above +30 with K crossing below D; sector and microsector Weakening/Lagging.")
+                    st.caption(f"Latest completed weekly candle: {_canonical_weekly_asof or 'Unavailable'}")
+                    _smi_bull_tab, _smi_bear_tab = st.tabs([
+                        f"Bullish Reversal ({len(_canonical_weekly_buy)})",
+                        f"Bearish Reversal ({len(_canonical_weekly_sell)})"
+                    ])
+                    with _smi_bull_tab:
+                        if not _canonical_weekly_buy.empty:
+                            st.dataframe(_style_rotation_table(_canonical_weekly_buy, zone_columns=("Sector zone", "Microsector zone")), use_container_width=True, hide_index=True)
+                            st.download_button("Download weekly bullish reversals CSV", _canonical_weekly_buy.to_csv(index=False).encode("utf-8-sig"), file_name="canonical_weekly_stochastic_bullish_reversals.csv", mime="text/csv", key="canonical_weekly_smi_bull")
+                        else:
+                            st.info("No stocks currently meet all weekly bullish Stochastic MTM reversal conditions.")
+                    with _smi_bear_tab:
+                        if not _canonical_weekly_sell.empty:
+                            st.dataframe(_style_rotation_table(_canonical_weekly_sell, zone_columns=("Sector zone", "Microsector zone")), use_container_width=True, hide_index=True)
+                            st.download_button("Download weekly bearish reversals CSV", _canonical_weekly_sell.to_csv(index=False).encode("utf-8-sig"), file_name="canonical_weekly_stochastic_bearish_reversals.csv", mime="text/csv", key="canonical_weekly_smi_bear")
+                        else:
+                            st.info("No stocks currently meet all weekly bearish Stochastic MTM reversal conditions.")
 
 if active_page == "Breakout Scanners":
     from explosive_breakout_scanner import render_explosive_breakout_scanner
