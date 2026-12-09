@@ -5204,7 +5204,8 @@ if active_page == "Stock Selection Engine":
                 if "Fresh breakdown EMA" in _cols:
                     _sell_style = _sell_style.hide(axis="columns", subset=["Fresh breakdown EMA"])
                 st.dataframe(_sell_style, use_container_width=True, hide_index=True)
-                st.download_button("Download SELL candidates CSV", _sell[_cols].to_csv(index=False).encode("utf-8-sig"), file_name="fyers_bearish_sell_candidates.csv", mime="text/csv", key="download_fyers_bearish_selection_dedicated")
+                _sell_download_cols = [x for x in _cols if x != "Fresh breakdown EMA"]
+                st.download_button("Download SELL candidates CSV", _sell[_sell_download_cols].to_csv(index=False).encode("utf-8-sig"), file_name="fyers_bearish_sell_candidates.csv", mime="text/csv", key="download_fyers_bearish_selection_dedicated")
             else:
                 st.info("No bearish stocks currently meet every Stock Selection Engine condition.")
     elif not _selection_raw.empty:
