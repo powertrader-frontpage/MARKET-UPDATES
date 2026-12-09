@@ -5186,7 +5186,7 @@ if active_page == "Stock Selection Engine":
 
     if _asof:
         st.caption(f"Latest evaluated completed daily session: {_asof} · Data refresh cache: up to 15 minutes")
-        _buy_tab, _sell_tab = st.tabs([f"Bullish Stocks · BUY ({len(_buy)})", f"Bearish Stocks · SELL ({len(_sell)})"])
+        _buy_tab, _sell_tab, _stochastic_tab = st.tabs([f"Bullish Stocks · BUY ({len(_buy)})", f"Bearish Stocks · SELL ({len(_sell)})", "Weekly Stochastic MTM"])
         with _buy_tab:
             if not _buy.empty:
                 _style_cols = ["Stock", "Signal date", "Close", "Breakout level", "Fresh 5/10 EMA reclaim", "Volume classification", "Volume / 20D average", "EMA status", "Sector", "Sector zone", "Microsector", "Microsector zone", "Stock zone", "Stock zone age (sessions)", "Stock zone entry date"]
@@ -5217,33 +5217,34 @@ if active_page == "Stock Selection Engine":
             else:
                 st.info("No bearish stocks currently meet every Stock Selection Engine condition.")
 
-        # Separate weekly reversal model; does not alter the existing daily breakout/breakdown scanner.
-        from stock_selection_engine import build_weekly_stochastic_mtm_candidates
-        _weekly_bull, _weekly_bear, _weekly_asof = build_weekly_stochastic_mtm_candidates(
-            _selection_raw, _selection_stock_rows, pd.DataFrame(_selection_micro_rows),
-            _selection_sector_rows, today=_now_ist
-        )
-        st.divider()
-        st.subheader("Weekly Stochastic MTM Reversal")
-        st.caption("Completed weekly candles only · SMI settings: K 15 / smoothing 5 / double smoothing 5 / D EMA 15. Bullish: K and D below -30 with K crossing above D. Bearish: K and D above +30 with K crossing below D. Sector and microsector zones must agree.")
-        if _weekly_asof:
-            st.caption(f"Latest completed weekly candle: {_weekly_asof}")
-        _weekly_buy_tab, _weekly_sell_tab = st.tabs([
-            f"Bullish Reversal ({len(_weekly_bull)})",
-            f"Bearish Reversal ({len(_weekly_bear)})"
-        ])
-        with _weekly_buy_tab:
-            if not _weekly_bull.empty:
-                st.dataframe(_style_rotation_table(_weekly_bull, zone_columns=("Sector zone", "Microsector zone")), use_container_width=True, hide_index=True)
-                st.download_button("Download weekly bullish reversals CSV", _weekly_bull.to_csv(index=False).encode("utf-8-sig"), file_name="fyers_weekly_stochastic_bullish_reversals.csv", mime="text/csv", key="download_weekly_stoch_bull")
-            else:
-                st.info("No stocks currently meet all weekly bullish Stochastic MTM reversal conditions.")
-        with _weekly_sell_tab:
-            if not _weekly_bear.empty:
-                st.dataframe(_style_rotation_table(_weekly_bear, zone_columns=("Sector zone", "Microsector zone")), use_container_width=True, hide_index=True)
-                st.download_button("Download weekly bearish reversals CSV", _weekly_bear.to_csv(index=False).encode("utf-8-sig"), file_name="fyers_weekly_stochastic_bearish_reversals.csv", mime="text/csv", key="download_weekly_stoch_bear")
-            else:
-                st.info("No stocks currently meet all weekly bearish Stochastic MTM reversal conditions.")
+        with _stochastic_tab:
+            # Separate weekly reversal model; does not alter the existing daily breakout/breakdown scanner.
+            from stock_selection_engine import build_weekly_stochastic_mtm_candidates
+            _weekly_bull, _weekly_bear, _weekly_asof = build_weekly_stochastic_mtm_candidates(
+                _selection_raw, _selection_stock_rows, pd.DataFrame(_selection_micro_rows),
+                _selection_sector_rows, today=_now_ist
+            )
+            st.divider()
+            st.subheader("Weekly Stochastic MTM Reversal")
+            st.caption("Completed weekly candles only · SMI settings: K 15 / smoothing 5 / double smoothing 5 / D EMA 15. Bullish: K and D below -30 with K crossing above D. Bearish: K and D above +30 with K crossing below D. Sector and microsector zones must agree.")
+            if _weekly_asof:
+                st.caption(f"Latest completed weekly candle: {_weekly_asof}")
+            _weekly_buy_tab, _weekly_sell_tab = st.tabs([
+                f"Bullish Reversal ({len(_weekly_bull)})",
+                f"Bearish Reversal ({len(_weekly_bear)})"
+            ])
+            with _weekly_buy_tab:
+                if not _weekly_bull.empty:
+                    st.dataframe(_style_rotation_table(_weekly_bull, zone_columns=("Sector zone", "Microsector zone")), use_container_width=True, hide_index=True)
+                    st.download_button("Download weekly bullish reversals CSV", _weekly_bull.to_csv(index=False).encode("utf-8-sig"), file_name="fyers_weekly_stochastic_bullish_reversals.csv", mime="text/csv", key="download_weekly_stoch_bull")
+                else:
+                    st.info("No stocks currently meet all weekly bullish Stochastic MTM reversal conditions.")
+            with _weekly_sell_tab:
+                if not _weekly_bear.empty:
+                    st.dataframe(_style_rotation_table(_weekly_bear, zone_columns=("Sector zone", "Microsector zone")), use_container_width=True, hide_index=True)
+                    st.download_button("Download weekly bearish reversals CSV", _weekly_bear.to_csv(index=False).encode("utf-8-sig"), file_name="fyers_weekly_stochastic_bearish_reversals.csv", mime="text/csv", key="download_weekly_stoch_bear")
+                else:
+                    st.info("No stocks currently meet all weekly bearish Stochastic MTM reversal conditions.")
     elif not _selection_raw.empty:
         st.info("No candidates were emitted because the rotation inputs or completed-candle data were insufficient. Review the warnings above; criteria have not been relaxed.")
 
