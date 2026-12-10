@@ -16,8 +16,8 @@ Maruti Suzuki India,MARUTI,Auto,Auto Makers,Leading,Lagging
 TVS Motor,TVSMOTOR,Auto,Auto Makers,Leading,Lagging
 Tata Motors Passenger Vehicles,TMPV,Auto,Auto Makers,Leading,Lagging
 Ashok Leyland,ASHOKLEY,Auto,Commercial & Construction Vehicles,Leading,Lagging
-Ather Energy,ATHERENERG,Auto,EV Makers,Leading,Weakening
-InterGlobe Aviation,INDIGO,Consumption,Aviation & Shipping,Improving,Leading
+Ather Energy,ATHERENERG,Auto,EV Makers,Leading,Leading
+InterGlobe Aviation,INDIGO,Consumption,Aviation & Shipping,Improving,Weakening
 Avenue Supermarts,DMART,Consumption,Brick & Mortar Retail,Improving,Lagging
 Trent,TRENT,Consumption,Brick & Mortar Retail,Improving,Lagging
 Vishal Mega Mart,VMM,Consumption,Brick & Mortar Retail,Improving,Lagging
@@ -30,8 +30,8 @@ Jubilant Foodworks,JUBLFOOD,Consumption,"Hotels, Restaurants & Travel",Improving
 Kalyan Jewellers,KALYANKJIL,Consumption,Jewellery & Lifestyle,Improving,Improving
 Titan Company,TITAN,Consumption,Jewellery & Lifestyle,Improving,Improving
 Page Industries,PAGEIND,Consumption,Textiles & Apparels,Improving,Lagging
-GAIL (India),GAIL,Energy,Gas Transmission & Distribution,Lagging,Weakening
-Petronet LNG,PETRONET,Energy,Gas Transmission & Distribution,Lagging,Weakening
+GAIL (India),GAIL,Energy,Gas Transmission & Distribution,Lagging,Leading
+Petronet LNG,PETRONET,Energy,Gas Transmission & Distribution,Lagging,Leading
 Bharat Petroleum,BPCL,Energy,"Oil Exploration, Refining & Marketing",Lagging,Lagging
 Hindustan Petroleum,HINDPETRO,Energy,"Oil Exploration, Refining & Marketing",Lagging,Lagging
 Indian Oil Corporation,IOC,Energy,"Oil Exploration, Refining & Marketing",Lagging,Lagging
@@ -46,23 +46,23 @@ Adani Power,ADANIPOWER,Energy,Thermal & Diversified Power,Lagging,Lagging
 JSW Energy,JSWENERGY,Energy,Thermal & Diversified Power,Lagging,Lagging
 NTPC,NTPC,Energy,Thermal & Diversified Power,Lagging,Lagging
 Tata Power,TATAPOWER,Energy,Thermal & Diversified Power,Lagging,Lagging
-Patanjali Foods,PATANJALI,FMCG,"Agri Products, Tea & Sugar",Improving,Weakening
-Tata Consumer Products,TATACONSUM,FMCG,"Agri Products, Tea & Sugar",Improving,Weakening
-Colgate Palmolive India,COLPAL,FMCG,Diversified FMCG & Personal Care,Improving,Lagging
-Dabur India,DABUR,FMCG,Diversified FMCG & Personal Care,Improving,Lagging
-Godfrey Phillips India,GODFRYPHLP,FMCG,Diversified FMCG & Personal Care,Improving,Lagging
-Godrej Consumer Products,GODREJCP,FMCG,Diversified FMCG & Personal Care,Improving,Lagging
-Hindustan Unilever,HINDUNILVR,FMCG,Diversified FMCG & Personal Care,Improving,Lagging
-ITC,ITC,FMCG,Diversified FMCG & Personal Care,Improving,Lagging
-Marico,MARICO,FMCG,Diversified FMCG & Personal Care,Improving,Lagging
-Coromandel International,COROMANDEL,FMCG,Fertilizers & Agrochemicals,Improving,Lagging
-PI Industries,PIIND,FMCG,Fertilizers & Agrochemicals,Improving,Lagging
-UPL,UPL,FMCG,Fertilizers & Agrochemicals,Improving,Lagging
-Britannia Industries,BRITANNIA,FMCG,Packaged Foods & Beverages,Improving,Lagging
-Nestle India,NESTLEIND,FMCG,Packaged Foods & Beverages,Improving,Lagging
-Radico Khaitan,RADICO,FMCG,Packaged Foods & Beverages,Improving,Lagging
-United Spirits,UNITDSPR,FMCG,Packaged Foods & Beverages,Improving,Lagging
-Varun Beverages,VBL,FMCG,Packaged Foods & Beverages,Improving,Lagging
+Patanjali Foods,PATANJALI,FMCG,"Agri Products, Tea & Sugar",Lagging,Weakening
+Tata Consumer Products,TATACONSUM,FMCG,"Agri Products, Tea & Sugar",Lagging,Weakening
+Colgate Palmolive India,COLPAL,FMCG,Diversified FMCG & Personal Care,Lagging,Improving
+Dabur India,DABUR,FMCG,Diversified FMCG & Personal Care,Lagging,Improving
+Godfrey Phillips India,GODFRYPHLP,FMCG,Diversified FMCG & Personal Care,Lagging,Improving
+Godrej Consumer Products,GODREJCP,FMCG,Diversified FMCG & Personal Care,Lagging,Improving
+Hindustan Unilever,HINDUNILVR,FMCG,Diversified FMCG & Personal Care,Lagging,Improving
+ITC,ITC,FMCG,Diversified FMCG & Personal Care,Lagging,Improving
+Marico,MARICO,FMCG,Diversified FMCG & Personal Care,Lagging,Improving
+Coromandel International,COROMANDEL,FMCG,Fertilizers & Agrochemicals,Lagging,Lagging
+PI Industries,PIIND,FMCG,Fertilizers & Agrochemicals,Lagging,Lagging
+UPL,UPL,FMCG,Fertilizers & Agrochemicals,Lagging,Lagging
+Britannia Industries,BRITANNIA,FMCG,Packaged Foods & Beverages,Lagging,Lagging
+Nestle India,NESTLEIND,FMCG,Packaged Foods & Beverages,Lagging,Lagging
+Radico Khaitan,RADICO,FMCG,Packaged Foods & Beverages,Lagging,Lagging
+United Spirits,UNITDSPR,FMCG,Packaged Foods & Beverages,Lagging,Lagging
+Varun Beverages,VBL,FMCG,Packaged Foods & Beverages,Lagging,Lagging
 HDFC Asset Management,HDFCAMC,Financial Services,AMCs,Lagging,Lagging
 Nippon Life India AMC,NAM-INDIA,Financial Services,AMCs,Lagging,Lagging
 Angel One,ANGELONE,Financial Services,Capital Market Intermediaries & Exchanges,Lagging,Leading
@@ -76,31 +76,31 @@ One 97 Communications,PAYTM,Financial Services,Fintech,Lagging,Improving
 PB Fintech,POLICYBZR,Financial Services,Fintech,Lagging,Improving
 LIC Housing Finance,LICHSGFIN,Financial Services,Housing Finance,Lagging,Improving
 PNB Housing Finance,PNBHOUSING,Financial Services,Housing Finance,Lagging,Improving
-HDFC Life Insurance,HDFCLIFE,Financial Services,Insurance,Lagging,Lagging
-ICICI Lombard General Insurance,ICICIGI,Financial Services,Insurance,Lagging,Lagging
-ICICI Prudential Life Insurance,ICICIPRULI,Financial Services,Insurance,Lagging,Lagging
-Life Insurance Corporation of India,LICI,Financial Services,Insurance,Lagging,Lagging
-Max Financial Services,MFSL,Financial Services,Insurance,Lagging,Lagging
-SBI Life Insurance,SBILIFE,Financial Services,Insurance,Lagging,Lagging
+HDFC Life Insurance,HDFCLIFE,Financial Services,Insurance,Lagging,Improving
+ICICI Lombard General Insurance,ICICIGI,Financial Services,Insurance,Lagging,Improving
+ICICI Prudential Life Insurance,ICICIPRULI,Financial Services,Insurance,Lagging,Improving
+Life Insurance Corporation of India,LICI,Financial Services,Insurance,Lagging,Improving
+Max Financial Services,MFSL,Financial Services,Insurance,Lagging,Improving
+SBI Life Insurance,SBILIFE,Financial Services,Insurance,Lagging,Improving
 Bajaj Finserv,BAJAJFINSV,Financial Services,Investment & Holding Companies,Lagging,Lagging
 Jio Financial Services,JIOFIN,Financial Services,Investment & Holding Companies,Lagging,Lagging
 Indian Railway Finance Corporation,IRFC,Financial Services,PSU Financial Institutions,Lagging,Lagging
 Power Finance Corporation,PFC,Financial Services,PSU Financial Institutions,Lagging,Lagging
 REC,RECLTD,Financial Services,PSU Financial Institutions,Lagging,Lagging
-AU Small Finance Bank,AUBANK,Financial Services,Private Banks,Lagging,Improving
-Axis Bank,AXISBANK,Financial Services,Private Banks,Lagging,Improving
-Bandhan Bank,BANDHANBNK,Financial Services,Private Banks,Lagging,Improving
-City Union Bank,CUB,Financial Services,Private Banks,Lagging,Improving
-Federal Bank,FEDERALBNK,Financial Services,Private Banks,Lagging,Improving
-HDFC Bank,HDFCBANK,Financial Services,Private Banks,Lagging,Improving
-ICICI Bank,ICICIBANK,Financial Services,Private Banks,Lagging,Improving
-IDFC First Bank,IDFCFIRSTB,Financial Services,Private Banks,Lagging,Improving
-IndusInd Bank,INDUSINDBK,Financial Services,Private Banks,Lagging,Improving
-Karur Vysya Bank,KARURVYSYA,Financial Services,Private Banks,Lagging,Improving
-Kotak Mahindra Bank,KOTAKBANK,Financial Services,Private Banks,Lagging,Improving
-RBL Bank,RBLBANK,Financial Services,Private Banks,Lagging,Improving
-Ujjivan Small Finance Bank,UJJIVANSFB,Financial Services,Private Banks,Lagging,Improving
-Yes Bank,YESBANK,Financial Services,Private Banks,Lagging,Improving
+AU Small Finance Bank,AUBANK,Financial Services,Private Banks,Lagging,Lagging
+Axis Bank,AXISBANK,Financial Services,Private Banks,Lagging,Lagging
+Bandhan Bank,BANDHANBNK,Financial Services,Private Banks,Lagging,Lagging
+City Union Bank,CUB,Financial Services,Private Banks,Lagging,Lagging
+Federal Bank,FEDERALBNK,Financial Services,Private Banks,Lagging,Lagging
+HDFC Bank,HDFCBANK,Financial Services,Private Banks,Lagging,Lagging
+ICICI Bank,ICICIBANK,Financial Services,Private Banks,Lagging,Lagging
+IDFC First Bank,IDFCFIRSTB,Financial Services,Private Banks,Lagging,Lagging
+IndusInd Bank,INDUSINDBK,Financial Services,Private Banks,Lagging,Lagging
+Karur Vysya Bank,KARURVYSYA,Financial Services,Private Banks,Lagging,Lagging
+Kotak Mahindra Bank,KOTAKBANK,Financial Services,Private Banks,Lagging,Lagging
+RBL Bank,RBLBANK,Financial Services,Private Banks,Lagging,Lagging
+Ujjivan Small Finance Bank,UJJIVANSFB,Financial Services,Private Banks,Lagging,Lagging
+Yes Bank,YESBANK,Financial Services,Private Banks,Lagging,Lagging
 Aditya Birla Capital,ABCAPITAL,Financial Services,Retail & Commercial NBFCs,Lagging,Lagging
 Bajaj Finance,BAJFINANCE,Financial Services,Retail & Commercial NBFCs,Lagging,Lagging
 Cholamandalam Investment and Finance,CHOLAFIN,Financial Services,Retail & Commercial NBFCs,Lagging,Lagging
@@ -115,7 +115,7 @@ Nuvama Wealth Management,NUVAMA,Financial Services,Wealth Management,Lagging,Lag
 KPIT Technologies,KPITTECH,IT,ER&D & Product Engineering,Leading,Lagging
 Oracle Financial Services Software,OFSS,IT,ER&D & Product Engineering,Leading,Lagging
 Tata Elxsi,TATAELXSI,IT,ER&D & Product Engineering,Leading,Lagging
-Sagility,SAGILITY,IT,"IT Services, Products & Hardware",Leading,Lagging
+Sagility,SAGILITY,IT,"IT Services, Products & Hardware",Leading,Improving
 Coforge,COFORGE,IT,IT Software & Consulting,Leading,Weakening
 HCL Technologies,HCLTECH,IT,IT Software & Consulting,Leading,Weakening
 Infosys,INFY,IT,IT Software & Consulting,Leading,Weakening
@@ -125,17 +125,17 @@ Persistent Systems,PERSISTENT,IT,IT Software & Consulting,Leading,Weakening
 Tata Consultancy Services,TCS,IT,IT Software & Consulting,Leading,Weakening
 Tech Mahindra,TECHM,IT,IT Software & Consulting,Leading,Weakening
 Wipro,WIPRO,IT,IT Software & Consulting,Leading,Weakening
-Bharat Dynamics,BDL,Infrastructure,Aerospace & Defense,Leading,Lagging
-Bharat Electronics,BEL,Infrastructure,Aerospace & Defense,Leading,Lagging
-Data Patterns,DATAPATTNS,Infrastructure,Aerospace & Defense,Leading,Lagging
-Hindustan Aeronautics,HAL,Infrastructure,Aerospace & Defense,Leading,Lagging
-Amber Enterprises India,AMBER,Infrastructure,Appliances & Consumer Electronics,Leading,Lagging
-Blue Star,BLUESTARCO,Infrastructure,Appliances & Consumer Electronics,Leading,Lagging
-Crompton Greaves Consumer Electricals,CROMPTON,Infrastructure,Appliances & Consumer Electronics,Leading,Lagging
-Dixon Technologies,DIXON,Infrastructure,Appliances & Consumer Electronics,Leading,Lagging
-Havells India,HAVELLS,Infrastructure,Appliances & Consumer Electronics,Leading,Lagging
-PG Electroplast,PGEL,Infrastructure,Appliances & Consumer Electronics,Leading,Lagging
-Voltas,VOLTAS,Infrastructure,Appliances & Consumer Electronics,Leading,Lagging
+Bharat Dynamics,BDL,Infrastructure,Aerospace & Defense,Leading,Improving
+Bharat Electronics,BEL,Infrastructure,Aerospace & Defense,Leading,Improving
+Data Patterns,DATAPATTNS,Infrastructure,Aerospace & Defense,Leading,Improving
+Hindustan Aeronautics,HAL,Infrastructure,Aerospace & Defense,Leading,Improving
+Amber Enterprises India,AMBER,Infrastructure,Appliances & Consumer Electronics,Leading,Improving
+Blue Star,BLUESTARCO,Infrastructure,Appliances & Consumer Electronics,Leading,Improving
+Crompton Greaves Consumer Electricals,CROMPTON,Infrastructure,Appliances & Consumer Electronics,Leading,Improving
+Dixon Technologies,DIXON,Infrastructure,Appliances & Consumer Electronics,Leading,Improving
+Havells India,HAVELLS,Infrastructure,Appliances & Consumer Electronics,Leading,Improving
+PG Electroplast,PGEL,Infrastructure,Appliances & Consumer Electronics,Leading,Improving
+Voltas,VOLTAS,Infrastructure,Appliances & Consumer Electronics,Leading,Improving
 APL Apollo Tubes,APLAPOLLO,Infrastructure,"Cables, Pipes & Steel Products",Leading,Lagging
 Astral,ASTRAL,Infrastructure,"Cables, Pipes & Steel Products",Leading,Lagging
 KEI Industries,KEI,Infrastructure,"Cables, Pipes & Steel Products",Leading,Lagging
@@ -158,14 +158,14 @@ Inox Wind,INOXWIND,Infrastructure,Solar & Wind Equipment,Leading,Lagging
 Premier Energies,PREMIERENE,Infrastructure,Solar & Wind Equipment,Leading,Lagging
 Suzlon Energy,SUZLON,Infrastructure,Solar & Wind Equipment,Leading,Lagging
 Waaree Energies,WAAREEENER,Infrastructure,Solar & Wind Equipment,Leading,Lagging
-ABB India,ABB,Infrastructure,T&D & Heavy Electricals,Leading,Lagging
-Apar Industries,APARINDS,Infrastructure,T&D & Heavy Electricals,Leading,Lagging
-Bharat Heavy Electricals,BHEL,Infrastructure,T&D & Heavy Electricals,Leading,Lagging
-CG Power and Industrial Solutions,CGPOWER,Infrastructure,T&D & Heavy Electricals,Leading,Lagging
-GE Vernova T&D India,GVT&D,Infrastructure,T&D & Heavy Electricals,Leading,Lagging
-Hitachi Energy India,POWERINDIA,Infrastructure,T&D & Heavy Electricals,Leading,Lagging
-Siemens,SIEMENS,Infrastructure,T&D & Heavy Electricals,Leading,Lagging
-Siemens Energy India,ENRIN,Infrastructure,T&D & Heavy Electricals,Leading,Lagging
+ABB India,ABB,Infrastructure,T&D & Heavy Electricals,Leading,Improving
+Apar Industries,APARINDS,Infrastructure,T&D & Heavy Electricals,Leading,Improving
+Bharat Heavy Electricals,BHEL,Infrastructure,T&D & Heavy Electricals,Leading,Improving
+CG Power and Industrial Solutions,CGPOWER,Infrastructure,T&D & Heavy Electricals,Leading,Improving
+GE Vernova T&D India,GVT&D,Infrastructure,T&D & Heavy Electricals,Leading,Improving
+Hitachi Energy India,POWERINDIA,Infrastructure,T&D & Heavy Electricals,Leading,Improving
+Siemens,SIEMENS,Infrastructure,T&D & Heavy Electricals,Leading,Improving
+Siemens Energy India,ENRIN,Infrastructure,T&D & Heavy Electricals,Leading,Improving
 Bharti Airtel,BHARTIARTL,Infrastructure,Telecom Services & Infra,Leading,Lagging
 Indus Towers,INDUSTOWER,Infrastructure,Telecom Services & Infra,Leading,Lagging
 Vodafone Idea,IDEA,Infrastructure,Telecom Services & Infra,Leading,Lagging
@@ -194,17 +194,17 @@ Laurus Labs,LAURUSLABS,Pharma,API & CDMO,Leading,Leading
 Apollo Hospitals Enterprise,APOLLOHOSP,Pharma,Hospitals,Leading,Improving
 Fortis Healthcare,FORTIS,Pharma,Hospitals,Leading,Improving
 Max Healthcare Institute,MAXHEALTH,Pharma,Hospitals,Leading,Improving
-Alkem Laboratories,ALKEM,Pharma,Pharmaceutical Formulations,Leading,Lagging
-Aurobindo Pharma,AUROPHARMA,Pharma,Pharmaceutical Formulations,Leading,Lagging
-Biocon,BIOCON,Pharma,Pharmaceutical Formulations,Leading,Lagging
-Cipla,CIPLA,Pharma,Pharmaceutical Formulations,Leading,Lagging
-Dr. Reddy's Laboratories,DRREDDY,Pharma,Pharmaceutical Formulations,Leading,Lagging
-Glenmark Pharmaceuticals,GLENMARK,Pharma,Pharmaceutical Formulations,Leading,Lagging
-Lupin,LUPIN,Pharma,Pharmaceutical Formulations,Leading,Lagging
-Mankind Pharma,MANKIND,Pharma,Pharmaceutical Formulations,Leading,Lagging
-Sun Pharmaceutical Industries,SUNPHARMA,Pharma,Pharmaceutical Formulations,Leading,Lagging
-Torrent Pharmaceuticals,TORNTPHARM,Pharma,Pharmaceutical Formulations,Leading,Lagging
-Zydus Lifesciences,ZYDUSLIFE,Pharma,Pharmaceutical Formulations,Leading,Lagging
+Alkem Laboratories,ALKEM,Pharma,Pharmaceutical Formulations,Leading,Improving
+Aurobindo Pharma,AUROPHARMA,Pharma,Pharmaceutical Formulations,Leading,Improving
+Biocon,BIOCON,Pharma,Pharmaceutical Formulations,Leading,Improving
+Cipla,CIPLA,Pharma,Pharmaceutical Formulations,Leading,Improving
+Dr. Reddy's Laboratories,DRREDDY,Pharma,Pharmaceutical Formulations,Leading,Improving
+Glenmark Pharmaceuticals,GLENMARK,Pharma,Pharmaceutical Formulations,Leading,Improving
+Lupin,LUPIN,Pharma,Pharmaceutical Formulations,Leading,Improving
+Mankind Pharma,MANKIND,Pharma,Pharmaceutical Formulations,Leading,Improving
+Sun Pharmaceutical Industries,SUNPHARMA,Pharma,Pharmaceutical Formulations,Leading,Improving
+Torrent Pharmaceuticals,TORNTPHARM,Pharma,Pharmaceutical Formulations,Leading,Improving
+Zydus Lifesciences,ZYDUSLIFE,Pharma,Pharmaceutical Formulations,Leading,Improving
 Navin Fluorine International,NAVINFLUOR,Pharma,Specialty & Commodity Chemicals,Leading,Improving
 Pidilite Industries,PIDILITIND,Pharma,Specialty & Commodity Chemicals,Leading,Improving
 SRF,SRF,Pharma,Specialty & Commodity Chemicals,Leading,Improving
@@ -214,9 +214,9 @@ Asian Paints,ASIANPAINT,Realty,"Cement, Paints & Building Materials",Lagging,Lag
 Grasim Industries,GRASIM,Realty,"Cement, Paints & Building Materials",Lagging,Lagging
 Shree Cement,SHREECEM,Realty,"Cement, Paints & Building Materials",Lagging,Lagging
 UltraTech Cement,ULTRACEMCO,Realty,"Cement, Paints & Building Materials",Lagging,Lagging
-DLF,DLF,Realty,Real Estate Developers,Lagging,Lagging
-Godrej Properties,GODREJPROP,Realty,Real Estate Developers,Lagging,Lagging
-Lodha Developers,LODHA,Realty,Real Estate Developers,Lagging,Lagging
-Oberoi Realty,OBEROIRLTY,Realty,Real Estate Developers,Lagging,Lagging
-Phoenix Mills,PHOENIXLTD,Realty,Real Estate Developers,Lagging,Lagging
-Prestige Estates Projects,PRESTIGE,Realty,Real Estate Developers,Lagging,Lagging
+DLF,DLF,Realty,Real Estate Developers,Lagging,Improving
+Godrej Properties,GODREJPROP,Realty,Real Estate Developers,Lagging,Improving
+Lodha Developers,LODHA,Realty,Real Estate Developers,Lagging,Improving
+Oberoi Realty,OBEROIRLTY,Realty,Real Estate Developers,Lagging,Improving
+Phoenix Mills,PHOENIXLTD,Realty,Real Estate Developers,Lagging,Improving
+Prestige Estates Projects,PRESTIGE,Realty,Real Estate Developers,Lagging,Improving
