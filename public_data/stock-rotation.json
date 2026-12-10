@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
   "dataset": "stock-rotation",
-  "generated_at": "2026-12-09T03:31:58.093548+05:30",
+  "generated_at": "2026-12-10T06:34:10.749472+05:30",
   "timezone": "Asia/Kolkata",
   "source": "Canonical Market Intelligence Terminal",
   "record_count": 221,
-  "content_sha256": "d8be03aec053dac6ef8c2483cf2d16b0bc0a8d4ebf2ef53c7734a749338dee3e",
+  "content_sha256": "04c605d6fc24bf54a33e780b457bc699a9b8571f84d9d9931d5eb2351d7e0e08",
   "metadata": {
     "universe": "221 canonical F&O stocks",
     "stocks": 221,
@@ -157,7 +157,7 @@
       "Sector": "Auto",
       "Microsector": "EV Makers",
       "Sector zone": "Leading",
-      "Microsector zone": "Weakening"
+      "Microsector zone": "Leading"
     },
     {
       "Company": "InterGlobe Aviation",
@@ -165,7 +165,7 @@
       "Sector": "Consumption",
       "Microsector": "Aviation & Shipping",
       "Sector zone": "Improving",
-      "Microsector zone": "Leading"
+      "Microsector zone": "Weakening"
     },
     {
       "Company": "Avenue Supermarts",
@@ -269,7 +269,7 @@
       "Sector": "Energy",
       "Microsector": "Gas Transmission & Distribution",
       "Sector zone": "Lagging",
-      "Microsector zone": "Weakening"
+      "Microsector zone": "Leading"
     },
     {
       "Company": "Petronet LNG",
@@ -277,7 +277,7 @@
       "Sector": "Energy",
       "Microsector": "Gas Transmission & Distribution",
       "Sector zone": "Lagging",
-      "Microsector zone": "Weakening"
+      "Microsector zone": "Leading"
     },
     {
       "Company": "Bharat Petroleum",
@@ -396,7 +396,7 @@
       "Symbol": "PATANJALI",
       "Sector": "FMCG",
       "Microsector": "Agri Products, Tea & Sugar",
-      "Sector zone": "Improving",
+      "Sector zone": "Lagging",
       "Microsector zone": "Weakening"
     },
     {
@@ -404,7 +404,7 @@
       "Symbol": "TATACONSUM",
       "Sector": "FMCG",
       "Microsector": "Agri Products, Tea & Sugar",
-      "Sector zone": "Improving",
+      "Sector zone": "Lagging",
       "Microsector zone": "Weakening"
     },
     {
@@ -412,63 +412,63 @@
       "Symbol": "COLPAL",
       "Sector": "FMCG",
       "Microsector": "Diversified FMCG & Personal Care",
-      "Sector zone": "Improving",
-      "Microsector zone": "Lagging"
+      "Sector zone": "Lagging",
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Dabur India",
       "Symbol": "DABUR",
       "Sector": "FMCG",
       "Microsector": "Diversified FMCG & Personal Care",
-      "Sector zone": "Improving",
-      "Microsector zone": "Lagging"
+      "Sector zone": "Lagging",
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Godfrey Phillips India",
       "Symbol": "GODFRYPHLP",
       "Sector": "FMCG",
       "Microsector": "Diversified FMCG & Personal Care",
-      "Sector zone": "Improving",
-      "Microsector zone": "Lagging"
+      "Sector zone": "Lagging",
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Godrej Consumer Products",
       "Symbol": "GODREJCP",
       "Sector": "FMCG",
       "Microsector": "Diversified FMCG & Personal Care",
-      "Sector zone": "Improving",
-      "Microsector zone": "Lagging"
+      "Sector zone": "Lagging",
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Hindustan Unilever",
       "Symbol": "HINDUNILVR",
       "Sector": "FMCG",
       "Microsector": "Diversified FMCG & Personal Care",
-      "Sector zone": "Improving",
-      "Microsector zone": "Lagging"
+      "Sector zone": "Lagging",
+      "Microsector zone": "Improving"
     },
     {
       "Company": "ITC",
       "Symbol": "ITC",
       "Sector": "FMCG",
       "Microsector": "Diversified FMCG & Personal Care",
-      "Sector zone": "Improving",
-      "Microsector zone": "Lagging"
+      "Sector zone": "Lagging",
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Marico",
       "Symbol": "MARICO",
       "Sector": "FMCG",
       "Microsector": "Diversified FMCG & Personal Care",
-      "Sector zone": "Improving",
-      "Microsector zone": "Lagging"
+      "Sector zone": "Lagging",
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Coromandel International",
       "Symbol": "COROMANDEL",
       "Sector": "FMCG",
       "Microsector": "Fertilizers & Agrochemicals",
-      "Sector zone": "Improving",
+      "Sector zone": "Lagging",
       "Microsector zone": "Lagging"
     },
     {
@@ -476,7 +476,7 @@
       "Symbol": "PIIND",
       "Sector": "FMCG",
       "Microsector": "Fertilizers & Agrochemicals",
-      "Sector zone": "Improving",
+      "Sector zone": "Lagging",
       "Microsector zone": "Lagging"
     },
     {
@@ -484,7 +484,7 @@
       "Symbol": "UPL",
       "Sector": "FMCG",
       "Microsector": "Fertilizers & Agrochemicals",
-      "Sector zone": "Improving",
+      "Sector zone": "Lagging",
       "Microsector zone": "Lagging"
     },
     {
@@ -492,7 +492,7 @@
       "Symbol": "BRITANNIA",
       "Sector": "FMCG",
       "Microsector": "Packaged Foods & Beverages",
-      "Sector zone": "Improving",
+      "Sector zone": "Lagging",
       "Microsector zone": "Lagging"
     },
     {
@@ -500,7 +500,7 @@
       "Symbol": "NESTLEIND",
       "Sector": "FMCG",
       "Microsector": "Packaged Foods & Beverages",
-      "Sector zone": "Improving",
+      "Sector zone": "Lagging",
       "Microsector zone": "Lagging"
     },
     {
@@ -508,7 +508,7 @@
       "Symbol": "RADICO",
       "Sector": "FMCG",
       "Microsector": "Packaged Foods & Beverages",
-      "Sector zone": "Improving",
+      "Sector zone": "Lagging",
       "Microsector zone": "Lagging"
     },
     {
@@ -516,7 +516,7 @@
       "Symbol": "UNITDSPR",
       "Sector": "FMCG",
       "Microsector": "Packaged Foods & Beverages",
-      "Sector zone": "Improving",
+      "Sector zone": "Lagging",
       "Microsector zone": "Lagging"
     },
     {
@@ -524,7 +524,7 @@
       "Symbol": "VBL",
       "Sector": "FMCG",
       "Microsector": "Packaged Foods & Beverages",
-      "Sector zone": "Improving",
+      "Sector zone": "Lagging",
       "Microsector zone": "Lagging"
     },
     {
@@ -637,7 +637,7 @@
       "Sector": "Financial Services",
       "Microsector": "Insurance",
       "Sector zone": "Lagging",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "ICICI Lombard General Insurance",
@@ -645,7 +645,7 @@
       "Sector": "Financial Services",
       "Microsector": "Insurance",
       "Sector zone": "Lagging",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "ICICI Prudential Life Insurance",
@@ -653,7 +653,7 @@
       "Sector": "Financial Services",
       "Microsector": "Insurance",
       "Sector zone": "Lagging",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Life Insurance Corporation of India",
@@ -661,7 +661,7 @@
       "Sector": "Financial Services",
       "Microsector": "Insurance",
       "Sector zone": "Lagging",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Max Financial Services",
@@ -669,7 +669,7 @@
       "Sector": "Financial Services",
       "Microsector": "Insurance",
       "Sector zone": "Lagging",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "SBI Life Insurance",
@@ -677,7 +677,7 @@
       "Sector": "Financial Services",
       "Microsector": "Insurance",
       "Sector zone": "Lagging",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Bajaj Finserv",
@@ -725,7 +725,7 @@
       "Sector": "Financial Services",
       "Microsector": "Private Banks",
       "Sector zone": "Lagging",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "Axis Bank",
@@ -733,7 +733,7 @@
       "Sector": "Financial Services",
       "Microsector": "Private Banks",
       "Sector zone": "Lagging",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "Bandhan Bank",
@@ -741,7 +741,7 @@
       "Sector": "Financial Services",
       "Microsector": "Private Banks",
       "Sector zone": "Lagging",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "City Union Bank",
@@ -749,7 +749,7 @@
       "Sector": "Financial Services",
       "Microsector": "Private Banks",
       "Sector zone": "Lagging",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "Federal Bank",
@@ -757,7 +757,7 @@
       "Sector": "Financial Services",
       "Microsector": "Private Banks",
       "Sector zone": "Lagging",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "HDFC Bank",
@@ -765,7 +765,7 @@
       "Sector": "Financial Services",
       "Microsector": "Private Banks",
       "Sector zone": "Lagging",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "ICICI Bank",
@@ -773,7 +773,7 @@
       "Sector": "Financial Services",
       "Microsector": "Private Banks",
       "Sector zone": "Lagging",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "IDFC First Bank",
@@ -781,7 +781,7 @@
       "Sector": "Financial Services",
       "Microsector": "Private Banks",
       "Sector zone": "Lagging",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "IndusInd Bank",
@@ -789,7 +789,7 @@
       "Sector": "Financial Services",
       "Microsector": "Private Banks",
       "Sector zone": "Lagging",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "Karur Vysya Bank",
@@ -797,7 +797,7 @@
       "Sector": "Financial Services",
       "Microsector": "Private Banks",
       "Sector zone": "Lagging",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "Kotak Mahindra Bank",
@@ -805,7 +805,7 @@
       "Sector": "Financial Services",
       "Microsector": "Private Banks",
       "Sector zone": "Lagging",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "RBL Bank",
@@ -813,7 +813,7 @@
       "Sector": "Financial Services",
       "Microsector": "Private Banks",
       "Sector zone": "Lagging",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "Ujjivan Small Finance Bank",
@@ -821,7 +821,7 @@
       "Sector": "Financial Services",
       "Microsector": "Private Banks",
       "Sector zone": "Lagging",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "Yes Bank",
@@ -829,7 +829,7 @@
       "Sector": "Financial Services",
       "Microsector": "Private Banks",
       "Sector zone": "Lagging",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "Aditya Birla Capital",
@@ -949,7 +949,7 @@
       "Sector": "IT",
       "Microsector": "IT Services, Products & Hardware",
       "Sector zone": "Leading",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Coforge",
@@ -1029,7 +1029,7 @@
       "Sector": "Infrastructure",
       "Microsector": "Aerospace & Defense",
       "Sector zone": "Leading",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Bharat Electronics",
@@ -1037,7 +1037,7 @@
       "Sector": "Infrastructure",
       "Microsector": "Aerospace & Defense",
       "Sector zone": "Leading",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Data Patterns",
@@ -1045,7 +1045,7 @@
       "Sector": "Infrastructure",
       "Microsector": "Aerospace & Defense",
       "Sector zone": "Leading",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Hindustan Aeronautics",
@@ -1053,7 +1053,7 @@
       "Sector": "Infrastructure",
       "Microsector": "Aerospace & Defense",
       "Sector zone": "Leading",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Amber Enterprises India",
@@ -1061,7 +1061,7 @@
       "Sector": "Infrastructure",
       "Microsector": "Appliances & Consumer Electronics",
       "Sector zone": "Leading",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Blue Star",
@@ -1069,7 +1069,7 @@
       "Sector": "Infrastructure",
       "Microsector": "Appliances & Consumer Electronics",
       "Sector zone": "Leading",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Crompton Greaves Consumer Electricals",
@@ -1077,7 +1077,7 @@
       "Sector": "Infrastructure",
       "Microsector": "Appliances & Consumer Electronics",
       "Sector zone": "Leading",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Dixon Technologies",
@@ -1085,7 +1085,7 @@
       "Sector": "Infrastructure",
       "Microsector": "Appliances & Consumer Electronics",
       "Sector zone": "Leading",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Havells India",
@@ -1093,7 +1093,7 @@
       "Sector": "Infrastructure",
       "Microsector": "Appliances & Consumer Electronics",
       "Sector zone": "Leading",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "PG Electroplast",
@@ -1101,7 +1101,7 @@
       "Sector": "Infrastructure",
       "Microsector": "Appliances & Consumer Electronics",
       "Sector zone": "Leading",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Voltas",
@@ -1109,7 +1109,7 @@
       "Sector": "Infrastructure",
       "Microsector": "Appliances & Consumer Electronics",
       "Sector zone": "Leading",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "APL Apollo Tubes",
@@ -1293,7 +1293,7 @@
       "Sector": "Infrastructure",
       "Microsector": "T&D & Heavy Electricals",
       "Sector zone": "Leading",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Apar Industries",
@@ -1301,7 +1301,7 @@
       "Sector": "Infrastructure",
       "Microsector": "T&D & Heavy Electricals",
       "Sector zone": "Leading",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Bharat Heavy Electricals",
@@ -1309,7 +1309,7 @@
       "Sector": "Infrastructure",
       "Microsector": "T&D & Heavy Electricals",
       "Sector zone": "Leading",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "CG Power and Industrial Solutions",
@@ -1317,7 +1317,7 @@
       "Sector": "Infrastructure",
       "Microsector": "T&D & Heavy Electricals",
       "Sector zone": "Leading",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "GE Vernova T&D India",
@@ -1325,7 +1325,7 @@
       "Sector": "Infrastructure",
       "Microsector": "T&D & Heavy Electricals",
       "Sector zone": "Leading",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Hitachi Energy India",
@@ -1333,7 +1333,7 @@
       "Sector": "Infrastructure",
       "Microsector": "T&D & Heavy Electricals",
       "Sector zone": "Leading",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Siemens",
@@ -1341,7 +1341,7 @@
       "Sector": "Infrastructure",
       "Microsector": "T&D & Heavy Electricals",
       "Sector zone": "Leading",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Siemens Energy India",
@@ -1349,7 +1349,7 @@
       "Sector": "Infrastructure",
       "Microsector": "T&D & Heavy Electricals",
       "Sector zone": "Leading",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Bharti Airtel",
@@ -1581,7 +1581,7 @@
       "Sector": "Pharma",
       "Microsector": "Pharmaceutical Formulations",
       "Sector zone": "Leading",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Aurobindo Pharma",
@@ -1589,7 +1589,7 @@
       "Sector": "Pharma",
       "Microsector": "Pharmaceutical Formulations",
       "Sector zone": "Leading",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Biocon",
@@ -1597,7 +1597,7 @@
       "Sector": "Pharma",
       "Microsector": "Pharmaceutical Formulations",
       "Sector zone": "Leading",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Cipla",
@@ -1605,7 +1605,7 @@
       "Sector": "Pharma",
       "Microsector": "Pharmaceutical Formulations",
       "Sector zone": "Leading",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Dr. Reddy's Laboratories",
@@ -1613,7 +1613,7 @@
       "Sector": "Pharma",
       "Microsector": "Pharmaceutical Formulations",
       "Sector zone": "Leading",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Glenmark Pharmaceuticals",
@@ -1621,7 +1621,7 @@
       "Sector": "Pharma",
       "Microsector": "Pharmaceutical Formulations",
       "Sector zone": "Leading",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Lupin",
@@ -1629,7 +1629,7 @@
       "Sector": "Pharma",
       "Microsector": "Pharmaceutical Formulations",
       "Sector zone": "Leading",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Mankind Pharma",
@@ -1637,7 +1637,7 @@
       "Sector": "Pharma",
       "Microsector": "Pharmaceutical Formulations",
       "Sector zone": "Leading",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Sun Pharmaceutical Industries",
@@ -1645,7 +1645,7 @@
       "Sector": "Pharma",
       "Microsector": "Pharmaceutical Formulations",
       "Sector zone": "Leading",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Torrent Pharmaceuticals",
@@ -1653,7 +1653,7 @@
       "Sector": "Pharma",
       "Microsector": "Pharmaceutical Formulations",
       "Sector zone": "Leading",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Zydus Lifesciences",
@@ -1661,7 +1661,7 @@
       "Sector": "Pharma",
       "Microsector": "Pharmaceutical Formulations",
       "Sector zone": "Leading",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Navin Fluorine International",
@@ -1741,7 +1741,7 @@
       "Sector": "Realty",
       "Microsector": "Real Estate Developers",
       "Sector zone": "Lagging",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Godrej Properties",
@@ -1749,7 +1749,7 @@
       "Sector": "Realty",
       "Microsector": "Real Estate Developers",
       "Sector zone": "Lagging",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Lodha Developers",
@@ -1757,7 +1757,7 @@
       "Sector": "Realty",
       "Microsector": "Real Estate Developers",
       "Sector zone": "Lagging",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Oberoi Realty",
@@ -1765,7 +1765,7 @@
       "Sector": "Realty",
       "Microsector": "Real Estate Developers",
       "Sector zone": "Lagging",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Phoenix Mills",
@@ -1773,7 +1773,7 @@
       "Sector": "Realty",
       "Microsector": "Real Estate Developers",
       "Sector zone": "Lagging",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Prestige Estates Projects",
@@ -1781,7 +1781,7 @@
       "Sector": "Realty",
       "Microsector": "Real Estate Developers",
       "Sector zone": "Lagging",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     }
   ]
 }
