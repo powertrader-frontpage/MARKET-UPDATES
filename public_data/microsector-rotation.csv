@@ -1,55 +1,55 @@
 Microsector,Sector,Zone,Weekly relative strength (pp)
-AMCs,Financial Services,Lagging,0.9679264235917251
-API & CDMO,Pharma,Leading,7.206935853738177
-Aerospace & Defense,Infrastructure,Lagging,3.0957833298948354
-"Agri Products, Tea & Sugar",FMCG,Weakening,2.9375075734751066
-Appliances & Consumer Electronics,Infrastructure,Lagging,0.8816542187042213
-Auto Component Makers,Auto,Leading,2.7082094237657555
-Auto Makers,Auto,Lagging,-0.8367709796719365
-Aviation & Shipping,Consumption,Leading,-0.2586579844640169
-Brick & Mortar Retail,Consumption,Lagging,-3.97568868809414
-"Cables, Pipes & Steel Products",Infrastructure,Lagging,-2.619992315416613
-Capital Market Intermediaries & Exchanges,Financial Services,Leading,0.02330154189544198
-"Cement, Paints & Building Materials",Realty,Lagging,-4.234015140698975
-Civil & Infra Construction,Infrastructure,Lagging,-1.4490507109517088
-Coal,Metal,Lagging,0.7619355997758648
-Commercial & Construction Vehicles,Auto,Lagging,-0.4499865161856298
-Diversified FMCG & Personal Care,FMCG,Lagging,-0.11527376828294533
-E-Commerce & Digital Platforms,Consumption,Lagging,0.9820141338340332
-EMS & Industrial Electronics,Infrastructure,Lagging,2.1543695214785497
-ER&D & Product Engineering,IT,Lagging,3.810141416452754
-EV Makers,Auto,Weakening,-2.423341312404914
-Ferrous Metals (Steel),Metal,Lagging,-0.06830128774963085
-Fertilizers & Agrochemicals,FMCG,Lagging,-0.08470954772288686
-Fintech,Financial Services,Improving,0.6223344736467129
-Gas Transmission & Distribution,Energy,Weakening,2.67664958059306
-Hospitals,Pharma,Improving,3.965787343901935
-"Hotels, Restaurants & Travel",Consumption,Lagging,-0.427840621426967
-Housing Finance,Financial Services,Improving,1.9236042063533798
-"IT Services, Products & Hardware",IT,Lagging,3.827859288738533
-IT Software & Consulting,IT,Weakening,3.799774007731309
-Industrial Machinery & Consumables,Infrastructure,Lagging,1.7220916694253519
-Insurance,Financial Services,Lagging,-1.6703331776510306
-Investment & Holding Companies,Financial Services,Lagging,-2.9680979010663355
-Jewellery & Lifestyle,Consumption,Improving,2.5284866067437353
-Mining & Diversified Metals,Metal,Lagging,0.0925612790622643
-Non-Ferrous Metals,Metal,Lagging,0.7034820221776372
-"Oil Exploration, Refining & Marketing",Energy,Lagging,-0.9470496033278617
-PSU Banks,PSU Bank,Leading,1.4525821383129367
-PSU Financial Institutions,Financial Services,Lagging,-2.684245058704334
-Packaged Foods & Beverages,FMCG,Lagging,-0.37266241053992344
-Pharmaceutical Formulations,Pharma,Lagging,2.129466338631417
-"Ports, Airports & Logistics",Infrastructure,Lagging,-0.020744571182287896
-Power Transmission,Energy,Lagging,-1.4761101135966959
-Private Banks,Financial Services,Improving,-0.9355402125310777
-Real Estate Developers,Realty,Lagging,-4.795620101717981
-Renewable & Hydro Power,Energy,Lagging,-2.1626460634875166
-Retail & Commercial NBFCs,Financial Services,Lagging,-1.376742610973372
-Shipbuilding & Railways,Infrastructure,Lagging,0.06672281274106384
-Solar & Wind Equipment,Infrastructure,Lagging,-2.9113178405571594
-Specialty & Commodity Chemicals,Pharma,Improving,1.8582650857826346
-T&D & Heavy Electricals,Infrastructure,Lagging,0.7793291894957464
-Telecom Services & Infra,Infrastructure,Lagging,0.8967852415475632
-Textiles & Apparels,Consumption,Lagging,4.634362405342641
-Thermal & Diversified Power,Energy,Lagging,1.034935591020783
-Wealth Management,Financial Services,Lagging,0.02750291540791394
+AMCs,Financial Services,Lagging,-0.8981656426488516
+API & CDMO,Pharma,Leading,5.918142364850169
+Aerospace & Defense,Infrastructure,Improving,1.6707882683154343
+"Agri Products, Tea & Sugar",FMCG,Weakening,0.6877005979351702
+Appliances & Consumer Electronics,Infrastructure,Improving,0.7661956283314849
+Auto Component Makers,Auto,Leading,3.249038607379074
+Auto Makers,Auto,Lagging,1.1188960875760157
+Aviation & Shipping,Consumption,Weakening,0.3866667189590167
+Brick & Mortar Retail,Consumption,Lagging,-4.369928271404393
+"Cables, Pipes & Steel Products",Infrastructure,Lagging,-0.6056317978999903
+Capital Market Intermediaries & Exchanges,Financial Services,Leading,-0.35773856785713065
+"Cement, Paints & Building Materials",Realty,Lagging,-2.5638254971147
+Civil & Infra Construction,Infrastructure,Lagging,-1.5441476875320788
+Coal,Metal,Lagging,-0.8482117214439144
+Commercial & Construction Vehicles,Auto,Lagging,2.3289618717347027
+Diversified FMCG & Personal Care,FMCG,Improving,-2.248811535008745
+E-Commerce & Digital Platforms,Consumption,Lagging,-1.3302368674250635
+EMS & Industrial Electronics,Infrastructure,Lagging,1.819644307623658
+ER&D & Product Engineering,IT,Lagging,2.0172466226542265
+EV Makers,Auto,Leading,3.822066852300887
+Ferrous Metals (Steel),Metal,Lagging,0.9389305399609249
+Fertilizers & Agrochemicals,FMCG,Lagging,0.12757984614439888
+Fintech,Financial Services,Improving,-1.2880297569130394
+Gas Transmission & Distribution,Energy,Leading,3.5602948754289265
+Hospitals,Pharma,Improving,4.368195596991627
+"Hotels, Restaurants & Travel",Consumption,Lagging,-2.782143466875542
+Housing Finance,Financial Services,Improving,-2.30012882536228
+"IT Services, Products & Hardware",IT,Improving,4.316016651223165
+IT Software & Consulting,IT,Weakening,3.8911827739787537
+Industrial Machinery & Consumables,Infrastructure,Lagging,-0.40768716717374254
+Insurance,Financial Services,Improving,-2.1231437255072114
+Investment & Holding Companies,Financial Services,Lagging,-2.3212012456768463
+Jewellery & Lifestyle,Consumption,Improving,1.2360028908741771
+Mining & Diversified Metals,Metal,Lagging,-1.2769993944832359
+Non-Ferrous Metals,Metal,Lagging,1.1814643494144923
+"Oil Exploration, Refining & Marketing",Energy,Lagging,-0.2819881762711122
+PSU Banks,PSU Bank,Leading,1.0770299756779858
+PSU Financial Institutions,Financial Services,Lagging,-2.6173028307787742
+Packaged Foods & Beverages,FMCG,Lagging,0.8733961867396878
+Pharmaceutical Formulations,Pharma,Improving,0.9571220748439797
+"Ports, Airports & Logistics",Infrastructure,Lagging,-1.1230762964841046
+Power Transmission,Energy,Lagging,-1.6725264170150966
+Private Banks,Financial Services,Lagging,-1.7684919183848997
+Real Estate Developers,Realty,Improving,-1.9512534667433485
+Renewable & Hydro Power,Energy,Lagging,-0.628851490208282
+Retail & Commercial NBFCs,Financial Services,Lagging,-0.09733713726514248
+Shipbuilding & Railways,Infrastructure,Lagging,-1.7227710056022083
+Solar & Wind Equipment,Infrastructure,Lagging,-1.6513213022389008
+Specialty & Commodity Chemicals,Pharma,Improving,2.554857941712349
+T&D & Heavy Electricals,Infrastructure,Improving,-0.14953613123738374
+Telecom Services & Infra,Infrastructure,Lagging,-1.2190758086030946
+Textiles & Apparels,Consumption,Lagging,-0.39718406070751167
+Thermal & Diversified Power,Energy,Lagging,-3.104061695807539
+Wealth Management,Financial Services,Lagging,-1.0752810305968121
