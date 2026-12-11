@@ -1,56 +1,21 @@
 {
   "schema_version": 1,
   "dataset": "fresh-breakdown",
-  "generated_at": "2026-12-10T06:35:43.015611+05:30",
+  "generated_at": "2026-12-11T09:18:13.523172+05:30",
   "timezone": "Asia/Kolkata",
   "source": "Canonical Market Intelligence Terminal",
-  "record_count": 2,
-  "content_sha256": "5137ec1677b3f3ec2a818514af61d353baef0d1c4b74701403ad6c645c56a8bd",
+  "record_count": 0,
+  "content_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
   "metadata": {
     "universe": "221 canonical F&O stocks",
-    "qualifying_stocks": 2,
+    "qualifying_stocks": 0,
     "benchmark": "NIFTY 500",
-    "benchmark_1m_return_pct": 4.57659485969526,
+    "benchmark_1m_return_pct": 0.8814372268686199,
     "fyers_primary": false,
     "price_source": "Yahoo Finance fallback",
     "fyers_count": 0,
     "yahoo_fallback_attempts": 221,
     "confirmation": "All six existing strict checks required"
   },
-  "records": [
-    {
-      "Rank": 1,
-      "Stock": "ADANIPOWER",
-      "Sector": "Energy",
-      "Sector zone": "Lagging",
-      "Microsector": "Thermal & Diversified Power",
-      "Microsector zone": "Lagging",
-      "Price": 186.9400024414,
-      "EMA 20": 200.3503930201,
-      "Volume ratio": 6.0628390455,
-      "Relative strength vs NIFTY 500 (pp)": -12.939338761,
-      "Prior 20D low": 194.0,
-      "Breakdown depth %": 3.6391739993,
-      "Fresh breakdown date": "08 Dec 2026",
-      "Confirmation status": "Confirmed · all 6 checks",
-      "Breakdown strength score": 38.8130342309
-    },
-    {
-      "Rank": 2,
-      "Stock": "ADANIENT",
-      "Sector": "Metal",
-      "Sector zone": "Lagging",
-      "Microsector": "Mining & Diversified Metals",
-      "Microsector zone": "Lagging",
-      "Price": 2566.8000488281,
-      "EMA 20": 2641.803324704,
-      "Volume ratio": 1.5413765244,
-      "Relative strength vs NIFTY 500 (pp)": -10.6681324526,
-      "Prior 20D low": 2570.0,
-      "Breakdown depth %": 0.1245117187,
-      "Fresh breakdown date": "08 Dec 2026",
-      "Confirmation status": "Confirmed · all 6 checks",
-      "Breakdown strength score": 19.3339751651
-    }
-  ]
+  "records": []
 }
