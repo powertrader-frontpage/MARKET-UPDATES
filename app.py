@@ -21,6 +21,7 @@ from canonical_microsector_runtime import load_canonical_runtime
 from ranking_snapshot import save_ranking_snapshot_to_github
 from price_symbol_aliases import load_price_symbol_aliases, map_price_symbol
 from pathlib import Path
+from fyers_master import build_fyers_classification
 
 import hashlib
 import hmac
@@ -514,111 +515,11 @@ def _mfi_volume_confirmation(frame: pd.DataFrame, period: int = 14):
     volume_signal = ("Expansion" if volume_ratio >= 1.5 else "Elevated" if volume_ratio >= 1.2 else "Normal") if pd.notna(volume_ratio) else "Unavailable"
     return {"MFI 14": mfi_value, "Volume vs 20D avg": volume_ratio, "Flow signal": mfi_signal, "Volume signal": volume_signal}
 
-# Shared micro-sector universe used by the Main Dashboard and Sector Leadership & Heatmap pages.
+# FYERS Phase 1 classification: the uploaded 12-sector / 93-microsector CSV is authoritative.
+FYERS_MASTER, FYERS_TICKER_TO_SECTOR, FYERS_TICKER_TO_MICROSECTOR, FYERS_MICROSECTOR_BASKETS, FYERS_SECTOR_STOCKS = build_fyers_classification()
 MICRO_SECTORS = {
-    "API & CDMO": ("Pharma", ["DIVISLAB.NS","LAURUSLABS.NS","NEULANDLAB.NS","SHILPAMED.NS","SUVENPHAR.NS","SUNPHARMA.NS","CIPLA.NS","LUPIN.NS","AUROPHARMA.NS"]),
-    "Gaming": ("Niche", ["NAZARA.NS","ZENTEC.NS","DREAMFOLKS.NS"]),
-    "Engineering R&D": ("Technology", ["LTTS.NS","TATAELXSI.NS","KPITTECH.NS","CYIENT.NS"]),
-    "Telecom Equipment": ("Industrials", ["TEJASNET.NS","HFCL.NS","STLTECH.NS","ITI.NS"]),
-    "Jewellery": ("Consumer", ["TITAN.NS","KALYANKJIL.NS","PNGJL.NS","THANGAMAYL.NS","SENCO.NS"]),
-    "Broadcasting": ("Media & Services", ["SUNTV.NS","ZEEL.NS","TVTODAY.NS","NETWORK18.NS","NAZARA.NS","SAREGAMA.NS","DBCORP.NS"]),
-    "Brokers": ("Financials", ["ANGELONE.NS","MOTILALOFS.NS","BSE.NS","CDSL.NS","IIFLSEC.NS","GROWW.NS"]),
-    "Exchanges & Depositories": ("Financials", ["BSE.NS","CDSL.NS","CAMS.NS","KFINTECH.NS"]),
-    "Fintech & Payments": ("Financials", ["PAYTM.NS","POLICYBZR.NS","PBFINTECH.NS","CAMS.NS","KFINTECH.NS"]),
-    "Cooling (ACs & Fans)": ("Consumer Durables", ["VOLTAS.NS","BLUESTARCO.NS","AMBER.NS","HAVELLS.NS","CROMPTON.NS"]),
-    "Department Stores & Retail": ("Consumer", ["DMART.NS"]),
-    "Apparel & Lifestyle": ("Consumer", ["PAGEIND.NS"]),
-    "Airlines & Aviation": ("Travel", ["INDIGO.NS"]),
-    "Fluorochemicals": ("Chemicals", ["SRF.NS","NAVINFLUOR.NS","FLUOROCHEM.NS","GFL.NS"]),
-    "Specialty Chemicals": ("Chemicals", ["AARTIIND.NS","DEEPAKNTR.NS","CLEAN.NS","FINEORG.NS","GALAXYSURF.NS","ANURAS.NS","AETHER.NS","ACUTAAS.NS"]),
-    "Agrochemicals": ("Chemicals", ["PIIND.NS","UPL.NS","BAYERCROP.NS","RALLIS.NS","DHANUKA.NS"]),
-    "Paints & Coatings": ("Chemicals", ["ASIANPAINT.NS","BERGEPAINT.NS","KANSAINER.NS","INDIGOPNTS.NS"]),
-    "Cables & Wires": ("Industrials", ["POLYCAB.NS","KEI.NS","RRKABEL.NS","FINCABLES.NS"]),
-    "EMS & Electronics": ("Industrials", ["DIXON.NS","AMBER.NS","KAYNES.NS","SYRMA.NS","AVALON.NS"]),
-    "Defence Electronics": ("Defence", ["BEL.NS","BDL.NS","DATAPATTNS.NS","ASTRAMICRO.NS","PARAS.NS"]),
-    "Shipbuilding": ("Industrials", ["COCHINSHIP.NS","GRSE.NS","MAZDOCK.NS","SWANENERGY.NS"]),
-    "Railway Equipment": ("Industrials", ["TITAGARH.NS","RVNL.NS","TEXRAIL.NS","JWL.NS","RITES.NS"]),
-    "Industrial Automation": ("Industrials", ["ABB.NS","SIEMENS.NS","THERMAX.NS","HONAUT.NS","CGPOWER.NS","LT.NS","BHEL.NS"]),
-    "Infrastructure & EPC": ("Industrials", ["ADANIENT.NS","IRB.NS","NBCC.NS"]),
-    "Power Transformers": ("Power", ["TRANSFORMERS.NS","VOLTAMP.NS","CGPOWER.NS","POWERINDIA.NS","ENRIN.NS"]),
-    "Renewable Equipment": ("Power", ["SUZLON.NS","INOXWIND.NS","WAAREEENER.NS","PREMIERENE.NS","KPIGREEN.NS"]),
-    "Power Transmission": ("Power", ["KALPATPOWR.NS","KEC.NS","POWERGRID.NS"]),
-    "Data Centres": ("Technology", ["ANANTRAJ.NS","NETWEB.NS","E2E.NS","TECHNOE.NS"]),
-    "Cybersecurity & IT Services": ("Technology", ["TANLA.NS","KELLTONTEC.NS","ZENSARTECH.NS","CYIENT.NS","LTTS.NS","BBOX.NS"]),
-    "IT Services & Consulting": ("Technology", ["TCS.NS","INFY.NS","HCLTECH.NS","WIPRO.NS","TECHM.NS","LTIM.NS","LTM.NS","PERSISTENT.NS","COFORGE.NS","MPHASIS.NS"]),
-    "Enterprise Software & Platforms": ("Technology", ["OFSS.NS","TCS.NS","INFY.NS","HCLTECH.NS"]),
-    "Digital Platforms": ("Technology", ["INFOEDGE.NS","JUSTDIAL.NS","NAZARA.NS","CARTRADE.NS","INDIAMART.NS"]),
-    "Hospitals": ("Healthcare", ["APOLLOHOSP.NS","MAXHEALTH.NS","FORTIS.NS","RAINBOW.NS","KIMS.NS","MEDANTA.NS"]),
-    "Diagnostics": ("Healthcare", ["METROPOLIS.NS","LALPATHLAB.NS","VIJAYA.NS","THYROCARE.NS"]),
-    "Medical Devices": ("Healthcare", ["POLYMED.NS","CONCORDBIO.NS","YATHARTH.NS","ARTEMISMED.NS","CUPID.NS"]),
-    "Domestic Formulations": ("Pharma", ["ALKEM.NS","MANKIND.NS","TORNTPHARM.NS","GLENMARK.NS","AJANTAPHARM.NS","GLAND.NS"]),
-    "Biotech & Biosimilars": ("Pharma", ["BIOCON.NS","SYNGENE.NS","DRREDDY.NS","ZYDUSLIFE.NS"]),
-    "Diagnostics & Lab Services": ("Healthcare", ["METROPOLIS.NS","LALPATHLAB.NS","VIJAYA.NS","KRSNAA.NS"]),
-    "QSR & Food Service": ("Consumer", ["JUBLFOOD.NS","DEVYANI.NS","SAPPHIRE.NS","WESTLIFE.NS"]),
-    "Packaged Foods": ("Consumer", ["BRITANNIA.NS","BIKAJI.NS","GODREJAGRO.NS","TATACONSUM.NS","DODLA.NS","NESTLEIND.NS"]),
-    "Household & Personal Care": ("Consumer", ["HINDUNILVR.NS","GODREJCP.NS","DABUR.NS","MARICO.NS","COLPAL.NS"]),
-    "Sugar & Ethanol": ("Agri", ["BALRAMCHIN.NS","TRIVENI.NS","DWARKESH.NS","EIDPARRY.NS","RENUKA.NS"]),
-    "Dairy": ("Consumer", ["HATSUN.NS","DODLA.NS","HERITGFOOD.NS","PARAGMILK.NS"]),
-    "Spinning & Yarn": ("Textiles", ["VTL.NS","GOKEX.NS","SANGAMIND.NS","TRIDENT.NS","WELSPUNLIV.NS"]),
-    "Technical Textiles": ("Textiles", ["GARFIBRES.NS","SRF.NS","KPRMILL.NS","WELSPUNLIV.NS"]),
-    "Footwear": ("Consumer", ["BATAINDIA.NS","CAMPUS.NS","RELAXO.NS","METROBRAND.NS"]),
-    "Hotels & Resorts": ("Travel", ["INDHOTEL.NS","LEMONTREE.NS","CHALET.NS","EIHOTEL.NS","ITDC.NS"]),
-    "Media & Multiplexes": ("Media & Services", ["PVRINOX.NS","SUNTV.NS","ZEEL.NS","TVTODAY.NS","NETWORK18.NS"]),
-    "Steel Pipes & Industrial Materials": ("Industrials", ["WELCORP.NS","GRAPHITE.NS"]),
-    "Digital Commerce & Marketplaces": ("Consumer", ["ETERNAL.NS","NYKAA.NS","CARTRADE.NS","URBANCO.NS","TBOTEK.NS"]),
-    "Travel Platforms": ("Travel", ["EASEMYTRIP.NS","IXIGO.NS","YATRA.NS","THOMASCOOK.NS"]),
-    "Logistics & Warehousing": ("Transport", ["DELHIVERY.NS","TCI.NS","MAHLOG.NS","BLUEDART.NS","ALLCARGO.NS"]),
-    "Ports & Marine Logistics": ("Transport", ["ADANIPORTS.NS","JSWINFRA.NS","GPPL.NS","COCHINSHIP.NS","GESHIP.NS"]),
-    "Passenger Vehicles": ("Auto", ["M&M.NS","MARUTI.NS","TATAMOTORS.NS","HYUNDAI.NS"]),
-    "Two-Wheeler OEMs": ("Auto", ["EICHERMOT.NS","HEROMOTOCO.NS","BAJAJ-AUTO.NS","TVSMOTOR.NS"]),
-    "Commercial Vehicles": ("Auto", ["ASHOKLEY.NS"]),
-    "Auto Components": ("Auto", ["BHARATFORG.NS","BOSCHLTD.NS","SONACOMS.NS","UNOMINDA.NS","MOTHERSON.NS","MINDACORP.NS","GABRIEL.NS","ASAHIINDIA.NS"]),
-    "Tyres": ("Auto", ["MRF.NS","APOLLOTYRE.NS","BALKRISIND.NS","CEATLTD.NS"]),
-    "EV Components": ("Auto", ["EXIDEIND.NS","AMARAJABAT.NS","SONACOMS.NS","UNOMINDA.NS","SANSERA.NS","ATHERENERG.NS"]),
-    "Two-Wheeler Components": ("Auto", ["ENDURANCE.NS","BOSCHLTD.NS","MOTHERSON.NS","SUPRAJIT.NS"]),
-    "Building Materials": ("Construction", ["ASTRAL.NS","SUPREMEIND.NS","FINOLEXIND.NS","PRINCEPIPE.NS"]),
-    "Cement & Building Products": ("Construction", ["ULTRACEMCO.NS","SHREECEM.NS","DALBHARAT.NS","JKCEMENT.NS","RAMCOCEM.NS"]),
-    "Pipes & Fittings": ("Construction", ["ASTRAL.NS","SUPREMEIND.NS","FINPIPE.NS","JINDALSAW.NS"]),
-    "Real Estate Developers": ("Real Estate", ["DLF.NS","GODREJPROP.NS","OBEROIRLTY.NS","PRESTIGE.NS","PHOENIXLTD.NS","LODHA.NS","BRIGADE.NS","SOBHA.NS","MAHLIFE.NS"]),
-    "Building Interiors": ("Construction", ["GREENPANEL.NS","CENTURYPLY.NS","GREENPLY.NS","KAJARIACER.NS"]),
-    "Private Sector Banks": ("Financials", ["HDFCBANK.NS","ICICIBANK.NS","AXISBANK.NS","KOTAKBANK.NS","INDUSINDBK.NS","FEDERALBNK.NS","IDFCFIRSTB.NS","YESBANK.NS","BANDHANBNK.NS","RBLBANK.NS","KARURVYSYA.NS","CITYUNIONBANK.NS","SOUTHBANK.NS"]),
-    "Public Sector Banks": ("Financials", ["SBIN.NS","BANKINDIA.NS","MAHABANK.NS","CANBK.NS","UNIONBANK.NS","PNB.NS","BANKBARODA.NS","INDIANB.NS","UCOBANK.NS","CENTRALBK.NS","IOB.NS"]),
-    "NBFCs & Diversified Finance": ("Financials", ["BAJFINANCE.NS","BAJAJFINSV.NS","SHRIRAMFIN.NS","CHOLAFIN.NS","M&MFIN.NS","LTF.NS","PFC.NS","REC.NS","SUNDARMFIN.NS","JIOFIN.NS"]),
-    "Housing Finance": ("Financials", ["LICHSGFIN.NS","PNBHOUSING.NS","CANFINHOME.NS","AAVAS.NS","HOMEFIRST.NS","APTUS.NS","BAJAJHFL.NS"]),
-    "Gold Loans": ("Financials", ["MUTHOOTFIN.NS","MANAPPURAM.NS"]),
-    "Microfinance": ("Financials", ["CREDITACC.NS","SPANDANA.NS","SURYODAY.NS","UGROCAP.NS"]),
-    "Small Finance Banks": ("Financials", ["AUBANK.NS","UJJIVANSFB.NS","EQUITASBNK.NS","ESAFSFB.NS"]),
-    "Asset Management": ("Financials", ["HDFCAMC.NS","NAM-INDIA.NS","UTIAMC.NS","ABSLAMC.NS"]),
-    "Insurance": ("Financials", ["HDFCLIFE.NS","SBILIFE.NS","ICICIPRULI.NS","LICI.NS"]),
-    "Capital Market Services": ("Financials", ["CDSL.NS","CAMS.NS","KFINTECH.NS","BSE.NS","MCX.NS"]),
-    "Paper & Packaging": ("Materials", ["JKPAPER.NS","TNPL.NS","HUHTAMAKI.NS","PFOCUS.NS"]),
-    "Glass & Containers": ("Materials", ["BOROSIL.NS","BORORENEW.NS","HINDWAREAP.NS","AGI.NS"]),
-    "Metals Recycling": ("Materials", ["MIDHANI.NS","HINDCOPPER.NS","NATIONALUM.NS","MOIL.NS"]),
-    "Mining & Minerals": ("Materials", ["NMDC.NS","COALINDIA.NS","VEDL.NS","HINDZINC.NS","HINDALCO.NS"]),
-    "Steel Producers": ("Materials", ["TATASTEEL.NS","JSWSTEEL.NS","JINDALSTEL.NS","SAIL.NS"]),
-    "Oil Refining & Marketing": ("Energy", ["RELIANCE.NS","IOC.NS","BPCL.NS","HINDPETRO.NS","MRPL.NS","CHENNPETRO.NS"]),
-    "Oilfield Services": ("Energy", ["OIL.NS","ONGC.NS","SEAMECLTD.NS","GTLINFRA.NS"]),
-    "City Gas Distribution": ("Energy", ["IGL.NS","MGL.NS","GUJGASLTD.NS","ATGL.NS"]),
-    "LPG & Gas Equipment": ("Energy", ["GAIL.NS","PETRONET.NS","GESHIP.NS","GULFPETRO.NS","AEGISVOPAK.NS"]),
-    "Water & Waste Management": ("Utilities", ["IONEXCHANG.NS","EMS.NS","VA TECH WABAG.NS","ANTONY.NS"]),
-    "Agri Inputs": ("Agri", ["COROMANDEL.NS","CHAMBLFERT.NS","FACT.NS","NFL.NS"]),
-    "Seeds & Crop Science": ("Agri", ["KAVVERITEL.NS","PIIND.NS","RALLIS.NS","DHANUKA.NS"]),
-    "Fertilizers": ("Agri", ["COROMANDEL.NS","CHAMBLFERT.NS","FACT.NS","RCF.NS","NFL.NS"]),
-    "Education Services": ("Services", ["NIITLTD.NS","NIITMTS.NS","VERANDA.NS","APTECHT.NS"]),
-    "Staffing & HR Services": ("Services", ["TEAMLEASE.NS","QUESS.NS","NIITMTS.NS"]),
-    "Security & Facility Services": ("Services", ["SIS.NS","QUESS.NS","BVCL.NS"]),
-    "Hospitals & Wellness": ("Healthcare", ["KIMS.NS","YATHARTH.NS","RAINBOW.NS","ARTEMISMED.NS"]),
-    "Specialty Retail": ("Consumer", ["TRENT.NS","V2RETAIL.NS","ABFRL.NS","SHOPERSTOP.NS","VMM.NS"]),
-    "Home Furnishings": ("Consumer", ["DREAMFOLKS.NS","WELSPUNLIV.NS","TRIDENT.NS","HINDWAREAP.NS"]),
-    "Alcoholic Beverages": ("Consumer", ["UNITDSPR.NS","RADICO.NS","UBL.NS","GLOBUSSPR.NS","ABDL.NS"]),
-    "Tobacco & Allied": ("Consumer", ["ITC.NS","GODFRYPHLP.NS","VSTIND.NS"]),
-    "Renewable Power Producers": ("Power", ["ADANIGREEN.NS","NTPCGREEN.NS","JSWENERGY.NS","NHPC.NS","SJVN.NS"]),
-    "Power Utilities": ("Power", ["NTPC.NS","POWERGRID.NS","TATAPOWER.NS","CESC.NS","TORNTPOWER.NS"]),
-    "IT Hardware": ("Technology", ["NETWEB.NS","DIXON.NS","KAYNES.NS","SYRMA.NS"]),
-    "Telecom Services": ("Telecom", ["BHARTIARTL.NS","IDEA.NS","INDUSTOWER.NS","TATACOMM.NS"]),
-    "Financial Technology": ("Financials", ["PAYTM.NS","POLICYBZR.NS","PBFINTECH.NS","ANGELONE.NS"]),
-     "Wealth Management": ("Financials", ["360ONE.NS","ANANDRATHI.NS"]),
-     "Healthcare Services": ("Healthcare", ["SAGILITY.NS"]),
+    row.Microsector: (row.Official_Sector, FYERS_MICROSECTOR_BASKETS[row.Microsector])
+    for row in FYERS_MASTER.itertuples(index=False)
 }
 
 with st.sidebar:
@@ -2989,20 +2890,7 @@ if active_page == "Main Dashboard":
                     st.warning("Not enough overlapping daily sector and NIFTY data to calculate rotation zones. No values have been substituted.")
         
                 # Constituent stock-level rotation for each conventional NSE sector.
-                SECTOR_STOCKS = {
-                    "IT": ["TCS.NS","INFY.NS","HCLTECH.NS","WIPRO.NS","TECHM.NS","LTIM.NS","PERSISTENT.NS","COFORGE.NS","MPHASIS.NS","OFSS.NS"],
-                    "Pharma": ["SUNPHARMA.NS","DRREDDY.NS","CIPLA.NS","DIVISLAB.NS","TORNTPHARM.NS","LUPIN.NS","AUROPHARMA.NS","ALKEM.NS","ZYDUSLIFE.NS","MANKIND.NS"],
-                    "Auto": ["MARUTI.NS","M&M.NS","TATAMOTORS.NS","BAJAJ-AUTO.NS","EICHERMOT.NS","HEROMOTOCO.NS","TVSMOTOR.NS","ASHOKLEY.NS","BOSCHLTD.NS","MOTHERSON.NS"],
-                    "Metal": ["TATASTEEL.NS","JSWSTEEL.NS","HINDALCO.NS","VEDL.NS","COALINDIA.NS","JINDALSTEL.NS","NMDC.NS","SAIL.NS","NATIONALUM.NS","HINDZINC.NS"],
-                    "Energy": ["RELIANCE.NS","ONGC.NS","NTPC.NS","POWERGRID.NS","BPCL.NS","IOC.NS","GAIL.NS","TATAPOWER.NS","ADANIGREEN.NS","JSWENERGY.NS"],
-                    "FMCG": ["HINDUNILVR.NS","ITC.NS","NESTLEIND.NS","BRITANNIA.NS","TATACONSUM.NS","GODREJCP.NS","DABUR.NS","MARICO.NS","COLPAL.NS","UNITDSPR.NS"],
-                    "Realty": ["DLF.NS","GODREJPROP.NS","OBEROIRLTY.NS","PRESTIGE.NS","PHOENIXLTD.NS","LODHA.NS","BRIGADE.NS","SOBHA.NS","MAHLIFE.NS","ANANTRAJ.NS"],
-                    "Financial Services": ["HDFCBANK.NS","ICICIBANK.NS","SBIN.NS","AXISBANK.NS","KOTAKBANK.NS","BAJFINANCE.NS","BAJAJFINSV.NS","SHRIRAMFIN.NS","CHOLAFIN.NS","PFC.NS"],
-                    "PSU Bank": ["SBIN.NS","BANKBARODA.NS","CANBK.NS","PNB.NS","UNIONBANK.NS","INDIANB.NS","IOB.NS","MAHABANK.NS","CENTRALBK.NS","UCOBANK.NS"],
-                    "Media": ["SUNTV.NS","ZEEL.NS","NETWORK18.NS","TVTODAY.NS","PVRINOX.NS","SAREGAMA.NS","NAZARA.NS","DBCORP.NS"],
-                    "Infrastructure": ["LT.NS","ADANIPORTS.NS","ADANIENT.NS","SIEMENS.NS","ABB.NS","BHEL.NS","IRB.NS","KEC.NS","KALPATPOWR.NS","NBCC.NS"],
-                    "Consumption": ["TITAN.NS","TRENT.NS","DMART.NS","ETERNAL.NS","NYKAA.NS","INDIGO.NS","JUBLFOOD.NS","PAGEIND.NS","ASIANPAINT.NS","HAVELLS.NS"],
-                }
+                SECTOR_STOCKS = FYERS_SECTOR_STOCKS
                 all_sector_constituents = tuple(sorted({symbol for basket in SECTOR_STOCKS.values() for symbol in basket}))
                 @st.cache_data(ttl=900, show_spinner=False)
                 def _sector_breadth_download(symbols):
@@ -3431,30 +3319,20 @@ if active_page == "Main Dashboard":
                     micro_df["Days in current zone"] = micro_df["Micro sector"].map(lambda name: micro_zone_durations.get(name, (0, None))[0])
                     micro_df["Zone entry date"] = micro_df["Micro sector"].map(lambda name: micro_zone_durations.get(name, (0, None))[1])
 
-                    # Six-column Sector & Microsector Rotation Matrix.
-                    # The crosswalk links legacy Fyers baskets to the 12 official index categories;
-                    # it does not change basket membership or either rotation calculation.
+                    # Rotation matrix is built directly from the authoritative FYERS master.
                     st.markdown("### Sector & Microsector Rotation Matrix")
-                    st.caption("12 official sector-index categories linked to the 103 existing Fyers microsectors. Parent zones come from the official sector-index model; microsector zones come from the existing Fyers constituent-basket model. The crosswalk is a project-level business mapping, not an NSE-issued constituent classification.")
-                    _matrix_path = Path(__file__).resolve().parent / "data" / "fyers_microsector_official_index_crosswalk.csv"
+                    st.caption("12 official sectors and 93 microsectors loaded directly from the final FYERS classification CSV. Sector zones use official sector indices; microsector zones use the exact stock baskets in the same master.")
                     try:
-                        _matrix_map = pd.read_csv(_matrix_path)
-                        _matrix_required = {"Fyers_Microsector", "Assigned_Official_Sector_Index"}
-                        if not _matrix_required.issubset(_matrix_map.columns):
-                            raise ValueError("Crosswalk columns are incomplete.")
-                        if len(_matrix_map) != 103 or _matrix_map["Fyers_Microsector"].nunique() != 103:
-                            raise ValueError("Fyers crosswalk must contain exactly 103 unique microsectors.")
                         _matrix_sector_lookup = {
-                            str(row.get("Sector")): row for row in sector_rows
-                            if row.get("Sector")
+                            str(row.get("Sector")): row for row in sector_rows if row.get("Sector")
                         }
                         _matrix_micro_lookup = {
                             str(row.get("Micro sector")): row for row in micro_df.to_dict("records")
                         } if isinstance(micro_df, pd.DataFrame) and not micro_df.empty else {}
                         _matrix_rows = []
-                        for _mapping in _matrix_map.to_dict("records"):
-                            _parent = str(_mapping["Assigned_Official_Sector_Index"])
-                            _micro = str(_mapping["Fyers_Microsector"])
+                        for _mapping in FYERS_MASTER.to_dict("records"):
+                            _parent = str(_mapping["Official_Sector"])
+                            _micro = str(_mapping["Microsector"])
                             _sector_row = _matrix_sector_lookup.get(_parent, {})
                             _micro_row = _matrix_micro_lookup.get(_micro, {})
                             _matrix_rows.append({
@@ -3465,15 +3343,12 @@ if active_page == "Main Dashboard":
                                 "Microsector Zone": _micro_row.get("Zone") or "Insufficient data",
                                 "Entered Zone ": _micro_row.get("Zone entry date") or "Insufficient history",
                             })
-                        _matrix_df = pd.DataFrame(_matrix_rows, columns=[
-                            "Sector", "Sector Zone", "Entered Zone", "Linked Microsector",
-                            "Microsector Zone", "Entered Zone "
-                        ])
+                        _matrix_df = pd.DataFrame(_matrix_rows)
                         _sector_order = {name: index for index, name in enumerate(SECTOR_TICKERS)}
                         _matrix_df["_sector_order"] = _matrix_df["Sector"].map(_sector_order)
                         _matrix_df = _matrix_df.sort_values(["_sector_order", "Linked Microsector"]).drop(columns="_sector_order").reset_index(drop=True)
                         _matrix_sector_filter = st.selectbox(
-                            "Filter parent sector", ["All sectors"] + sorted(_matrix_df["Sector"].unique().tolist()),
+                            "Filter sector", ["All sectors"] + sorted(_matrix_df["Sector"].unique().tolist()),
                             key="fyers_matrix_sector_filter"
                         )
                         _matrix_zone_filter = st.selectbox(
@@ -3488,18 +3363,14 @@ if active_page == "Main Dashboard":
                                 (_matrix_view["Sector Zone"] == _matrix_zone_filter)
                                 | (_matrix_view["Microsector Zone"] == _matrix_zone_filter)
                             ]
-                        st.caption(f"{len(_matrix_view)} of 103 mapped microsectors shown. Cell colours indicate the current rotation zone.")
+                        st.caption(f"{len(_matrix_view)} of 93 authoritative microsectors shown. Cell colours indicate the current rotation zone.")
                         _matrix_display = _matrix_view[["Sector", "Entered Zone", "Linked Microsector", "Entered Zone "]].copy()
                         _matrix_display.columns = ["Sector", "Sector Entered Zone", "Linked Microsector", "Microsector Entered Zone"]
                         _matrix_styles = pd.DataFrame("", index=_matrix_display.index, columns=_matrix_display.columns)
                         for _row_index, _row in _matrix_view.iterrows():
                             _matrix_styles.at[_row_index, "Sector"] = _rotation_zone_cell_css(_row["Sector Zone"])
                             _matrix_styles.at[_row_index, "Linked Microsector"] = _rotation_zone_cell_css(_row["Microsector Zone"])
-                        _matrix_styled = _matrix_display.style.apply(lambda _: _matrix_styles, axis=None)
-                        st.dataframe(
-                            _matrix_styled,
-                            use_container_width=True, hide_index=True
-                        )
+                        st.dataframe(_matrix_display.style.apply(lambda _: _matrix_styles, axis=None), use_container_width=True, hide_index=True)
                         st.download_button(
                             "⬇ Download Sector & Microsector Rotation Matrix CSV",
                             _matrix_display.to_csv(index=False).encode("utf-8-sig"),
@@ -3507,7 +3378,7 @@ if active_page == "Main Dashboard":
                             mime="text/csv", key="download_fyers_sector_microsector_matrix"
                         )
                     except Exception as _matrix_error:
-                        st.warning(f"Sector & Microsector Rotation Matrix could not be built: {type(_matrix_error).__name__}. Check the 103-row crosswalk file.")
+                        st.warning(f"Sector & Microsector Rotation Matrix could not be built: {type(_matrix_error).__name__}. Check the final 93-microsector master.")
 
                     # Focused watchlist: NSE 500 Stage 2 stocks in B1/B2 bases,
                     # belonging to micro-sectors currently classified as Leading.
@@ -3580,23 +3451,8 @@ if active_page == "Main Dashboard":
                     else:
                         st.info("The NSE 500 screener results or microsector constituent data are not available yet. Refresh the relevant data and this watchlist will populate automatically.")
 
-                    # Dual-confirmation stock-strength scan: qualifying micro-sectors are retained.
-                    # Resolve each microsector to its official FYERS 12-sector index directly from
-                    # the frozen 103-microsector universe. Dashboard parent groups are NOT sector names.
-                    _fyers_universe_path = Path(__file__).resolve().parent / "data" / "fyers_12_sector_103_microsector_stock_universe.csv"
-                    _fyers_universe = pd.read_csv(_fyers_universe_path, dtype=str).fillna("")
-                    _fyers_required = {"Official_Sector_12_Index", "Microsector"}
-                    if not _fyers_required.issubset(_fyers_universe.columns):
-                        raise ValueError("FYERS 12-sector / 103-microsector universe is missing required columns.")
-                    _fyers_sector_pairs = _fyers_universe[["Microsector", "Official_Sector_12_Index"]].copy()
-                    _fyers_sector_pairs = _fyers_sector_pairs.apply(lambda column: column.astype(str).str.strip())
-                    if _fyers_sector_pairs["Microsector"].eq("").any() or _fyers_sector_pairs["Official_Sector_12_Index"].eq("").any():
-                        raise ValueError("FYERS microsector universe contains blank sector or microsector labels.")
-                    if _fyers_sector_pairs["Microsector"].duplicated().any():
-                        raise ValueError("FYERS microsector universe contains duplicate microsector-to-sector assignments.")
-                    microsector_to_main_sector = dict(zip(
-                        _fyers_sector_pairs["Microsector"], _fyers_sector_pairs["Official_Sector_12_Index"]
-                    ))
+                    # Dual-confirmation stock-strength scan: sector assignments come from the same final master.
+                    microsector_to_main_sector = dict(zip(FYERS_MASTER["Microsector"], FYERS_MASTER["Official_Sector"]))
                     current_main_zones = {item["Sector"]: item["Current zone"] for item in rotation_rows}
                     eligible_micro_sectors = set(micro_df.loc[micro_df["Zone"].isin(["Leading", "Improving"]), "Micro sector"])
                     strength_scan = pd.DataFrame(micro_stock_export_rows)
@@ -3606,7 +3462,7 @@ if active_page == "Main Dashboard":
                         missing_microsectors = sorted(set(strength_scan.loc[strength_scan["Main sector"].isna(), "Micro sector"].astype(str)))
                         if missing_microsectors:
                             st.warning(
-                                "Some FYERS microsectors are absent from the official 103-microsector mapping and were "
+                                "Some FYERS microsectors are absent from the final 93-microsector master and were "
                                 "withheld from this scanner: " + ", ".join(missing_microsectors)
                             )
                         # Only use explicit microsector-to-official-sector assignments; never infer from parent groups.
@@ -6014,22 +5870,8 @@ if active_page == "News Intelligence":
 if active_page == "Weakness & Breakdown Radar":
     from weakness_breakdown_radar import render_weakness_breakdown_radar
 
-    # Keep this page independent of Main Dashboard's local variables and preserve
-    # the existing conventional-sector constituent definitions for breadth context.
-    WEAKNESS_SECTOR_STOCKS = {
-        "IT": ["TCS.NS","INFY.NS","HCLTECH.NS","WIPRO.NS","TECHM.NS","LTIM.NS","PERSISTENT.NS","COFORGE.NS","MPHASIS.NS","OFSS.NS"],
-        "Pharma": ["SUNPHARMA.NS","DRREDDY.NS","CIPLA.NS","DIVISLAB.NS","TORNTPHARM.NS","LUPIN.NS","AUROPHARMA.NS","ALKEM.NS","ZYDUSLIFE.NS","MANKIND.NS"],
-        "Auto": ["MARUTI.NS","M&M.NS","TATAMOTORS.NS","BAJAJ-AUTO.NS","EICHERMOT.NS","HEROMOTOCO.NS","TVSMOTOR.NS","ASHOKLEY.NS","BOSCHLTD.NS","MOTHERSON.NS"],
-        "Metal": ["TATASTEEL.NS","JSWSTEEL.NS","HINDALCO.NS","VEDL.NS","COALINDIA.NS","JINDALSTEL.NS","NMDC.NS","SAIL.NS","NATIONALUM.NS","HINDZINC.NS"],
-        "Energy": ["RELIANCE.NS","ONGC.NS","NTPC.NS","POWERGRID.NS","BPCL.NS","IOC.NS","GAIL.NS","TATAPOWER.NS","ADANIGREEN.NS","JSWENERGY.NS"],
-        "FMCG": ["HINDUNILVR.NS","ITC.NS","NESTLEIND.NS","BRITANNIA.NS","TATACONSUM.NS","GODREJCP.NS","DABUR.NS","MARICO.NS","COLPAL.NS","UNITDSPR.NS"],
-        "Realty": ["DLF.NS","GODREJPROP.NS","OBEROIRLTY.NS","PRESTIGE.NS","PHOENIXLTD.NS","LODHA.NS","BRIGADE.NS","SOBHA.NS","MAHLIFE.NS","ANANTRAJ.NS"],
-        "Financial Services": ["HDFCBANK.NS","ICICIBANK.NS","SBIN.NS","AXISBANK.NS","KOTAKBANK.NS","BAJFINANCE.NS","BAJAJFINSV.NS","SHRIRAMFIN.NS","CHOLAFIN.NS","PFC.NS"],
-        "PSU Bank": ["SBIN.NS","BANKBARODA.NS","CANBK.NS","PNB.NS","UNIONBANK.NS","INDIANB.NS","IOB.NS","MAHABANK.NS","CENTRALBK.NS","UCOBANK.NS"],
-        "Media": ["SUNTV.NS","ZEEL.NS","NETWORK18.NS","TVTODAY.NS","PVRINOX.NS","SAREGAMA.NS","NAZARA.NS","DBCORP.NS"],
-        "Infrastructure": ["LT.NS","ADANIPORTS.NS","ADANIENT.NS","SIEMENS.NS","ABB.NS","BHEL.NS","IRB.NS","KEC.NS","KALPATPOWR.NS","NBCC.NS"],
-        "Consumption": ["TITAN.NS","TRENT.NS","DMART.NS","ETERNAL.NS","NYKAA.NS","INDIGO.NS","JUBLFOOD.NS","PAGEIND.NS","ASIANPAINT.NS","HAVELLS.NS"],
-    }
+    # Use official-sector stock baskets from the authoritative FYERS master.
+    WEAKNESS_SECTOR_STOCKS = FYERS_SECTOR_STOCKS
     _weak_fyers_config = fyers_credentials()
     _weak_fyers_token = st.session_state.get("fyers_access_token")
     _weak_fyers_session = (_weak_fyers_config[0], _weak_fyers_token) if _weak_fyers_config and _weak_fyers_token else None
