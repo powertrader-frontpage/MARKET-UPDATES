@@ -174,11 +174,17 @@ def render_institutional_volume_intelligence(app_id: str | None, access_token: s
             micro_zones = st.session_state.get("master_microsector_rotation_zones", {})
             # Reuse the exact broad-group mapping already used by the Main Dashboard.
             # Leave groups without a direct sector-index equivalent explicitly unmapped.
+            # The shared FYERS master now supplies official sector names directly.
+            # Keep legacy aliases only for any older cached/session values.
             group_to_main_sector = {
-                "Pharma": "Pharma", "Technology": "IT", "Industrials": "Infrastructure",
+                "Auto": "Auto", "Consumption": "Consumption", "Energy": "Energy",
+                "FMCG": "FMCG", "Financial Services": "Financial Services", "IT": "IT",
+                "Infrastructure": "Infrastructure", "Media": "Media", "Metal": "Metal",
+                "PSU Bank": "PSU Bank", "Pharma": "Pharma", "Realty": "Realty",
+                "Technology": "IT", "Industrials": "Infrastructure",
                 "Media & Services": "Media", "Financials": "Financial Services",
                 "Consumer": "Consumption", "Consumer Durables": "Consumption",
-                "Power": "Energy", "Auto": "Auto", "Construction": "Infrastructure",
+                "Power": "Energy", "Construction": "Infrastructure",
                 "Real Estate": "Realty",
             }
             display_result = result.copy()
