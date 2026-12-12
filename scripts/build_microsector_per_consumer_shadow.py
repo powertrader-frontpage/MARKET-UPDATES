@@ -5,7 +5,6 @@ app. The report deliberately separates membership comparison from ranking:
 ranking invariance requires a frozen price/data snapshot and is not inferred
 from identical basket inputs.
 """
-import ast
 from pathlib import Path
 import sys
 
@@ -16,7 +15,7 @@ sys.path.insert(0, str(ROOT))
 from classification_master import load_classification_master
 from canonical_microsectors import load_microsector_alias_map, build_canonical_classification
 
-APP = ROOT / "app.py"
+LEGACY_MASTER = ROOT / "data" / "fyers_12_sector_103_microsector_stock_universe.csv"
 MASTER = ROOT / "data" / "stock_classification_master.csv"
 ALIASES = ROOT / "data" / "microsector_canonical_alias_map.csv"
 OUT = ROOT / "reports" / "microsector_per_consumer_membership_diff.csv"
@@ -36,22 +35,25 @@ CONSUMERS = [
 
 
 def read_legacy_baskets():
-    tree = ast.parse(APP.read_text(encoding="utf-8"))
-    for node in tree.body:
-        if isinstance(node, ast.Assign) and any(
-            isinstance(target, ast.Name) and target.id == "MICRO_SECTORS"
-            for target in node.targets
-        ):
-            raw = ast.literal_eval(node.value)
-            result = {}
-            for label, value in raw.items():
-                _group, symbols = value
-                result[str(label)] = sorted({
-                    str(symbol).strip().upper().removesuffix(".NS")
-                    for symbol in symbols
-                })
-            return result
-    raise RuntimeError("Could not locate literal MICRO_SECTORS assignment in app.py")
+    """Read frozen historical FYERS memberships, isolated from live app mappings."""
+    if not LEGACY_MASTER.is_file():
+        raise FileNotFoundError(f"Historical FYERS baseline is missing: {LEGACY_MASTER}")
+    frame = pd.read_csv(LEGACY_MASTER, dtype=str, keep_default_na=False)
+    required = {"Microsector", "Stocks"}
+    missing = sorted(required - set(frame.columns))
+    if missing:
+        raise ValueError("Historical FYERS baseline is missing columns: " + ", ".join(missing))
+    result = {}
+    for row in frame.itertuples(index=False):
+        label = str(row.Microsector).strip()
+        symbols = sorted({
+            item.strip().upper().removesuffix(".NS")
+            for item in str(row.Stocks).split(";") if item.strip()
+        })
+        if not label or not symbols or label in result:
+            raise ValueError(f"Invalid or duplicate historical microsector: {label!r}")
+        result[label] = symbols
+    return result
 
 
 def main():
