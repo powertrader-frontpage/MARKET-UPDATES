@@ -39,8 +39,6 @@ def _constituents():
                 "Company": symbol,
                 "Sector": row.Official_Sector,
                 "Microsector": row.Microsector,
-                # Compatibility alias for existing peer-group calculations.
-                "Microsector": row.Microsector,
                 "Ticker": symbol + ".NS",
             })
     universe = pd.DataFrame(records).drop_duplicates("Symbol").reset_index(drop=True)
@@ -563,7 +561,7 @@ def _calculate(fyers_app_id="", fyers_access_token=""):
         raise ValueError("No FYERS master stocks had enough usable weekly price history.")
     # Sector and microsector labels already come directly from the canonical FYERS master.\n    result = result.sort_values(["RS Rank", "Gap vs 30W %"], ascending=[False, False]).reset_index(drop=True)
 
-    # Stock strength relative to the median return of its assigned sector/industry peer group.
+    # Stock strength relative to the median return of its assigned official sector and microsector peers.
     result["RS vs Sector 4W (pp)"] = result["4W Return %"] - result.groupby("Sector")["4W Return %"].transform("median")
     result["RS vs Sector 12W (pp)"] = result["12W Return %"] - result.groupby("Sector")["12W Return %"].transform("median")
     result["RS vs Microsector 4W (pp)"] = result["4W Return %"] - result.groupby("Microsector")["4W Return %"].transform("median")
