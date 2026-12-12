@@ -3581,35 +3581,40 @@ if active_page == "Main Dashboard":
                         st.info("The NSE 500 screener results or microsector constituent data are not available yet. Refresh the relevant data and this watchlist will populate automatically.")
 
                     # Dual-confirmation stock-strength scan: qualifying micro-sectors are retained.
-                    # Validate the broad sector only where a reliable mapping and current zone exist.
-                    # Unmapped groups remain included and are labelled transparently.
-                    micro_group_to_main_sector = {
-                        "Pharma": "Pharma", "Technology": "IT", "Industrials": "Infrastructure",
-                        "Media & Services": "Media", "Financials": "Financial Services",
-                        "Consumer": "Consumption", "Consumer Durables": "Consumption",
-                        "Power": "Energy", "Auto": "Auto", "Construction": "Infrastructure",
-                        "Real Estate": "Realty",
-                    }
+                    # Resolve each microsector to its official FYERS 12-sector index directly from
+                    # the frozen 103-microsector universe. Dashboard parent groups are NOT sector names.
+                    _fyers_universe_path = Path(__file__).resolve().parent / "data" / "fyers_12_sector_103_microsector_stock_universe.csv"
+                    _fyers_universe = pd.read_csv(_fyers_universe_path, dtype=str).fillna("")
+                    _fyers_required = {"Official_Sector_12_Index", "Microsector"}
+                    if not _fyers_required.issubset(_fyers_universe.columns):
+                        raise ValueError("FYERS 12-sector / 103-microsector universe is missing required columns.")
+                    _fyers_sector_pairs = _fyers_universe[["Microsector", "Official_Sector_12_Index"]].copy()
+                    _fyers_sector_pairs = _fyers_sector_pairs.apply(lambda column: column.astype(str).str.strip())
+                    if _fyers_sector_pairs["Microsector"].eq("").any() or _fyers_sector_pairs["Official_Sector_12_Index"].eq("").any():
+                        raise ValueError("FYERS microsector universe contains blank sector or microsector labels.")
+                    if _fyers_sector_pairs["Microsector"].duplicated().any():
+                        raise ValueError("FYERS microsector universe contains duplicate microsector-to-sector assignments.")
+                    microsector_to_main_sector = dict(zip(
+                        _fyers_sector_pairs["Microsector"], _fyers_sector_pairs["Official_Sector_12_Index"]
+                    ))
                     current_main_zones = {item["Sector"]: item["Current zone"] for item in rotation_rows}
-                    eligible_main_sectors = {
-                        sector for sector, zone in current_main_zones.items()
-                        if zone in ["Leading", "Improving"]
-                    }
                     eligible_micro_sectors = set(micro_df.loc[micro_df["Zone"].isin(["Leading", "Improving"]), "Micro sector"])
                     strength_scan = pd.DataFrame(micro_stock_export_rows)
                     if not strength_scan.empty and eligible_micro_sectors:
                         strength_scan = strength_scan[strength_scan["Micro sector"].isin(eligible_micro_sectors)].copy()
-                        strength_scan["Main sector"] = strength_scan["Group"].map(micro_group_to_main_sector)
-                        # Where a broad-sector mapping exists, require its zone to be Leading/Improving.
-                        # Where no reliable mapping exists, retain the stock on its qualifying micro-sector
-                        # zone and label the broad-sector check as unavailable instead of excluding it.
+                        strength_scan["Main sector"] = strength_scan["Micro sector"].map(microsector_to_main_sector)
+                        missing_microsectors = sorted(set(strength_scan.loc[strength_scan["Main sector"].isna(), "Micro sector"].astype(str)))
+                        if missing_microsectors:
+                            st.warning(
+                                "Some FYERS microsectors are absent from the official 103-microsector mapping and were "
+                                "withheld from this scanner: " + ", ".join(missing_microsectors)
+                            )
+                        # Only use explicit microsector-to-official-sector assignments; never infer from parent groups.
+                        strength_scan = strength_scan[strength_scan["Main sector"].notna()].copy()
                         strength_scan["Main sector zone"] = strength_scan["Main sector"].map(current_main_zones)
-                        mapped_rows = strength_scan["Main sector"].notna()
                         strength_scan = strength_scan[
-                            (~mapped_rows) | strength_scan["Main sector zone"].isin(["Leading", "Improving"])
+                            strength_scan["Main sector zone"].isin(["Leading", "Improving"])
                         ].copy()
-                        strength_scan["Main sector"] = strength_scan["Main sector"].fillna("Not mapped")
-                        strength_scan["Main sector zone"] = strength_scan["Main sector zone"].fillna("Not mapped · micro-sector only")
                         strength_scan["Micro sector zone"] = strength_scan["Micro sector"].map(
                             micro_df.set_index("Micro sector")["Zone"].to_dict()
                         )
@@ -3633,15 +3638,17 @@ if active_page == "Main Dashboard":
                             )
                             aggregations = {
                                 "Micro sector": lambda values: ", ".join(sorted(set(map(str, values)))),
-                                "Group": "first", "Main sector": "first",
-                                "Main sector zone": "first", "Micro sector zone": lambda values: ", ".join(sorted(set(map(str, values)))),
+                                "Group": "first",
+                                "Main sector": lambda values: ", ".join(sorted(set(map(str, values)))),
+                                "Main sector zone": lambda values: ", ".join(sorted(set(map(str, values)))),
+                                "Micro sector zone": lambda values: ", ".join(sorted(set(map(str, values)))),
                             }
                             for column in strength_scan.columns:
                                 if column not in ["Stock"] and column not in aggregations:
                                     aggregations[column] = "first"
                             strength_scan = strength_scan.groupby("Stock", as_index=False).agg(aggregations)
                     st.subheader("Stock strength scanner · Broad + Micro sectors")
-                    st.caption('A stock is eligible when its micro sector is Leading or Improving and, where a reliable broad-sector mapping exists, its broad sector is also Leading or Improving. Unmapped groups are retained and labelled "Not mapped · micro-sector only" rather than excluded. Within the eligible universe, either Daily or Weekly 200 EMA must show a fresh upward crossover or price 0–3% above the EMA. One row per stock; all qualifying micro-sector memberships are retained.')
+                    st.caption("A stock is eligible when its microsector and its explicitly assigned FYERS 12-sector index are Leading or Improving. Main sector is resolved from the original 103-microsector universe, not inferred from dashboard parent groups. Within the eligible universe, either Daily or Weekly 200 EMA must show a fresh upward crossover or price 0–3% above the EMA. One row per stock; all qualifying microsector and official-sector memberships are retained.")
                     if not strength_scan.empty:
                         strength_cols = ["Main sector", "Main sector zone", "Micro sector", "Micro sector zone", "Group", "Stock", "Latest close", "EMA setup", "Fresh crossover", "Daily 200 EMA distance (%)", "Daily 200 EMA signal", "Weekly 200 EMA distance (%)", "Weekly 200 EMA signal", "1D %", "1W %", "1M %", "3M %", "MFI 14", "Volume vs 20D avg"]
                         strength_display = strength_scan[strength_cols].reset_index(drop=True)
