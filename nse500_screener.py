@@ -559,7 +559,8 @@ def _calculate(fyers_app_id="", fyers_access_token=""):
     result = pd.DataFrame(records)
     if result.empty:
         raise ValueError("No FYERS master stocks had enough usable weekly price history.")
-    # Sector and microsector labels already come directly from the canonical FYERS master.\n    result = result.sort_values(["RS Rank", "Gap vs 30W %"], ascending=[False, False]).reset_index(drop=True)
+    # Sector and microsector labels already come directly from the canonical FYERS master.
+    result = result.sort_values(["RS Rank", "Gap vs 30W %"], ascending=[False, False]).reset_index(drop=True)
 
     # Stock strength relative to the median return of its assigned official sector and microsector peers.
     result["RS vs Sector 4W (pp)"] = result["4W Return %"] - result.groupby("Sector")["4W Return %"].transform("median")
