@@ -1,5 +1,4 @@
 """Read-only comparison of canonical master baskets with legacy app.py baskets."""
-import ast
 import csv
 from pathlib import Path
 
@@ -18,24 +17,31 @@ from canonical_microsectors import (
 ROOT = Path(__file__).resolve().parents[1]
 MASTER_PATH = ROOT / "data" / "stock_classification_master.csv"
 ALIAS_PATH = ROOT / "data" / "microsector_canonical_alias_map.csv"
-APP_PATH = ROOT / "app.py"
+LEGACY_MASTER_PATH = ROOT / "data" / "fyers_12_sector_103_microsector_stock_universe.csv"
 REPORT_PATH = ROOT / "reports" / "canonical_microsector_migration_audit.md"
 DETAIL_PATH = ROOT / "reports" / "microsector_legacy_vs_canonical_membership.csv"
 
 
-def legacy_baskets_from_app(path: Path) -> dict:
-    tree = ast.parse(path.read_text(encoding="utf-8"))
-    for node in tree.body:
-        if isinstance(node, ast.Assign) and any(
-            isinstance(target, ast.Name) and target.id == "MICRO_SECTORS"
-            for target in node.targets
-        ):
-            value = ast.literal_eval(node.value)
-            return {
-                name: (group, sorted({str(symbol).upper() for symbol in symbols}))
-                for name, (group, symbols) in value.items()
-            }
-    raise RuntimeError("MICRO_SECTORS literal assignment not found in app.py")
+def legacy_baskets_from_csv(path: Path) -> dict:
+    """Read the frozen pre-migration FYERS basket baseline, not live app code."""
+    if not path.is_file():
+        raise FileNotFoundError(f"Historical FYERS baseline is missing: {path}")
+    frame = pd.read_csv(path, dtype=str, keep_default_na=False)
+    required = {"Official_Sector_12_Index", "Microsector", "Dashboard_Parent_Group", "Stocks"}
+    missing = sorted(required - set(frame.columns))
+    if missing:
+        raise ValueError("Historical FYERS baseline is missing columns: " + ", ".join(missing))
+    baskets = {}
+    for row in frame.itertuples(index=False):
+        name = str(row.Microsector).strip()
+        group = str(row.Official_Sector_12_Index).strip()
+        symbols = sorted({item.strip().upper() for item in str(row.Stocks).split(";") if item.strip()})
+        if not name or not group or not symbols:
+            raise ValueError("Historical FYERS baseline contains a blank label or empty basket.")
+        if name in baskets:
+            raise ValueError(f"Duplicate historical microsector label: {name}")
+        baskets[name] = (group, symbols)
+    return baskets
 
 
 def main():
@@ -46,7 +52,7 @@ def main():
     if alias_errors:
         raise SystemExit("Alias symbol-coverage validation failed: " + " | ".join(alias_errors))
     canonical_baskets = canonical_microsector_baskets(canonical)
-    legacy = legacy_baskets_from_app(APP_PATH)
+    legacy = legacy_baskets_from_csv(LEGACY_MASTER_PATH)
 
     canonical_by_symbol = dict(zip(canonical["Symbol"], canonical["Canonical_Microsector"]))
     legacy_memberships = {}
