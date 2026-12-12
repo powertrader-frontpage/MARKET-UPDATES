@@ -40,7 +40,7 @@ def _constituents():
                 "Sector": row.Official_Sector,
                 "Microsector": row.Microsector,
                 # Compatibility alias for existing peer-group calculations.
-                "Industry": row.Microsector,
+                "Microsector": row.Microsector,
                 "Ticker": symbol + ".NS",
             })
     universe = pd.DataFrame(records).drop_duplicates("Symbol").reset_index(drop=True)
@@ -222,7 +222,7 @@ def _daily_ohlc(tickers, fyers_app_id="", fyers_access_token=""):
 
 @st.cache_data(ttl=SCREENER_DATA_TTL_SECONDS, show_spinner=False)
 def _nifty500_benchmark_daily_close():
-    """Fetch NIFTY 500 benchmark separately; it is not an NSE 500 constituent."""
+    """Fetch NIFTY 500 benchmark separately; it is not an FYERS universe constituent."""
     raw = yf.download(
         tickers="^CRSLDX", period="2y", interval="1d", auto_adjust=True,
         group_by="column", threads=False, progress=False, timeout=25,
@@ -539,7 +539,7 @@ def _calculate(fyers_app_id="", fyers_access_token=""):
         day_change = (price / previous_daily_price - 1) * 100 if pd.notna(previous_daily_price) and previous_daily_price else np.nan
         records.append({
             "Symbol": item["Symbol"], "Company": item["Company"], "Sector": item["Sector"],
-            "Industry": item.get("Industry", item["Sector"]),
+            "Microsector": item.get("Microsector", item["Sector"]),
             "Price": price, "Price Date": pd.Timestamp(ticker_price_date).strftime("%d %b %Y"),
             "RS Rank": int(rank), "Stage": stage, "Previous Stage": previous_stage,
             "New Stage 2": newly_stage2, "4W Return %": return_4w, "12W Return %": return_12w,
@@ -566,8 +566,8 @@ def _calculate(fyers_app_id="", fyers_access_token=""):
     # Stock strength relative to the median return of its assigned sector/industry peer group.
     result["RS vs Sector 4W (pp)"] = result["4W Return %"] - result.groupby("Sector")["4W Return %"].transform("median")
     result["RS vs Sector 12W (pp)"] = result["12W Return %"] - result.groupby("Sector")["12W Return %"].transform("median")
-    result["RS vs Industry 4W (pp)"] = result["4W Return %"] - result.groupby("Industry")["4W Return %"].transform("median")
-    result["RS vs Industry 12W (pp)"] = result["12W Return %"] - result.groupby("Industry")["12W Return %"].transform("median")
+    result["RS vs Microsector 4W (pp)"] = result["4W Return %"] - result.groupby("Microsector")["4W Return %"].transform("median")
+    result["RS vs Microsector 12W (pp)"] = result["12W Return %"] - result.groupby("Microsector")["12W Return %"].transform("median")
 
     # Sector leadership is context for the daily breakout watch, not a stock-selection filter.
     universe_median_4w = pd.to_numeric(result["4W Return %"], errors="coerce").median()
@@ -576,18 +576,18 @@ def _calculate(fyers_app_id="", fyers_access_token=""):
         _sector_4w=("4W Return %", "median"),
         _sector_12w=("12W Return %", "median"),
     )
-    sector_medians["Sector 4W RS vs NSE 500 (pp)"] = sector_medians["_sector_4w"] - universe_median_4w
-    sector_medians["Sector 12W RS vs NSE 500 (pp)"] = sector_medians["_sector_12w"] - universe_median_12w
+    sector_medians["Sector 4W RS vs FYERS universe (pp)"] = sector_medians["_sector_4w"] - universe_median_4w
+    sector_medians["Sector 12W RS vs FYERS universe (pp)"] = sector_medians["_sector_12w"] - universe_median_12w
     sector_medians["Sector Strength"] = np.select(
         [
-            (sector_medians["Sector 4W RS vs NSE 500 (pp)"] > 0) & (sector_medians["Sector 12W RS vs NSE 500 (pp)"] > 0),
-            (sector_medians["Sector 4W RS vs NSE 500 (pp)"] > 0) & (sector_medians["Sector 12W RS vs NSE 500 (pp)"] <= 0),
-            (sector_medians["Sector 4W RS vs NSE 500 (pp)"] <= 0) & (sector_medians["Sector 12W RS vs NSE 500 (pp)"] > 0),
+            (sector_medians["Sector 4W RS vs FYERS universe (pp)"] > 0) & (sector_medians["Sector 12W RS vs FYERS universe (pp)"] > 0),
+            (sector_medians["Sector 4W RS vs FYERS universe (pp)"] > 0) & (sector_medians["Sector 12W RS vs FYERS universe (pp)"] <= 0),
+            (sector_medians["Sector 4W RS vs FYERS universe (pp)"] <= 0) & (sector_medians["Sector 12W RS vs FYERS universe (pp)"] > 0),
         ],
         ["Leading", "Improving", "Weakening"],
         default="Lagging",
     )
-    result = result.join(sector_medians[["Sector 4W RS vs NSE 500 (pp)", "Sector 12W RS vs NSE 500 (pp)", "Sector Strength"]], on="Sector")
+    result = result.join(sector_medians[["Sector 4W RS vs FYERS universe (pp)", "Sector 12W RS vs FYERS universe (pp)", "Sector Strength"]], on="Sector")
 
     sector_rows = []
     for sector, group in result.groupby("Sector", dropna=False):
@@ -606,22 +606,22 @@ def _calculate(fyers_app_id="", fyers_access_token=""):
     industry_rows = []
     universe_median_4w = pd.to_numeric(result["4W Return %"], errors="coerce").median()
     universe_median_12w = pd.to_numeric(result["12W Return %"], errors="coerce").median()
-    for industry, group in result.groupby("Industry", dropna=False):
+    for industry, group in result.groupby("Microsector", dropna=False):
         ret4 = pd.to_numeric(group["4W Return %"], errors="coerce").dropna()
         ret12 = pd.to_numeric(group["12W Return %"], errors="coerce").dropna()
         daily = pd.to_numeric(group["Daily Change %"], errors="coerce").dropna()
         industry_rows.append({
-            "Industry": industry, "Stocks": int(len(group)),
+            "Microsector": industry, "Stocks": int(len(group)),
             "Median RS Rank": round(float(group["RS Rank"].median()), 1),
             "4W Return %": round(float(ret4.median()), 2) if len(ret4) else np.nan,
             "12W Return %": round(float(ret12.median()), 2) if len(ret12) else np.nan,
-            "4W RS vs NSE 500 (pp)": round(float(ret4.median() - universe_median_4w), 2) if len(ret4) else np.nan,
-            "12W RS vs NSE 500 (pp)": round(float(ret12.median() - universe_median_12w), 2) if len(ret12) else np.nan,
+            "4W RS vs FYERS universe (pp)": round(float(ret4.median() - universe_median_4w), 2) if len(ret4) else np.nan,
+            "12W RS vs FYERS universe (pp)": round(float(ret12.median() - universe_median_12w), 2) if len(ret12) else np.nan,
             "Stage 2 %": round(float((group["Stage"] == STAGE_2).mean() * 100), 1),
             "Advancing Stocks %": round(float((daily > 0).mean() * 100), 1) if len(daily) else np.nan,
         })
-    industries = pd.DataFrame(industry_rows).sort_values(
-        ["12W RS vs NSE 500 (pp)", "4W RS vs NSE 500 (pp)", "Median RS Rank"],
+    microsectors = pd.DataFrame(industry_rows).sort_values(
+        ["12W RS vs FYERS universe (pp)", "4W RS vs FYERS universe (pp)", "Median RS Rank"],
         ascending=False, na_position="last"
     )
     result["Sector Median RS"] = result["Sector"].map(sector_rs_map).fillna(0)
@@ -683,7 +683,7 @@ def _calculate(fyers_app_id="", fyers_access_token=""):
         & (result["30W Slope %"] > 0) & (result["Volume vs 10W Avg"] >= 1.5)
         & (result["Sector Median RS"] >= 60) & result["Gap vs 30W %"].between(0, 15)
     )
-    return result, sectors, industries, len(universe), len(prices.columns), current_week_label, previous_week_label, latest_daily_date
+    return result, sectors, microsectors, len(universe), len(prices.columns), current_week_label, previous_week_label, latest_daily_date
 
 
 def render_nse500_screener():
@@ -715,14 +715,14 @@ def render_nse500_screener():
         # Explicit refresh clears computed/data caches and session results. Keep the
         # process-wide FYERS history cache: it contains validated histories for prior
         # 20-stock batches and is needed to retain FYERS coverage across the universe.
-        force_refresh = st.button("↻ Refresh NSE 500 prices and rotation now", key="nse500_force_refresh")
+        force_refresh = st.button("↻ Refresh FYERS universe prices and rotation now", key="nse500_force_refresh")
         if force_refresh:
             _calculate.clear()
             _daily_ohlc.clear()
             _constituents.clear()
             for key in (
                 "nse500_rs_stage_results", "nse500_rs_stage_sectors",
-                "nse500_rs_stage_industries", "nse500_rs_stage_time",
+                "nse500_rs_stage_microsectors", "nse500_rs_stage_time",
                 "nse500_rs_stage_epoch", "nse500_rs_stage_counts",
                 "nse500_rs_stage_weeks", "nse500_rs_stage_price_date",
             ):
@@ -734,18 +734,18 @@ def render_nse500_screener():
         needs_peer_rs_refresh = (
             not isinstance(cached_session_results, pd.DataFrame)
             or "RS vs Sector 12W (pp)" not in cached_session_results.columns
-            or "Industry" not in cached_session_results.columns
-            or "nse500_rs_stage_industries" not in st.session_state
+            or "Microsector" not in cached_session_results.columns
+            or "nse500_rs_stage_microsectors" not in st.session_state
             or session_data_expired
         )
         if needs_peer_rs_refresh:
             with st.spinner("Loading the FYERS 422-stock screener and calculating sector/microsector-relative strength…"):
                 try:
-                    results, sectors, industries, universe_count, priced_count, current_week, previous_week, price_date = _calculate(fyers_app_id, fyers_access_token)
+                    results, sectors, microsectors, universe_count, priced_count, current_week, previous_week, price_date = _calculate(fyers_app_id, fyers_access_token)
                     st.session_state["nse500_rs_stage_results"] = results
                     st.session_state.pop("nse500_rs_stage_last_error", None)
                     st.session_state["nse500_rs_stage_sectors"] = sectors
-                    st.session_state["nse500_rs_stage_industries"] = industries
+                    st.session_state["nse500_rs_stage_microsectors"] = microsectors
                     st.session_state["nse500_rs_stage_time"] = datetime.now(ZoneInfo("Asia/Kolkata")).strftime("%d %b %Y, %I:%M %p IST")
                     st.session_state["nse500_rs_stage_epoch"] = datetime.now(ZoneInfo("Asia/Kolkata")).timestamp()
                     st.session_state["nse500_rs_stage_price_date"] = pd.Timestamp(price_date).strftime("%d %b %Y")
@@ -753,11 +753,11 @@ def render_nse500_screener():
                     st.session_state["nse500_rs_stage_weeks"] = (current_week.strftime("%d %b %Y"), previous_week.strftime("%d %b %Y"))
                 except Exception as exc:
                     st.session_state["nse500_rs_stage_last_error"] = f"{exc.__class__.__name__}: {exc}"
-                    st.warning(f"NSE 500 screener refresh failed: {exc.__class__.__name__}: {exc}")
+                    st.warning(f"FYERS universe screener refresh failed: {exc.__class__.__name__}: {exc}")
 
         results = st.session_state.get("nse500_rs_stage_results", pd.DataFrame())
         sectors = st.session_state.get("nse500_rs_stage_sectors", pd.DataFrame())
-        industries = st.session_state.get("nse500_rs_stage_industries", pd.DataFrame())
+        microsectors = st.session_state.get("nse500_rs_stage_microsectors", pd.DataFrame())
         if isinstance(results, pd.DataFrame) and not results.empty:
             universe_count, priced_count = st.session_state.get("nse500_rs_stage_counts", (len(results), len(results)))
             current_week, previous_week = st.session_state.get("nse500_rs_stage_weeks", ("—", "—"))
@@ -795,7 +795,7 @@ def render_nse500_screener():
                 summary_cols = st.columns(4)
                 for col, label in zip(summary_cols, ["Leading", "Improving", "Weakening", "Lagging"]):
                     col.metric(label, int(strength_counts.get(label, 0)))
-                daily_breakout_cols = ["Symbol", "Company", "Sector", "Sector Strength", "Sector 4W RS vs NSE 500 (pp)", "Sector 12W RS vs NSE 500 (pp)", "Price", "Daily Breakout Date", "Daily Breakout Close", "Daily Breakout Resistance", "Daily Breakout Volume / 20D", "RS Rank", "Base Setup"]
+                daily_breakout_cols = ["Symbol", "Company", "Sector", "Sector Strength", "Sector 4W RS vs FYERS universe (pp)", "Sector 12W RS vs FYERS universe (pp)", "Price", "Daily Breakout Date", "Daily Breakout Close", "Daily Breakout Resistance", "Daily Breakout Volume / 20D", "RS Rank", "Base Setup"]
                 def _highlight_sector_strength(value):
                     if value == "Leading":
                         return "background-color: #D9F2E3; color: #14532D; font-weight: 700;"
@@ -849,7 +849,7 @@ def render_nse500_screener():
             daily_fallers = results.sort_values("Daily Change %", ascending=True).head(6)
             board_left, board_right = st.columns(2, gap="medium")
             with board_left:
-                st.markdown("**RS LEADERS · NSE 500**")
+                st.markdown("**RS LEADERS · FYERS universe**")
                 for pos, (_, stock) in enumerate(leaders.iterrows(), 1):
                     st.markdown(
                         f'<div style="display:flex;justify-content:space-between;gap:10px;padding:9px 11px;border-bottom:1px solid #34413a;background:rgba(255,255,255,.025);">'
@@ -1057,19 +1057,19 @@ def render_nse500_screener():
 
             st.markdown("""<div style="font-size:22px;font-weight:800;background:linear-gradient(90deg,#a78bfa,#38bdf8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Microsector-level rotation · leaders and laggards</div>""", unsafe_allow_html=True)
             st.caption("Microsectors ranked by median 4W/12W performance relative to the FYERS 422-stock universe, with Stage 2 participation and advancing-stock breadth. Uses completed weekly bars.")
-            if isinstance(industries, pd.DataFrame) and not industries.empty:
+            if isinstance(microsectors, pd.DataFrame) and not microsectors.empty:
                 industry_period = st.segmented_control("Microsector rotation ranking", ["4W", "12W"], default="12W", key="nse500_industry_rotation_period")
-                industry_metric = "4W RS vs NSE 500 (pp)" if industry_period == "4W" else "12W RS vs NSE 500 (pp)"
-                industry_view = industries.sort_values([industry_metric, "Median RS Rank"], ascending=False, na_position="last")
-                top_industries = industry_view.head(6)
-                bottom_industries = industry_view.tail(6).sort_values(industry_metric)
+                industry_metric = "4W RS vs FYERS universe (pp)" if industry_period == "4W" else "12W RS vs FYERS universe (pp)"
+                industry_view = microsectors.sort_values([industry_metric, "Median RS Rank"], ascending=False, na_position="last")
+                top_microsectors = industry_view.head(6)
+                bottom_microsectors = industry_view.tail(6).sort_values(industry_metric)
                 ic1, ic2 = st.columns(2)
                 with ic1:
                     st.markdown("**LEADING MICROSECTORS**")
-                    st.dataframe(top_industries, use_container_width=True, hide_index=True, height=300)
+                    st.dataframe(top_microsectors, use_container_width=True, hide_index=True, height=300)
                 with ic2:
                     st.markdown("**LAGGING MICROSECTORS**")
-                    st.dataframe(bottom_industries, use_container_width=True, hide_index=True, height=300)
+                    st.dataframe(bottom_microsectors, use_container_width=True, hide_index=True, height=300)
                 st.download_button("Download microsector rotation (CSV)", industry_view.to_csv(index=False).encode("utf-8"), "fyers_microsector_rotation.csv", "text/csv", key="download_nse500_industry_rotation")
             else:
                 st.info("Microsector rotation data is unavailable for this scan.")
