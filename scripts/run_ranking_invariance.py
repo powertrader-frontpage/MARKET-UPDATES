@@ -1,6 +1,5 @@
 """Run a stock-mapped ranking impact audit on one frozen OHLCV snapshot."""
 from __future__ import annotations
-import ast
 import json
 import sys
 from pathlib import Path
@@ -11,7 +10,7 @@ sys.path.insert(0, str(ROOT))
 from canonical_microsector_runtime import load_canonical_runtime
 from ranking_snapshot import load_ranking_snapshot
 from price_symbol_aliases import load_price_symbol_aliases, map_price_symbol
-APP_PATH = ROOT / "app.py"
+LEGACY_MASTER_PATH = ROOT / "data" / "fyers_12_sector_103_microsector_stock_universe.csv"
 SNAPSHOT_PATH = ROOT / "data" / "ranking_invariance_snapshot.json"
 GROUP_OUT = ROOT / "reports" / "ranking_invariance_group_scores.csv"
 STOCK_OUT = ROOT / "reports" / "ranking_invariance_stock_transitions.csv"
@@ -24,12 +23,28 @@ MINIMUM_HISTORY = 60
 PRICE_ALIASES = load_price_symbol_aliases(ROOT / "data" / "price_symbol_alias_map.csv")
 
 def load_legacy_baskets():
-    tree = ast.parse(APP_PATH.read_text(encoding="utf-8"))
-    for node in tree.body:
-        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "MICRO_SECTORS" for t in node.targets):
-            value = ast.literal_eval(node.value)
-            return {str(label): sorted({str(t).upper() for t in entry[1]}) for label, entry in value.items()}
-    raise RuntimeError("Could not safely locate literal MICRO_SECTORS in app.py.")
+    """Load the frozen pre-migration FYERS baskets without parsing live app code.
+
+    This file is retained solely as the historical baseline for this read-only
+    Canonical migration comparison. It is not imported by the FYERS dashboard.
+    """
+    if not LEGACY_MASTER_PATH.is_file():
+        raise FileNotFoundError(f"Historical FYERS baseline is missing: {LEGACY_MASTER_PATH}")
+    frame = pd.read_csv(LEGACY_MASTER_PATH, dtype=str, keep_default_na=False)
+    required = {"Microsector", "Stocks"}
+    missing = sorted(required - set(frame.columns))
+    if missing:
+        raise ValueError("Historical FYERS baseline is missing columns: " + ", ".join(missing))
+    baskets = {}
+    for row in frame.itertuples(index=False):
+        label = str(row.Microsector).strip()
+        symbols = sorted({item.strip().upper() for item in str(row.Stocks).split(";") if item.strip()})
+        if not label or not symbols:
+            raise ValueError("Historical FYERS baseline contains a blank microsector or empty basket.")
+        if label in baskets:
+            raise ValueError(f"Duplicate historical microsector label: {label}")
+        baskets[label] = symbols
+    return baskets
 
 def close_series(frame, symbol):
     part = frame.loc[frame["Symbol"].astype(str).eq(symbol), ["Date", "Close"]]
