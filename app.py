@@ -3504,7 +3504,7 @@ if active_page == "Main Dashboard":
                                     aggregations[column] = "first"
                             strength_scan = strength_scan.groupby("Stock", as_index=False).agg(aggregations)
                     st.subheader("Stock strength scanner · Broad + Micro sectors")
-                    st.caption("A stock is eligible when its microsector and its explicitly assigned FYERS 12-sector index are Leading or Improving. Main sector is resolved from the original 103-microsector universe, not inferred from dashboard parent groups. Within the eligible universe, either Daily or Weekly 200 EMA must show a fresh upward crossover or price 0–3% above the EMA. One row per stock; all qualifying microsector and official-sector memberships are retained.")
+                    st.caption("A stock is eligible when its microsector and its explicitly assigned FYERS 12-sector index are Leading or Improving. Main sector is resolved directly from the final 12-sector / 93-microsector master, not inferred from descriptive parent groups. Within the eligible universe, either Daily or Weekly 200 EMA must show a fresh upward crossover or price 0–3% above the EMA. One row per stock; all qualifying microsector and official-sector memberships are retained.")
                     if not strength_scan.empty:
                         strength_cols = ["Main sector", "Main sector zone", "Micro sector", "Micro sector zone", "Group", "Stock", "Latest close", "EMA setup", "Fresh crossover", "Daily 200 EMA distance (%)", "Daily 200 EMA signal", "Weekly 200 EMA distance (%)", "Weekly 200 EMA signal", "1D %", "1W %", "1M %", "3M %", "MFI 14", "Volume vs 20D avg"]
                         strength_display = strength_scan[strength_cols].reset_index(drop=True)
