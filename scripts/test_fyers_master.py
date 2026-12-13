@@ -13,11 +13,11 @@ def main():
     master, ticker_sector, ticker_microsector, micro_baskets, sector_baskets = build_fyers_classification()
     assert len(frame) == 93
     assert frame["Official_Sector"].nunique() == 12
-    assert len(ticker_sector) == len(ticker_microsector) == 422
+    assert len(ticker_sector) == len(ticker_microsector) == 450
     assert len(micro_baskets) == 93
     assert len(sector_baskets) == 12
-    assert sum(len(items) for items in micro_baskets.values()) == 422
-    assert sum(len(items) for items in sector_baskets.values()) == 422
+    assert sum(len(items) for items in micro_baskets.values()) == 450
+    assert sum(len(items) for items in sector_baskets.values()) == 450
     assert set(ticker_sector) == set(ticker_microsector)
     assert all(symbol.endswith(".NS") for basket in micro_baskets.values() for symbol in basket)
     print("FYERS MASTER RUNTIME: PASS")
