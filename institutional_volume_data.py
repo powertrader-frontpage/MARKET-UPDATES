@@ -1,6 +1,6 @@
-"""FYERS-first underlying cash-stock volume data for NFO-eligible stocks.
+"""FYERS-first daily cash-equity OHLCV data for the authoritative FYERS 450 master stocks.
 
-Only HVQ (63 sessions) is calculated. Underlying NSE cash-equity volume is used for NFO-eligible stocks.
+HVQ and PPV use underlying NSE cash-equity volume for symbols supplied by the FYERS master.
 """
 from __future__ import annotations
 
@@ -11,48 +11,13 @@ from typing import Optional
 import pandas as pd
 import requests
 
-FYERS_FO_MASTER_URL = "https://public.fyers.in/sym_details/NSE_FO_sym_master.json"
 FYERS_HISTORY_URL = "https://api-t1.fyers.in/data/history"
 FYERS_DAILY_LOOKBACK_DAYS = 365
-NSE_INDEX_FUTURES = {"NIFTY", "BANKNIFTY", "FINNIFTY", "MIDCPNIFTY", "NIFTYNXT50"}
 
 
-def load_nse_futures_master() -> tuple[pd.DataFrame, Optional[str]]:
-    """Load FYERS' keyed JSON symbol master and select the nearest listed future per underlying."""
-    try:
-        response = requests.get(FYERS_FO_MASTER_URL, timeout=30)
-        response.raise_for_status()
-        payload = response.json()
-        if not isinstance(payload, dict) or not payload:
-            return pd.DataFrame(), "FYERS returned an empty or unexpected NSE_FO JSON master."
-        records = []
-        for ticker, item in payload.items():
-            if not isinstance(item, dict) or str(item.get("optType", "")).upper() != "XX":
-                continue
-            symbol = str(item.get("symTicker") or ticker).strip()
-            underlying = str(item.get("underSym") or "").strip()
-            expiry_raw = item.get("expiryDate")
-            try:
-                expiry = pd.to_datetime(float(expiry_raw), unit="s") if expiry_raw not in (None, "") else pd.NaT
-            except (TypeError, ValueError, OverflowError):
-                expiry = pd.NaT
-            if symbol.startswith("NSE:") and underlying and underlying.upper() not in NSE_INDEX_FUTURES and pd.notna(expiry):
-                records.append({"_ticker": symbol, "_underlying": underlying, "_expiry": expiry})
-        frame = pd.DataFrame(records)
-        if frame.empty:
-            return pd.DataFrame(), "No NSE futures were identified in the FYERS JSON symbol master."
-        frame = frame[frame["_expiry"].dt.date >= date.today()]
-        if frame.empty:
-            return pd.DataFrame(), "No current/future-dated NSE futures contracts were found."
-        frame = frame.sort_values(["_underlying", "_expiry", "_ticker"])
-        return frame.drop_duplicates("_underlying", keep="first").reset_index(drop=True), None
-    except Exception as exc:
-        return pd.DataFrame(), f"FYERS NSE futures master unavailable ({exc.__class__.__name__})."
-
-
-def fetch_nfo_stock_daily(app_id: str, access_token: str, underlying: str,
+def fetch_fyers_stock_daily(app_id: str, access_token: str, underlying: str,
                           lookback_days: int = FYERS_DAILY_LOOKBACK_DAYS):
-    """Fetch daily OHLCV for the underlying NSE cash equity of an NFO-eligible stock."""
+    """Fetch daily OHLCV for an NSE cash equity supplied by the authoritative FYERS master."""
     symbol = "NSE:" + str(underlying).upper().replace(".NS", "") + "-EQ"
     end = date.today()
     start = end - timedelta(days=min(max(int(lookback_days), 252), 366))
