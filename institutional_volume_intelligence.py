@@ -1,18 +1,18 @@
-"""HVQ and Pocket Pivot Volume scan for the NSE NFO-eligible universe."""
+"""HVQ and Pocket Pivot Volume scan for the authoritative FYERS 450-stock master."""
 from __future__ import annotations
 import time
 from datetime import datetime
 from zoneinfo import ZoneInfo
 import pandas as pd
 import streamlit as st
-from institutional_volume_data import load_nse_futures_master, fetch_nfo_stock_daily
+from institutional_volume_data import fetch_fyers_stock_daily
 
 
 @st.cache_data(ttl=21600, show_spinner=False)
 def _cached_stock_history(app_id: str, access_token: str, symbol: str):
     """Cache successful daily candles for six hours; never cache failed requests."""
     time.sleep(1.3)  # Stay within FYERS Standard-plan request limits on cache misses.
-    candles, error = fetch_nfo_stock_daily(app_id, access_token, symbol)
+    candles, error = fetch_fyers_stock_daily(app_id, access_token, symbol)
     if candles is None or candles.empty:
         raise RuntimeError(error or "No daily stock candles returned")
     return candles
@@ -69,7 +69,7 @@ def _volume_signals(frame: pd.DataFrame) -> tuple[bool, bool, str | None]:
 
 def render_institutional_volume_intelligence(app_id: str | None, access_token: str | None, micro_sectors: dict):
     st.markdown("## Institutional Volume Intelligence")
-    st.caption("NFO-eligible stocks · underlying NSE cash-market volume · HVQ + Pocket Pivot Volume")
+    st.caption("FYERS 450 master stocks · underlying NSE cash-market volume · HVQ + Pocket Pivot Volume")
     st.info(
         "HVQ: cash volume > 100,000 and a strict new 63-session volume record. "
         "PPV: up-close volume exceeds the highest down-day volume in the prior 10 sessions, "
@@ -83,22 +83,18 @@ def render_institutional_volume_intelligence(app_id: str | None, access_token: s
     if scan:
         # A manual refresh must bypass the six-hour successful-candle cache.
         _cached_stock_history.clear()
-        master, error = load_nse_futures_master()
-        if master.empty:
-            st.error(error or "NFO stock universe unavailable.")
-            return
-
         memberships, groups = {}, {}
-        for micro_name, (sector_name, symbols) in micro_sectors.items():
-            for item in symbols:
+        for micro_name, (sector_name, symbols_in_microsector) in micro_sectors.items():
+            for item in symbols_in_microsector:
                 key = str(item).replace(".NS", "").upper()
                 memberships.setdefault(key, []).append(str(micro_name))
                 groups.setdefault(key, []).append(str(sector_name))
 
-        symbols = list(dict.fromkeys(
-            str(value).replace(".NS", "").upper()
-            for value in master["_underlying"].tolist()
-        ))
+        # The FYERS 12-sector / 93-microsector master is the sole scan-universe source.
+        symbols = sorted(memberships)
+        if len(symbols) != 450:
+            st.error(f"Authoritative FYERS master must provide exactly 450 unique stocks; found {len(symbols)}.")
+            return
         rows, failures, insufficient = [], [], 0
         data_session_dates = []
         progress = st.progress(0.0, text="Checking underlying stock volumes…")
@@ -134,7 +130,7 @@ def render_institutional_volume_intelligence(app_id: str | None, access_token: s
             except Exception as exc:
                 failures.append({"Stock": symbol, "Reason": str(exc) or f"Fetch error ({exc.__class__.__name__})"})
 
-            progress.progress((idx + 1) / total, text=f"Checked {idx + 1}/{total} NFO stocks · {len(rows)} matches")
+            progress.progress((idx + 1) / total, text=f"Checked {idx + 1}/{total} FYERS 450 stocks · {len(rows)} matches")
 
         progress.empty()
         result = pd.DataFrame(
@@ -164,7 +160,7 @@ def render_institutional_volume_intelligence(app_id: str | None, access_token: s
         st.caption(
             f"Scan run: {st.session_state['ivi_compact_time']} · "
             f"Latest price-data session: {data_date or 'unavailable'}{data_status} · "
-            f"NFO stocks: {st.session_state['ivi_compact_universe']} · Qualifying stocks: {len(result)}"
+            f"FYERS 450 stocks: {st.session_state['ivi_compact_universe']} · Qualifying stocks: {len(result)}"
         )
         if result.empty:
             st.info("No stocks met either HVQ or PPV condition in the latest scan.")
