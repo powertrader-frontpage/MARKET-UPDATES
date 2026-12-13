@@ -493,13 +493,13 @@ def _sector_strength_columns(result: pd.DataFrame, sector_tickers: dict, micro_s
 
 def render_hourly_strength_screener(sector_tickers: dict, micro_sectors: dict):
     st.title("1-Hour Price–Volume Strength Screener")
-    st.caption("FYERS 422-stock master · Completed 60-minute candles only · Yahoo Finance intraday data · Research watchlist, not a buy signal")
+    st.caption("FYERS 450-stock master · Completed 60-minute candles only · Yahoo Finance intraday data · Research watchlist, not a buy signal")
     st.info("This page is independent of the weekly Stage 2 screener. It looks for hourly demand and momentum, including stocks that may still be in weekly Stage 1.")
 
     try:
         universe = _nse500_universe()
     except Exception as exc:
-        st.error("The Nifty 500 constituent list could not be fetched. The hourly scanner has stopped safely instead of crashing. Please retry shortly; the official Nifty Indices CSV and NSE API are both attempted. (" + str(exc) + ")")
+        st.error("The FYERS 450-stock master could not be loaded. The hourly scanner has stopped safely instead of using an external constituent list. (" + str(exc) + ")")
         return
 
     # Resolve the existing weekly Stage 1/Stage 2 universe BEFORE requesting
@@ -573,7 +573,7 @@ def render_hourly_strength_screener(sector_tickers: dict, micro_sectors: dict):
     result["RS Rank (1–99)"] = result["Symbol"].astype(str).map(rs_map)
     result = result[result["Weekly Stage"].isin(eligible_stages)].copy()
     if result.empty:
-        st.info("No NSE 500 stocks with a confirmed weekly Stage 1 or Stage 2 classification are available.")
+        st.info("No FYERS 450 stocks with a confirmed weekly Stage 1 or Stage 2 classification are available.")
         return
 
     latest = completed["Datetime"].max()
