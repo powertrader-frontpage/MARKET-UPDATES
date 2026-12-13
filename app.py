@@ -509,7 +509,7 @@ with st.sidebar:
         # FYERS 450 / breakout / turnaround results from session_state.
         for _key in (
             "fyers_rs_stage_results", "fyers_rs_stage_sectors",
-            "fyers_rs_stage_industries", "fyers_rs_stage_time",
+            "fyers_rs_stage_microsectors", "fyers_rs_stage_time",
             "fyers_rs_stage_epoch", "fyers_rs_stage_counts",
             "fyers_rs_stage_weeks", "fyers_rs_stage_price_date",
             "fyers_rs_stage_last_error",
@@ -3281,22 +3281,22 @@ if active_page == "Main Dashboard":
                     # belonging to micro-sectors currently classified as Leading.
                     st.subheader("Leading Microsector · Stage 2 B1/B2 Watchlist")
                     st.caption("Uses the existing FYERS 450 screener's completed-week Stage and base classifications. Only stocks mapped to a currently Leading microsector are shown. No additional EMA, volume or breakout filter is applied.")
-                    nse_stage_results = st.session_state.get("fyers_rs_stage_results", pd.DataFrame())
+                    fyers_stage_results = st.session_state.get("fyers_rs_stage_results", pd.DataFrame())
                     leading_micro_names = set(
                         micro_df.loc[micro_df["Zone"] == "Leading", "Micro sector"].astype(str)
                     )
                     micro_membership = pd.DataFrame(micro_stock_export_rows)
                     if (
-                        not nse_stage_results.empty
-                        and {"Symbol", "Stage", "Base Setup"}.issubset(nse_stage_results.columns)
+                        not fyers_stage_results.empty
+                        and {"Symbol", "Stage", "Base Setup"}.issubset(fyers_stage_results.columns)
                         and not micro_membership.empty
                     ):
                         micro_membership = micro_membership[
                             micro_membership["Micro sector"].astype(str).isin(leading_micro_names)
                         ][["Micro sector", "Group", "Stock", "Stock Rotation Zone", "Days in current zone", "Zone entry date", "1M vs NIFTY 500 (pp)", "3M vs NIFTY 500 (pp)"]].drop_duplicates()
-                        leading_stage2_bases = nse_stage_results[
-                            (nse_stage_results["Stage"] == "Stage 2 · Uptrend")
-                            & (nse_stage_results["Base Setup"].isin([
+                        leading_stage2_bases = fyers_stage_results[
+                            (fyers_stage_results["Stage"] == "Stage 2 · Uptrend")
+                            & (fyers_stage_results["Base Setup"].isin([
                                 "B1 · First base phase", "B2 · Second base phase"
                             ]))
                         ].copy()
@@ -4619,7 +4619,7 @@ if active_page == "Sector Leadership & Heatmap":
         st.caption("Measures participation separately from relative performance. Uses the authoritative FYERS 450 master universe and adjusted daily prices. Percentages are equal-weighted; missing histories are excluded rather than treated as weak.")
         @st.cache_data(ttl=900, show_spinner=False)
         def _breadth_intelligence_frame():
-            universe = fyers_rs_data._constituents()
+            universe = fyers_rs_data._fyers_universe()
             tickers = tuple(universe["Ticker"].astype(str).tolist())
             closes, highs, _, _ = fyers_rs_data._daily_ohlc(tickers)
             if closes is None or closes.empty:
@@ -4755,7 +4755,7 @@ if active_page == "Sector Leadership & Heatmap":
                 industry_stocks = breadth_universe[breadth_universe["Industry"].astype(str) == selected_industry].copy()
                 industry_stocks = industry_stocks.sort_values("1M vs FYERS 450 (pp)", ascending=False, na_position="last")
                 st.dataframe(industry_stocks[["Symbol", "Company", "Latest close", "Above 20 EMA", "Above 50 EMA", "Above 100 EMA", "Above 200 EMA", "1M vs FYERS 450 (pp)", "Near 20D high"]], use_container_width=True, hide_index=True)
-            st.download_button("Download FYERS 450 breadth CSV", breadth_universe.to_csv(index=False).encode("utf-8-sig"), file_name="nifty500_breadth_intelligence.csv", mime="text/csv", key="download_nifty500_breadth_intelligence")
+            st.download_button("Download FYERS 450 breadth CSV", breadth_universe.to_csv(index=False).encode("utf-8-sig"), file_name="fyers450_breadth_intelligence.csv", mime="text/csv", key="download_fyers450_breadth_intelligence")
 
     st.markdown("""<div style="font-size:clamp(26px,3.5vw,38px);font-weight:850;letter-spacing:-1px;line-height:1.15;margin:10px 0 8px;background:linear-gradient(90deg,#60a5fa,#a78bfa,#f472b6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">NIFTY 50 stock heatmap</div>""", unsafe_allow_html=True)
     st.caption("NIFTY 50 constituents only · Tile size is equal-weighted in this view · Green = positive daily change, red = negative daily change")
