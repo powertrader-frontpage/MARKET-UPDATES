@@ -6,12 +6,12 @@ Auto,Passenger Vehicles,Auto,4,"HYUNDAI.NS, M&M.NS, MARUTI.NS, TATAMOTORS.NS"
 Auto,Two-Wheeler Components,Auto,2,"ENDURANCE.NS, SUPRAJIT.NS"
 Auto,Two-Wheeler OEMs,Auto,4,"BAJAJ-AUTO.NS, EICHERMOT.NS, HEROMOTOCO.NS, TVSMOTOR.NS"
 Auto,Tyres,Auto,4,"APOLLOTYRE.NS, BALKRISIND.NS, CEATLTD.NS, MRF.NS"
-Consumption,Airlines & Aviation,Travel,1,"INDIGO.NS"
-Consumption,Apparel & Lifestyle,Consumer,1,"PAGEIND.NS"
-Consumption,Department Stores & Retail,Consumer,1,"DMART.NS"
+Consumption,Airlines & Aviation,Travel,1,INDIGO.NS
+Consumption,Apparel & Lifestyle,Consumer,1,PAGEIND.NS
+Consumption,Department Stores & Retail,Consumer,1,DMART.NS
 Consumption,Digital Commerce & Marketplaces,Consumer,6,"CARTRADE.NS, ETERNAL.NS, NYKAA.NS, SWIGGY.NS, TBOTEK.NS, URBANCO.NS"
 Consumption,Footwear,Consumer,4,"BATAINDIA.NS, CAMPUS.NS, METROBRAND.NS, RELAXO.NS"
-Consumption,Gaming,Niche,1,"NAZARA.NS"
+Consumption,Gaming,Niche,1,NAZARA.NS
 Consumption,Home Furnishings,Consumer,3,"HINDWAREAP.NS, TRIDENT.NS, WELSPUNLIV.NS"
 Consumption,Hotels & Resorts,Travel,5,"CHALET.NS, EIHOTEL.NS, INDHOTEL.NS, ITDC.NS, LEMONTREE.NS"
 Consumption,Jewellery,Consumer,5,"KALYANKJIL.NS, PNGJL.NS, SENCO.NS, THANGAMAYL.NS, TITAN.NS"
@@ -31,7 +31,7 @@ FMCG,Dairy,Consumer,4,"DODLA.NS, HATSUN.NS, HERITGFOOD.NS, PARAGMILK.NS"
 FMCG,Fertilizers & Agri Inputs,Agri,5,"CHAMBLFERT.NS, COROMANDEL.NS, FACT.NS, NFL.NS, RCF.NS"
 FMCG,Household & Personal Care,Consumer,6,"COLPAL.NS, CUPID.NS, DABUR.NS, GODREJCP.NS, HINDUNILVR.NS, MARICO.NS"
 FMCG,Packaged Foods,Consumer,6,"BIKAJI.NS, BRITANNIA.NS, GODREJAGRO.NS, NESTLEIND.NS, PATANJALI.NS, TATACONSUM.NS"
-FMCG,Seeds & Crop Science,Agri,1,"KSCL.NS"
+FMCG,Seeds & Crop Science,Agri,1,KSCL.NS
 FMCG,Sugar & Ethanol,Agri,5,"BALRAMCHIN.NS, DWARKESH.NS, EIDPARRY.NS, RENUKA.NS, TRIVENI.NS"
 FMCG,Tobacco & Allied,Consumer,3,"GODFRYPHLP.NS, ITC.NS, VSTIND.NS"
 Financial Services,Asset Management,Financials,4,"ABSLAMC.NS, HDFCAMC.NS, NAM-INDIA.NS, UTIAMC.NS"
