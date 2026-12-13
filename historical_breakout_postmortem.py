@@ -474,7 +474,7 @@ def render_historical_breakout_postmortem():
                 st.caption("Winner setup score is an exploratory 0–100 ranking of the B1 conditions; it is not a probability or a live buy signal.")
                 st.dataframe(summary, use_container_width=True, hide_index=True)
                 st.download_button("Download explosive winners study (CSV)", summary.to_csv(index=False).encode("utf-8"),
-                                   "nifty500_explosive_winners_b1_study.csv", "text/csv", key="download_six_stock_postmortem")
+                                   "fyers450_explosive_winners_b1_study.csv", "text/csv", key="download_six_stock_postmortem")
             with signature_tab:
                 st.markdown("**What was happening before the first qualifying B1?**")
                 st.caption("All pre-breakout measurements use price data available on or before the B1 week. Sector strength is the median return of current FYERS 450 master stocks classified in that sector; it is a research proxy, not a historical point-in-time sector index.")
@@ -490,7 +490,7 @@ def render_historical_breakout_postmortem():
                 available_cols = [col for col in signature_cols if col in summary.columns]
                 st.dataframe(summary[available_cols], use_container_width=True, hide_index=True)
                 st.download_button("Download pre-breakout signature (CSV)", summary[available_cols].to_csv(index=False).encode("utf-8"),
-                                   "nifty500_pre_breakout_signature.csv", "text/csv", key="download_pre_breakout_signature")
+                                   "fyers450_pre_breakout_signature.csv", "text/csv", key="download_pre_breakout_signature")
             with accumulation_tab:
                 st.markdown("**When did early accumulation clues first appear?**")
                 st.caption("Signals are measured over the 12 completed weeks before B1. These are exploratory historical clues, not entry triggers.")
@@ -500,7 +500,7 @@ def render_historical_breakout_postmortem():
                 early_available = [col for col in early_cols if col in summary.columns]
                 st.dataframe(summary[early_available], use_container_width=True, hide_index=True)
                 st.download_button("Download early accumulation timeline (CSV)", summary[early_available].to_csv(index=False).encode("utf-8"),
-                                   "nifty500_early_accumulation_timeline.csv", "text/csv", key="download_early_accumulation")
+                                   "fyers450_early_accumulation_timeline.csv", "text/csv", key="download_early_accumulation")
             with comparison_tab:
                 st.markdown("**Winner setup score · Winner vs failed B1**")
                 st.caption("The 0–100 setup score weights pre-B1 momentum (20), relative strength (25), price vs 30W average (15), 30W slope (15), proximity to prior 52W high (15), and base duration (10). It is an exploratory ranking score, NOT a calibrated probability. Winners: +100% in 26/52/78 weeks. Failed/weak: full 52-week observation and return below +30%. Retrospective cohorts, not a validated prediction test.")
@@ -510,7 +510,7 @@ def render_historical_breakout_postmortem():
                     cols = [x for x in ["Cohort","Symbol","B1 date","Prior 4W return %","Prior 8W return %","Prior 12W return %","Prior 13W excess vs NIFTY 500 (pp)","B1 vs 30W avg %","30W slope at B1 %","Prior 52W high gap %","Base duration (weeks)","Base range %","Breakout volume / 10W avg","Winner setup score / 100"] if x in wv.columns and x in fv.columns]
                     combined = pd.concat([wv[cols], fv[cols]], ignore_index=True)
                     st.dataframe(combined, use_container_width=True, hide_index=True)
-                    st.download_button("Download winner vs failed B1 comparison (CSV)", combined.to_csv(index=False).encode("utf-8"), "nifty500_winner_vs_failed_b1.csv", "text/csv", key="download_winner_failure_comparison")
+                    st.download_button("Download winner vs failed B1 comparison (CSV)", combined.to_csv(index=False).encode("utf-8"), "fyers450_winner_vs_failed_b1.csv", "text/csv", key="download_winner_failure_comparison")
                     metrics_cols = [x for x in cols if x not in ["Cohort","Symbol","B1 date"]]
                     st.dataframe(combined.groupby("Cohort")[metrics_cols].median().round(1), use_container_width=True)
                     score_gap = combined.groupby("Cohort")["Winner setup score / 100"].median() if "Winner setup score / 100" in combined else pd.Series(dtype=float)
@@ -523,7 +523,7 @@ def render_historical_breakout_postmortem():
             st.dataframe(filings, use_container_width=True, hide_index=True,
                          column_config={"Official source": st.column_config.LinkColumn("Official source")})
             st.download_button("Download winner NSE filings (CSV)", filings.to_csv(index=False).encode("utf-8"),
-                               "nifty500_b1_nse_filings.csv", "text/csv", key="download_six_stock_filings")
+                               "fyers450_b1_nse_filings.csv", "text/csv", key="download_six_stock_filings")
         elif not summary.empty:
             st.caption("Official NSE filing lookups are deferred so the price-history and pre-breakout analysis can finish quickly. The price study is complete; filings can be checked separately if needed.")
     else:
