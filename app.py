@@ -4462,6 +4462,13 @@ if active_page == "Sector Leadership & Heatmap":
         "Media": [("Sun TV", "SUNTV.NS"), ("Zee Entertainment", "ZEEL.NS"), ("PVR INOX", "PVRINOX.NS"), ("Network18", "NETWORK18.NS"), ("Nazara Technologies", "NAZARA.NS")],
         "Consumption": [("Trent", "TRENT.NS"), ("Titan", "TITAN.NS"), ("Eternal", "ETERNAL.NS"), ("Avenue Supermarts", "DMART.NS"), ("Bajaj Consumer", "BAJAJCON.NS"), ("Indian Hotels", "INDHOTEL.NS")],
     }
+    # Hard-coded display examples are intersected with the authoritative FYERS
+    # master before any stock price request or ranking is performed.
+    SECTOR_LEADING_STOCKS = {
+        sector: [(name, ticker) for name, ticker in picks
+                 if ticker.removesuffix(".NS") in FYERS_TICKER_TO_SECTOR]
+        for sector, picks in SECTOR_LEADING_STOCKS.items()
+    }
 
     if st.button("Load / refresh leading-sector rankings", key="load_leading_sector_rankings"):
         get_history.clear()
