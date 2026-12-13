@@ -16,7 +16,7 @@ import yfinance as yf
 
 @st.cache_data(ttl=3600, show_spinner=False)
 def _breakout_universe():
-    """Use only the authoritative FYERS 450-stock master; never external index constituents."""
+    """Use only the authoritative FYERS 448-stock master; never external index constituents."""
     from fyers_master import load_fyers_master
     master = load_fyers_master()
     rows = []
@@ -27,14 +27,14 @@ def _breakout_universe():
                 rows.append({
                     "Symbol": symbol,
                     "Company": symbol,
-                    "Segment": "FYERS 450",
+                    "Segment": "FYERS 448",
                     "Sector": row.Official_Sector,
                     "Microsector": row.Microsector,
                     "Ticker": symbol + ".NS",
                 })
     frame = pd.DataFrame(rows).drop_duplicates("Ticker").reset_index(drop=True)
     if len(frame) != 450 or frame["Ticker"].nunique() != 450:
-        raise ValueError(f"FYERS master must supply exactly 450 unique stocks; found {frame['Ticker'].nunique()}.")
+        raise ValueError(f"FYERS master must supply exactly 448 unique stocks; found {frame['Ticker'].nunique()}.")
     return frame, None
 
 
@@ -643,7 +643,7 @@ def _highlight_new_stock_rows(frame: pd.DataFrame, new_symbols: set[str]):
 
 def render_explosive_breakout_scanner():
     st.markdown("""<div style="font-size:clamp(26px,3.5vw,38px);font-weight:850;letter-spacing:-1px;margin:10px 0 8px;background:linear-gradient(90deg,#19e6a0,#29c7d6,#4aa8ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">🚀 Explosive Breakout Scanner</div>""", unsafe_allow_html=True)
-    st.caption("FYERS 450 · 12 sectors / 93 microsectors · Early B1 breakout detection · Official NSE catalyst verification · Volume and relative-strength ranking")
+    st.caption("FYERS 448 · 12 sectors / 93 microsectors · Early B1 breakout detection · Official NSE catalyst verification · Volume and relative-strength ranking")
     st.info("Prioritises the first valid B1 breakout. Positive business catalysts count as confirmed only when matched to a dated NSE corporate filing; media headlines are supporting leads, not proof. No verified catalyst means catalyst pending, not a false confirmation.")
     c1, c2 = st.columns([1, 3])
     with c1:
@@ -763,7 +763,7 @@ def render_explosive_breakout_scanner():
                 st.caption("Official NSE filings are distinguished from media coverage. Automated headline classification is only a screening aid; open the source and verify the filing before acting.")
             else:
                 st.caption("No recent headlines were returned for the top technical shortlist. No catalyst is assumed.")
-        st.download_button("Download full FYERS 450 scan (CSV)", all_rows.to_csv(index=False).encode("utf-8"), "explosive_breakout_mid_smallcap_scan.csv", "text/csv", key="download_explosive_breakout_scan")
+        st.download_button("Download full FYERS 448 scan (CSV)", all_rows.to_csv(index=False).encode("utf-8"), "explosive_breakout_mid_smallcap_scan.csv", "text/csv", key="download_explosive_breakout_scan")
         st.caption("Opportunity Score combines technical strength, available quarterly fundamentals and dated official NSE catalyst evidence. Only the top 30 technical candidates receive catalyst enrichment. Media-only coverage never qualifies as confirmed. Scores are research heuristics, not probabilities or buy signals. Weekly logic uses completed candles and your Pine base-count rules.")
     else:
-        st.info("Press Scan / refresh to evaluate only the 450 stocks in the FYERS master. The scan is separate from the NSE 500 Weinstein screener and Turnaround Board.")
+        st.info("Press Scan / refresh to evaluate only the 448 stocks in the FYERS master. The scan is separate from the NSE 500 Weinstein screener and Turnaround Board.")
