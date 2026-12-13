@@ -42,8 +42,8 @@ def _constituents():
                 "Ticker": symbol + ".NS",
             })
     universe = pd.DataFrame(records).drop_duplicates("Symbol").reset_index(drop=True)
-    if len(universe) != 422:
-        raise ValueError(f"FYERS master must provide exactly 422 unique stocks; found {len(universe)}.")
+    if len(universe) != 450:
+        raise ValueError(f"FYERS master must provide exactly 450 unique stocks; found {len(universe)}.")
     if universe["Sector"].nunique() != 12 or universe["Microsector"].nunique() != 93:
         raise ValueError("FYERS master must contain exactly 12 official sectors and 93 microsectors.")
     return universe
@@ -695,7 +695,7 @@ def render_nse500_screener():
     fyers_access_token = str(st.session_state.get("fyers_access_token", "") or "")
     with st.expander("FYERS Universe · Relative Strength & Weinstein Stage Screener", expanded=False):
         st.markdown("""<div style="font-size:clamp(24px,3vw,34px);font-weight:850;background:linear-gradient(90deg,#f97316,#facc15,#22c55e);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">FYERS Universe · Relative Strength & Weinstein Stage Screener</div>""", unsafe_allow_html=True)
-        st.markdown("**Find market leaders, fresh Stage 2 breakouts and sector/microsector participation across the 422 stocks in the official FYERS master.**")
+        st.markdown("**Find market leaders, fresh Stage 2 breakouts and sector/microsector participation across the 450 stocks in the official FYERS master.**")
         _fyers_state = _fyers_history_state()
         _fyers_cached_count = len(_fyers_state.get("frames", {}))
         if fyers_app_id and fyers_access_token:
@@ -707,7 +707,7 @@ def render_nse500_screener():
             st.caption("Data pipeline: Yahoo Finance fallback · Connect FYERS in the sidebar to enable the primary historical-data feed.")
 
         st.caption(
-            "RS is a 1–99 percentile rank using a 3M/6M/12M momentum blend versus the scanned FYERS 422-stock universe. "
+            "RS is a 1–99 percentile rank using a 3M/6M/12M momentum blend versus the scanned FYERS 450-stock universe. "
             "Weinstein stages match the supplied weekly Pine engine: 30-week SMA, two-week SMA slope and ATR(14) flatness. "
             "A fresh Stage 2 entry means the stock was Stage 1 in the previous completed week and is Stage 2 now."
         )
@@ -738,7 +738,7 @@ def render_nse500_screener():
             or session_data_expired
         )
         if needs_peer_rs_refresh:
-            with st.spinner("Loading the FYERS 422-stock screener and calculating sector/microsector-relative strength…"):
+            with st.spinner("Loading the FYERS 450-stock screener and calculating sector/microsector-relative strength…"):
                 try:
                     results, sectors, microsectors, universe_count, priced_count, current_week, previous_week, price_date = _calculate(fyers_app_id, fyers_access_token)
                     st.session_state["nse500_rs_stage_results"] = results
@@ -1055,7 +1055,7 @@ def render_nse500_screener():
             st.dataframe(sectors, use_container_width=True, hide_index=True, height=230)
 
             st.markdown("""<div style="font-size:22px;font-weight:800;background:linear-gradient(90deg,#a78bfa,#38bdf8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Microsector-level rotation · leaders and laggards</div>""", unsafe_allow_html=True)
-            st.caption("Microsectors ranked by median 4W/12W performance relative to the FYERS 422-stock universe, with Stage 2 participation and advancing-stock breadth. Uses completed weekly bars.")
+            st.caption("Microsectors ranked by median 4W/12W performance relative to the FYERS 450-stock universe, with Stage 2 participation and advancing-stock breadth. Uses completed weekly bars.")
             if isinstance(microsectors, pd.DataFrame) and not microsectors.empty:
                 industry_period = st.segmented_control("Microsector rotation ranking", ["4W", "12W"], default="12W", key="nse500_industry_rotation_period")
                 industry_metric = "4W RS vs FYERS universe (pp)" if industry_period == "4W" else "12W RS vs FYERS universe (pp)"
@@ -1154,7 +1154,7 @@ def render_nse500_screener():
                 "Weinstein stages remain based on completed weekly candles."
             )
         else:
-            st.info("Run the scan to calculate the FYERS 422-stock universe. The first run may take several minutes; no illustrative stock scores are substituted.")
+            st.info("Run the scan to calculate the FYERS 450-stock universe. The first run may take several minutes; no illustrative stock scores are substituted.")
         st.markdown(
             '<div style="display:flex;justify-content:center;margin:14px 0 4px;">'
             '<a href="#full-nse-500-stock-screener" '
