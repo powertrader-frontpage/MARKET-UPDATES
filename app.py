@@ -13,8 +13,8 @@ import requests
 import streamlit as st
 import streamlit.components.v1 as components
 import yfinance as yf
-import nse500_screener as nse500_data
-from nse500_screener import render_nse500_screener
+import fyers_relative_strength_weinstein as fyers_rs_data
+from fyers_relative_strength_weinstein import render_fyers_rs_screener
 from hourly_strength_screener import render_hourly_strength_screener
 from ranking_snapshot import save_ranking_snapshot_to_github
 from pathlib import Path
@@ -506,13 +506,13 @@ with st.sidebar:
         st.cache_data.clear()
         # Clear session-held scan tables as well as Streamlit's function caches.
         # Otherwise a global refresh can rerun the page while still rendering old
-        # NSE 500 / breakout / turnaround results from session_state.
+        # FYERS 450 / breakout / turnaround results from session_state.
         for _key in (
-            "nse500_rs_stage_results", "nse500_rs_stage_sectors",
-            "nse500_rs_stage_industries", "nse500_rs_stage_time",
-            "nse500_rs_stage_epoch", "nse500_rs_stage_counts",
-            "nse500_rs_stage_weeks", "nse500_rs_stage_price_date",
-            "nse500_rs_stage_last_error",
+            "fyers_rs_stage_results", "fyers_rs_stage_sectors",
+            "fyers_rs_stage_industries", "fyers_rs_stage_time",
+            "fyers_rs_stage_epoch", "fyers_rs_stage_counts",
+            "fyers_rs_stage_weeks", "fyers_rs_stage_price_date",
+            "fyers_rs_stage_last_error",
             "explosive_breakout_scan_data", "explosive_breakout_scan_time",
             "explosive_breakout_scan_epoch", "explosive_breakout_scan_version",
             "auto_turnaround_scan_results", "auto_turnaround_scan_time",
@@ -1261,58 +1261,6 @@ def get_main_index_history(ticker: str, period: str, interval: str, fyers_symbol
 
 # Keep the shared short-lived Yahoo history cache available across browser sessions.
 # Its existing 120-second TTL bounds data age; the manual Refresh ALL control still clears it.
-
-# Public-data universe used to make stock research less manual. Industry labels are static classifications,
-# while prices are fetched live from Yahoo Finance and must be verified against source timestamps.
-AUTO_UNIVERSE = {
-    "RELIANCE.NS": "Energy", "TCS.NS": "IT", "INFY.NS": "IT", "HCLTECH.NS": "IT",
-    "WIPRO.NS": "IT", "TECHM.NS": "IT", "HDFCBANK.NS": "Financials", "ICICIBANK.NS": "Financials",
-    "SBIN.NS": "Financials", "KOTAKBANK.NS": "Financials", "AXISBANK.NS": "Financials",
-    "BAJFINANCE.NS": "Financials", "BAJAJFINSV.NS": "Financials", "BHARTIARTL.NS": "Telecom",
-    "ITC.NS": "FMCG", "HINDUNILVR.NS": "FMCG", "NESTLEIND.NS": "FMCG", "TATAMOTORS.NS": "Auto",
-    "M&M.NS": "Auto", "MARUTI.NS": "Auto", "SUNPHARMA.NS": "Pharma", "DRREDDY.NS": "Pharma",
-    "CIPLA.NS": "Pharma", "LT.NS": "Industrials", "ULTRACEMCO.NS": "Cement", "TATASTEEL.NS": "Metals",
-    "JSWSTEEL.NS": "Metals", "NTPC.NS": "Utilities", "POWERGRID.NS": "Utilities", "ONGC.NS": "Energy",
-    "COALINDIA.NS": "Energy", "ASIANPAINT.NS": "Consumer", "TITAN.NS": "Consumer", "ADANIPORTS.NS": "Infrastructure",
-    "TRENT.NS": "Retail", "BEL.NS": "Industrials", "INDUSINDBK.NS": "Financials",
-}
-
-@st.cache_data(ttl=21600, show_spinner=False)
-def get_auto_universe(period: str = "2y") -> pd.DataFrame:
-    """Fetch actual daily OHLCV for a fixed large-cap universe; return empty data on source failure."""
-    tickers = list(AUTO_UNIVERSE)
-    try:
-        raw = yf.download(tickers, period=period, interval="1d", auto_adjust=False, group_by="ticker",
-                          threads=False, progress=False, actions=False)
-        if raw is None or raw.empty:
-            return pd.DataFrame()
-        rows=[]
-        for ticker in tickers:
-            try:
-                if isinstance(raw.columns, pd.MultiIndex):
-                    if ticker not in raw.columns.get_level_values(0):
-                        continue
-                    part=raw[ticker].copy()
-                else:
-                    part=raw.copy()
-                part=part.reset_index()
-                date_col="Date" if "Date" in part.columns else "Datetime"
-                if date_col not in part.columns or "Close" not in part.columns:
-                    continue
-                part=part.rename(columns={date_col:"Date"})
-                part["Date"]=pd.to_datetime(part["Date"],errors="coerce")
-                part["Symbol"]=ticker.replace(".NS","")
-                part["Industry"]=AUTO_UNIVERSE[ticker]
-                for c in ["Open","High","Low","Close","Volume"]:
-                    if c in part.columns: part[c]=pd.to_numeric(part[c],errors="coerce")
-                part=part.dropna(subset=["Date","Close"])
-                if not part.empty:
-                    rows.append(part[[c for c in ["Date","Symbol","Industry","Open","High","Low","Close","Volume"] if c in part.columns]])
-            except Exception:
-                continue
-        return pd.concat(rows,ignore_index=True) if rows else pd.DataFrame()
-    except Exception:
-        return pd.DataFrame()
 
 def get_news_rss(query: str, limit: int = 12) -> tuple[pd.DataFrame, str | None]:
     """Fetch public Google News RSS search results; headlines are attributed and never treated as verified causal explanations."""
@@ -2666,9 +2614,9 @@ if active_page == "Main Dashboard":
                 return {"Stocks measured":n,"Weekly positive breadth %":float(np.mean(positive)*100),"Weekly strong breadth %":float(np.mean(strong)*100),"Above 20 DMA %":float(np.mean(a20)*100),"Above 50 DMA %":float(np.mean(a50)*100),"20 DMA breadth change (pp)":float((np.mean(a20)-np.mean(p20))*100),"50 DMA breadth change (pp)":float((np.mean(a50)-np.mean(p50))*100)}
 
             st.markdown("---")
-            st.markdown("## NSE 500 · Relative Strength & Weinstein Stage Screener")
-            st.caption("NSE 500 Weinstein stages, Stage 2 quality, and confirmed daily breakout watch.")
-            render_nse500_screener()
+            st.markdown("## FYERS 450 · Relative Strength & Weinstein Stage Screener")
+            st.caption("FYERS 450 Weinstein stages, Stage 2 quality, and confirmed daily breakout watch.")
+            render_fyers_rs_screener()
 
             with st.expander("Sector rotation", expanded=False):
                 st.markdown("""<div style="font-size:clamp(24px,3vw,34px);font-weight:850;background:linear-gradient(90deg,#38bdf8,#818cf8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Sector rotation</div>""", unsafe_allow_html=True)
@@ -3329,11 +3277,11 @@ if active_page == "Main Dashboard":
                     except Exception as _matrix_error:
                         st.warning(f"Sector & Microsector Rotation Matrix could not be built: {type(_matrix_error).__name__}. Check the final 93-microsector master.")
 
-                    # Focused watchlist: NSE 500 Stage 2 stocks in B1/B2 bases,
+                    # Focused watchlist: FYERS 450 Stage 2 stocks in B1/B2 bases,
                     # belonging to micro-sectors currently classified as Leading.
                     st.subheader("Leading Microsector · Stage 2 B1/B2 Watchlist")
-                    st.caption("Uses the existing NSE 500 screener's completed-week Stage and base classifications. Only stocks mapped to a currently Leading microsector are shown. No additional EMA, volume or breakout filter is applied.")
-                    nse_stage_results = st.session_state.get("nse500_rs_stage_results", pd.DataFrame())
+                    st.caption("Uses the existing FYERS 450 screener's completed-week Stage and base classifications. Only stocks mapped to a currently Leading microsector are shown. No additional EMA, volume or breakout filter is applied.")
+                    nse_stage_results = st.session_state.get("fyers_rs_stage_results", pd.DataFrame())
                     leading_micro_names = set(
                         micro_df.loc[micro_df["Zone"] == "Leading", "Micro sector"].astype(str)
                     )
@@ -3396,9 +3344,9 @@ if active_page == "Main Dashboard":
                                 key="download_leading_microsector_stage2_b1_b2",
                             )
                         else:
-                            st.info("No NSE 500 Stage 2 B1/B2 stocks currently belong to a Leading microsector.")
+                            st.info("No FYERS 450 Stage 2 B1/B2 stocks currently belong to a Leading microsector.")
                     else:
-                        st.info("The NSE 500 screener results or microsector constituent data are not available yet. Refresh the relevant data and this watchlist will populate automatically.")
+                        st.info("The FYERS 450 screener results or microsector constituent data are not available yet. Refresh the relevant data and this watchlist will populate automatically.")
 
                     # Dual-confirmation stock-strength scan: sector assignments come from the same final master.
                     microsector_to_main_sector = dict(zip(FYERS_MASTER["Microsector"], FYERS_MASTER["Official_Sector"]))
@@ -3682,7 +3630,7 @@ if active_page == "Main Dashboard":
                             key="daily_resilience_stock_sector"
                         )
                         stock_rows = []
-                        stage_results_for_resilience = st.session_state.get("nse500_rs_stage_results", pd.DataFrame())
+                        stage_results_for_resilience = st.session_state.get("fyers_rs_stage_results", pd.DataFrame())
                         stage2_lookup = {}
                         if isinstance(stage_results_for_resilience, pd.DataFrame) and {"Symbol", "Stage", "Base Setup"}.issubset(stage_results_for_resilience.columns):
                             stage2_frame = stage_results_for_resilience[
@@ -3795,11 +3743,11 @@ if active_page == "Main Dashboard":
                     # and no changes to the established rotation or screener calculations.
                     st.markdown("---")
                     st.markdown("## Combined Strength & Breakout Radar")
-                    st.caption("Ranks unique stocks using daily relative strength, 1M/3M relative performance, microsector and broad-sector zones, daily/weekly 200 EMA position, volume confirmation and the existing NSE 500 Stage 2 B1/B2 results. This is a research ranking, not a buy signal.")
+                    st.caption("Ranks unique stocks using daily relative strength, 1M/3M relative performance, microsector and broad-sector zones, daily/weekly 200 EMA position, volume confirmation and the existing FYERS 450 Stage 2 B1/B2 results. This is a research ranking, not a buy signal.")
 
                     radar_source = pd.DataFrame(micro_stock_export_rows)
                     radar_rows = []
-                    radar_stage_frame = st.session_state.get("nse500_rs_stage_results", pd.DataFrame())
+                    radar_stage_frame = st.session_state.get("fyers_rs_stage_results", pd.DataFrame())
                     radar_stage_lookup = {}
                     if isinstance(radar_stage_frame, pd.DataFrame) and {"Symbol", "Stage", "Base Setup"}.issubset(radar_stage_frame.columns):
                         radar_stage_valid = radar_stage_frame[
@@ -4040,7 +3988,7 @@ if active_page == "Main Dashboard":
                                 "- Weekly 200 EMA position: 15 points (preferred 0–8% above EMA)\n"
                                 "- Daily 200 EMA confirmation: 8 points\n"
                                 "- Volume vs prior 20-day average: 10 points\n"
-                                "- NSE 500 Stage 2 B1/B2 confirmation: 10 points\n\n"
+                                "- FYERS 450 Stage 2 B1/B2 confirmation: 10 points\n\n"
                                 "Unavailable inputs receive zero points; they are not estimated. The score is a transparent ranking aid, not a probability of profit."
                             )
                     else:
@@ -4666,23 +4614,23 @@ if active_page == "Sector Leadership & Heatmap":
             else:
                 st.info("Weekly sector momentum is temporarily unavailable because usable 3-month daily history was not returned.")
             
-    with st.expander("Breadth Intelligence · NIFTY 500, sectors & micro-sectors", expanded=False):
+    with st.expander("Breadth Intelligence · FYERS 450, sectors & micro-sectors", expanded=False):
         st.markdown("### Breadth Intelligence")
-        st.caption("Measures participation separately from relative performance. Uses the official NIFTY 500 constituent list and adjusted daily prices. Percentages are equal-weighted; missing histories are excluded rather than treated as weak.")
+        st.caption("Measures participation separately from relative performance. Uses the authoritative FYERS 450 master universe and adjusted daily prices. Percentages are equal-weighted; missing histories are excluded rather than treated as weak.")
         @st.cache_data(ttl=900, show_spinner=False)
         def _breadth_intelligence_frame():
-            universe = nse500_data._constituents()
+            universe = fyers_rs_data._constituents()
             tickers = tuple(universe["Ticker"].astype(str).tolist())
-            closes, highs, _, _ = nse500_data._daily_ohlc(tickers)
+            closes, highs, _, _ = fyers_rs_data._daily_ohlc(tickers)
             if closes is None or closes.empty:
-                return pd.DataFrame(), "NIFTY 500 daily price history is unavailable."
+                return pd.DataFrame(), "FYERS 450 daily price history is unavailable."
             closes = closes.apply(pd.to_numeric, errors="coerce").sort_index()
             daily_returns = closes.pct_change(fill_method=None)
             benchmark_returns = daily_returns.mean(axis=1, skipna=True).fillna(0.0)
             benchmark = (1.0 + benchmark_returns).cumprod() * 100.0
             benchmark = benchmark.dropna()
             if benchmark.empty:
-                return pd.DataFrame(), "A usable equal-weight NIFTY 500 benchmark could not be calculated."
+                return pd.DataFrame(), "A usable equal-weight FYERS 450 benchmark could not be calculated."
             records = []
             for _, item in universe.iterrows():
                 ticker = item["Ticker"]
@@ -4708,18 +4656,18 @@ if active_page == "Sector Leadership & Heatmap":
                 if len(aligned) >= 22:
                     stock_return = (float(aligned["stock"].iloc[-1]) / float(aligned["stock"].iloc[-22]) - 1) * 100
                     benchmark_return = (float(aligned["benchmark"].iloc[-1]) / float(aligned["benchmark"].iloc[-22]) - 1) * 100
-                    row["1M vs NIFTY 500 (pp)"] = stock_return - benchmark_return
-                    row["Outperforming NIFTY 500"] = stock_return > benchmark_return
+                    row["1M vs FYERS 450 (pp)"] = stock_return - benchmark_return
+                    row["Outperforming FYERS 450"] = stock_return > benchmark_return
                 else:
-                    row["1M vs NIFTY 500 (pp)"] = np.nan
-                    row["Outperforming NIFTY 500"] = np.nan
+                    row["1M vs FYERS 450 (pp)"] = np.nan
+                    row["Outperforming FYERS 450"] = np.nan
                 prior_20_close_high = series.iloc[-21:-1].max() if len(series) >= 21 else np.nan
                 row["Fresh 20D closing high"] = bool(latest >= float(prior_20_close_high)) if pd.notna(prior_20_close_high) else np.nan
                 recent_high = highs[ticker].dropna().tail(20).max() if highs is not None and not highs.empty and ticker in highs.columns else np.nan
                 row["Near 20D high"] = bool(latest >= float(recent_high) * 0.995) if pd.notna(recent_high) and recent_high else np.nan
                 records.append(row)
             return pd.DataFrame(records), None
-        with st.spinner("Calculating NIFTY 500 breadth from constituent histories…"):
+        with st.spinner("Calculating FYERS 450 breadth from constituent histories…"):
             breadth_universe, breadth_error = _breadth_intelligence_frame()
         if breadth_error:
             st.warning(breadth_error)
@@ -4734,7 +4682,7 @@ if active_page == "Sector Leadership & Heatmap":
                     "Above 20 EMA %": "Above 20 EMA", "Above 50 EMA %": "Above 50 EMA",
                     "Above 100 EMA %": "Above 100 EMA", "Above 200 EMA %": "Above 200 EMA",
                     "Positive 1W %": "Positive 1W", "Positive 1M %": "Positive 1M",
-                    "Outperforming NIFTY 500 %": "Outperforming NIFTY 500",
+                    "Outperforming FYERS 450 %": "Outperforming FYERS 450",
                     "Fresh 20D closing highs %": "Fresh 20D closing high",
                     "Near 20D high %": "Near 20D high",
                 }
@@ -4744,21 +4692,21 @@ if active_page == "Sector Leadership & Heatmap":
                 out["Advances 1W"] = int(frame["Positive 1W"].fillna(False).sum())
                 out["Declines 1W"] = int(frame["Negative 1W"].fillna(False).sum())
                 out["Advance / Decline ratio 1W"] = out["Advances 1W"] / out["Declines 1W"] if out["Declines 1W"] else np.inf if out["Advances 1W"] else np.nan
-                out["Average 1M relative return (pp)"] = pd.to_numeric(frame["1M vs NIFTY 500 (pp)"], errors="coerce").mean()
+                out["Average 1M relative return (pp)"] = pd.to_numeric(frame["1M vs FYERS 450 (pp)"], errors="coerce").mean()
                 out["Breadth vs RS quadrant"] = (
-                    "Broad leadership" if pd.notna(out["Above 50 EMA %"]) and out["Above 50 EMA %"] >= 60 and pd.notna(out["Outperforming NIFTY 500 %"]) and out["Outperforming NIFTY 500 %"] >= 50
+                    "Broad leadership" if pd.notna(out["Above 50 EMA %"]) and out["Above 50 EMA %"] >= 60 and pd.notna(out["Outperforming FYERS 450 %"]) and out["Outperforming FYERS 450 %"] >= 50
                     else "Participation, weak RS" if pd.notna(out["Above 50 EMA %"]) and out["Above 50 EMA %"] >= 60
-                    else "Narrow leadership" if pd.notna(out["Outperforming NIFTY 500 %"]) and out["Outperforming NIFTY 500 %"] >= 50
+                    else "Narrow leadership" if pd.notna(out["Outperforming FYERS 450 %"]) and out["Outperforming FYERS 450 %"] >= 50
                     else "Weak participation"
                 )
                 return out
-            overall = _breadth_summary(breadth_universe, "NIFTY 500")
+            overall = _breadth_summary(breadth_universe, "FYERS 450")
             metric_cols = st.columns(4)
             for col, key, label in zip(metric_cols, ["Above 20 EMA %", "Above 50 EMA %", "Above 100 EMA %", "Above 200 EMA %"], ["Above 20 EMA", "Above 50 EMA", "Above 100 EMA", "Above 200 EMA"]):
                 value = overall.get(key, np.nan)
                 col.metric(label, f"{value:.1f}%" if pd.notna(value) else "—", f"{overall['Stocks measured']} stocks")
-            st.caption(f"Equal-weighted NIFTY 500 breadth · {breadth_universe['Price date'].mode().iloc[0]} · {overall['Outperforming NIFTY 500 %']:.1f}% outperforming the equal-weight benchmark over 1 month · {overall['Near 20D high %']:.1f}% near 20-day highs.")
-            st.markdown("**NIFTY 500 participation and leadership snapshot**")
+            st.caption(f"Equal-weighted FYERS 450 breadth · {breadth_universe['Price date'].mode().iloc[0]} · {overall['Outperforming FYERS 450 %']:.1f}% outperforming the equal-weight benchmark over 1 month · {overall['Near 20D high %']:.1f}% near 20-day highs.")
+            st.markdown("**FYERS 450 participation and leadership snapshot**")
             overall_view = pd.DataFrame([overall]).drop(columns=["Name"])
             st.dataframe(overall_view, use_container_width=True, hide_index=True)
             def _group_breadth(frame, group_col):
@@ -4774,12 +4722,12 @@ if active_page == "Sector Leadership & Heatmap":
             industry_breadth = _group_breadth(breadth_universe, "Industry")
             st.markdown("**Sector breadth vs relative strength**")
             if not sector_breadth.empty:
-                sector_breadth = sector_breadth.sort_values(["Above 50 EMA %", "Outperforming NIFTY 500 %"], ascending=False, na_position="last")
+                sector_breadth = sector_breadth.sort_values(["Above 50 EMA %", "Outperforming FYERS 450 %"], ascending=False, na_position="last")
                 st.dataframe(sector_breadth, use_container_width=True, hide_index=True)
-                sector_scatter = px.scatter(sector_breadth, x="Above 50 EMA %", y="Outperforming NIFTY 500 %", size="Stocks measured", color="Breadth vs RS quadrant", hover_name="Name", hover_data=["Average 1M relative return (pp)", "Above 200 EMA %"], title="Sector breadth vs relative strength · high breadth does not automatically mean leadership", template="plotly_white")
+                sector_scatter = px.scatter(sector_breadth, x="Above 50 EMA %", y="Outperforming FYERS 450 %", size="Stocks measured", color="Breadth vs RS quadrant", hover_name="Name", hover_data=["Average 1M relative return (pp)", "Above 200 EMA %"], title="Sector breadth vs relative strength · high breadth does not automatically mean leadership", template="plotly_white")
                 sector_scatter.add_vline(x=60, line_dash="dash", line_color="#64748b")
                 sector_scatter.add_hline(y=50, line_dash="dash", line_color="#64748b")
-                sector_scatter.update_layout(height=470, xaxis_title="Constituents above 50 EMA (%)", yaxis_title="Constituents outperforming NIFTY 500 over 1M (%)")
+                sector_scatter.update_layout(height=470, xaxis_title="Constituents above 50 EMA (%)", yaxis_title="Constituents outperforming FYERS 450 over 1M (%)")
                 st.plotly_chart(sector_scatter, use_container_width=True, config={"displaylogo": False}, key="breadth_sector_rs_quadrant")
             st.markdown("**Micro-sector breadth vs relative strength**")
             micro_breadth_rows = []
@@ -4791,23 +4739,23 @@ if active_page == "Sector Leadership & Heatmap":
                     micro_breadth_rows.append(summary)
             micro_breadth_intel = pd.DataFrame(micro_breadth_rows)
             if not micro_breadth_intel.empty:
-                micro_breadth_intel = micro_breadth_intel.sort_values(["Above 50 EMA %", "Outperforming NIFTY 500 %"], ascending=False, na_position="last")
+                micro_breadth_intel = micro_breadth_intel.sort_values(["Above 50 EMA %", "Outperforming FYERS 450 %"], ascending=False, na_position="last")
                 st.dataframe(micro_breadth_intel, use_container_width=True, hide_index=True)
-                micro_scatter = px.scatter(micro_breadth_intel, x="Above 50 EMA %", y="Outperforming NIFTY 500 %", size="Stocks measured", color="Breadth vs RS quadrant", hover_name="Name", hover_data=["Group", "Average 1M relative return (pp)", "Above 200 EMA %"], title="Micro-sector breadth vs relative strength", template="plotly_white")
+                micro_scatter = px.scatter(micro_breadth_intel, x="Above 50 EMA %", y="Outperforming FYERS 450 %", size="Stocks measured", color="Breadth vs RS quadrant", hover_name="Name", hover_data=["Group", "Average 1M relative return (pp)", "Above 200 EMA %"], title="Micro-sector breadth vs relative strength", template="plotly_white")
                 micro_scatter.add_vline(x=60, line_dash="dash", line_color="#64748b")
                 micro_scatter.add_hline(y=50, line_dash="dash", line_color="#64748b")
-                micro_scatter.update_layout(height=520, xaxis_title="Constituents above 50 EMA (%)", yaxis_title="Constituents outperforming NIFTY 500 over 1M (%)")
+                micro_scatter.update_layout(height=520, xaxis_title="Constituents above 50 EMA (%)", yaxis_title="Constituents outperforming FYERS 450 over 1M (%)")
                 st.plotly_chart(micro_scatter, use_container_width=True, config={"displaylogo": False}, key="breadth_micro_rs_quadrant")
             else:
-                st.info("No micro-sector baskets currently have at least three NIFTY 500 constituents with sufficient history.")
+                st.info("No micro-sector baskets currently have at least three FYERS 450 constituents with sufficient history.")
             st.markdown("**Industry drill-down**")
             if not industry_breadth.empty:
                 industry_options = sorted(industry_breadth["Name"].astype(str).tolist())
                 selected_industry = st.selectbox("Choose an industry", industry_options, key="breadth_industry_drilldown")
                 industry_stocks = breadth_universe[breadth_universe["Industry"].astype(str) == selected_industry].copy()
-                industry_stocks = industry_stocks.sort_values("1M vs NIFTY 500 (pp)", ascending=False, na_position="last")
-                st.dataframe(industry_stocks[["Symbol", "Company", "Latest close", "Above 20 EMA", "Above 50 EMA", "Above 100 EMA", "Above 200 EMA", "1M vs NIFTY 500 (pp)", "Near 20D high"]], use_container_width=True, hide_index=True)
-            st.download_button("Download NIFTY 500 breadth CSV", breadth_universe.to_csv(index=False).encode("utf-8-sig"), file_name="nifty500_breadth_intelligence.csv", mime="text/csv", key="download_nifty500_breadth_intelligence")
+                industry_stocks = industry_stocks.sort_values("1M vs FYERS 450 (pp)", ascending=False, na_position="last")
+                st.dataframe(industry_stocks[["Symbol", "Company", "Latest close", "Above 20 EMA", "Above 50 EMA", "Above 100 EMA", "Above 200 EMA", "1M vs FYERS 450 (pp)", "Near 20D high"]], use_container_width=True, hide_index=True)
+            st.download_button("Download FYERS 450 breadth CSV", breadth_universe.to_csv(index=False).encode("utf-8-sig"), file_name="nifty500_breadth_intelligence.csv", mime="text/csv", key="download_nifty500_breadth_intelligence")
 
     st.markdown("""<div style="font-size:clamp(26px,3.5vw,38px);font-weight:850;letter-spacing:-1px;line-height:1.15;margin:10px 0 8px;background:linear-gradient(90deg,#60a5fa,#a78bfa,#f472b6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">NIFTY 50 stock heatmap</div>""", unsafe_allow_html=True)
     st.caption("NIFTY 50 constituents only · Tile size is equal-weighted in this view · Green = positive daily change, red = negative daily change")
@@ -4954,9 +4902,9 @@ if active_page == "Stock Selection Engine":
             if _zones[-1]:
                 _selection_sector_rows.append({"Sector": _sector_name, "Current zone": _zones[-1], "Days in current zone": _zone_days, "Zone entry date": _zone_entry})
 
-        # Microsector and constituent-stock zones use the existing NIFTY 500-relative 1M/3M model.
+        # Microsector and constituent-stock zones use the existing FYERS 450-relative 1M/3M model.
         if _bench500.empty:
-            _selection_warnings.append("NIFTY 500 benchmark history unavailable; stock and microsector zones cannot be confirmed.")
+            _selection_warnings.append("FYERS 450 benchmark history unavailable; stock and microsector zones cannot be confirmed.")
         else:
             for _micro_name, (_group, _members) in MICRO_SECTORS.items():
                 _member_series, _member_rows = [], []
@@ -5750,7 +5698,7 @@ if active_page == "Research Tools":
     with st.expander("Scan small-cap / mid-cap turnaround stocks", expanded=False):
         st.write("Scans only the 450 stocks in the FYERS master, with sector and microsector classifications from that file. Research watchlist only, not a buy signal.")
         segment_choice = st.multiselect("Segments to scan", ["Mid-cap", "Small-cap"], default=["Mid-cap", "Small-cap"], key="turnaround_segments")
-        st.caption("Fundamentals: Yahoo Finance quarterly income statements · Constituents: Nifty Indices CSV lists · Cached for up to 6 hours. Initial scans may take a few minutes.")
+        st.caption("Fundamentals: Yahoo Finance quarterly income statements · Universe: authoritative FYERS 450 master · Cached for up to 6 hours. Initial scans may take a few minutes.")
         auto_turnaround_scan = st.checkbox(
             "Automatically refresh turnaround scan when dashboard refreshes",
             value=False,
