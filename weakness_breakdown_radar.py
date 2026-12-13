@@ -10,59 +10,8 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 
-OFFICIAL_SECTOR_INDEX_FILES = {
-    "Auto": "ind_niftyautolist.csv", "Bank": "ind_niftybanklist.csv",
-    "Chemicals": "ind_niftyChemicals_list.csv", "Financial Services": "ind_niftyfinancelist.csv",
-    "FMCG": "ind_niftyfmcglist.csv", "Healthcare": "ind_niftyhealthcarelist.csv",
-    "IT": "ind_niftyitlist.csv", "Media": "ind_niftymedialist.csv",
-    "Metal": "ind_niftymetallist.csv", "Pharma": "ind_niftypharmalist.csv",
-    "Private Bank": "ind_nifty_privatebanklist.csv", "PSU Bank": "ind_niftypsubanklist.csv",
-    "Realty": "ind_niftyrealtylist.csv", "Consumer Durables": "ind_niftyconsumerdurableslist.csv",
-    "Oil & Gas": "ind_niftyoilgaslist.csv", "Power": "ind_niftypowerlist.csv",
-    "Capital Goods": "ind_niftycapitalgoodslist.csv", "Cement": "ind_niftycementlist.csv",
-    "Construction": "ind_niftyconstructionlist.csv", "Telecommunications": "ind_niftytelecomlist.csv",
-    "Nifty500 Healthcare": "ind_nifty500Healthcare_list.csv",
-    "MidSmall Financial Services": "ind_niftymidsmallfinancailservice_list.csv",
-    "MidSmall Healthcare": "ind_niftymidsmallhealthcare_list.csv",
-    "MidSmall IT & Telecom": "ind_niftymidsmallitAndtelecom_list.csv",
-}
-
-
-def _read_official_constituent_csv(content):
-    """Parse Nifty constituent CSVs despite BOMs, encoding and delimiter variations."""
-    last_error = None
-    for encoding in ("utf-8-sig", "utf-8", "cp1252", "latin1"):
-        try:
-            frame = pd.read_csv(pd.io.common.BytesIO(content), encoding=encoding, sep=None, engine="python")
-            frame.columns = [str(c).replace("\\ufeff", "").strip() for c in frame.columns]
-            symbol_col = next((c for c in frame.columns if c.strip().lower() in {"symbol", "ticker"}), None)
-            if symbol_col:
-                return frame, symbol_col
-        except Exception as exc:
-            last_error = exc
-    raise ValueError(f"Could not parse a recognised Symbol column ({type(last_error).__name__ if last_error else 'unknown'})")
-
-
-@st.cache_data(ttl=86400, show_spinner=False)
-def _official_sector_universe():
-    baskets, errors = {}, []
-    base = "https://www.niftyindices.com/IndexConstituent/"
-    for sector, filename in OFFICIAL_SECTOR_INDEX_FILES.items():
-        try:
-            response = requests.get(base + filename,
-                headers={"User-Agent": "Mozilla/5.0", "Accept": "text/csv,*/*", "Referer": "https://www.niftyindices.com/"},
-                timeout=15)
-            response.raise_for_status()
-            frame, col = _read_official_constituent_csv(response.content)
-            values = sorted({str(v).strip().upper() + ".NS" for v in frame[col].dropna()
-                             if str(v).strip() and str(v).strip().lower() != "nan"})
-            if values:
-                baskets["Nifty " + sector] = values
-            else:
-                errors.append(sector + ": parsed file but no symbols were found")
-        except Exception as exc:
-            errors.append(sector + ": " + str(exc)[:120])
-    return baskets, errors
+# Sector and microsector stock membership is derived only from fyers_master.py.
+# Official index constituent CSVs are intentionally not loaded as stock-universe sources.
 
 @st.cache_data(ttl=900, show_spinner=False)
 def _fyers_daily_history(app_id, access_token, fyers_symbol, days=1900):
@@ -459,7 +408,7 @@ def render_weakness_breakdown_radar(sector_stocks, sector_tickers, fyers_session
         micro_display = micro_df.copy()
         micro_display["_order"] = micro_display["Zone"].map(zone_order).fillna(4)
         micro_display = micro_display.sort_values(["_order", "1M RS vs NIFTY 500 (pp)"], ascending=[True, True]).drop(columns="_order")
-        st.caption("Uses the shared MICRO_SECTORS baskets and Main Dashboard NIFTY 500 relative-strength zones. Weak = Lagging or Weakening. For stocks with multiple microsector memberships, every mapped microsector must be weak; mixed or insufficient memberships do not qualify.")
+        st.caption("Uses the shared FYERS master microsector baskets and the NIFTY 500 index only as a benchmark. Weak = Lagging or Weakening. For stocks with multiple microsector memberships, every mapped microsector must be weak; mixed or insufficient memberships do not qualify.")
         st.dataframe(micro_display, use_container_width=True, hide_index=True)
         st.download_button("⬇ Download microsector weakness ranking", micro_display.to_csv(index=False).encode("utf-8-sig"), "weak_microsector_ranking.csv", "text/csv", key="weak_microsector_csv")
     st.markdown("### 3. Weak F&O Stocks")
