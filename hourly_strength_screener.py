@@ -493,7 +493,7 @@ def _sector_strength_columns(result: pd.DataFrame, sector_tickers: dict, micro_s
 
 def render_hourly_strength_screener(sector_tickers: dict, micro_sectors: dict):
     st.title("1-Hour Price–Volume Strength Screener")
-    st.caption("NSE 500 · Completed 60-minute candles only · Yahoo Finance intraday data · Research watchlist, not a buy signal")
+    st.caption("FYERS 422-stock master · Completed 60-minute candles only · Yahoo Finance intraday data · Research watchlist, not a buy signal")
     st.info("This page is independent of the weekly Stage 2 screener. It looks for hourly demand and momentum, including stocks that may still be in weekly Stage 1.")
 
     try:
@@ -514,24 +514,24 @@ def render_hourly_strength_screener(sector_tickers: dict, micro_sectors: dict):
         stage_map, rs_map = _weekly_stage_and_rs_lookup(fyers_app_id, fyers_access_token)
     except Exception as exc:
         stage_map, rs_map = {}, {}
-        st.warning(f"Weekly stage / RS context is temporarily unavailable. Hourly download is paused to avoid fetching an unfiltered NSE 500 universe. ({type(exc).__name__})")
+        st.warning(f"Weekly stage / RS context is temporarily unavailable. Hourly download is paused to avoid fetching an unfiltered FYERS master universe. ({type(exc).__name__})")
     eligible_stages = ["Stage 1 · Base", "Stage 2 · Uptrend"]
     if not stage_map:
-        st.info("Weekly Stage 1/Stage 2 data is not available yet. Load the weekly NSE 500 screener first, then return here.")
+        st.info("Weekly Stage 1/Stage 2 data is not available yet. Load the weekly FYERS screener first, then return here.")
         return
 
     eligible_symbols = {symbol for symbol, stage in stage_map.items() if stage in eligible_stages}
     eligible_universe = universe[universe["Symbol"].astype(str).isin(eligible_symbols)].copy()
     tickers = tuple(eligible_universe["Ticker"].dropna().astype(str).unique())
     if not tickers:
-        st.info("No NSE 500 stocks currently have a confirmed weekly Stage 1 or Stage 2 classification.")
+        st.info("No FYERS master stocks currently have a confirmed weekly Stage 1 or Stage 2 classification.")
         return
 
     refresh = st.button("↻ Refresh hourly data", key="hourly_strength_refresh")
     if refresh:
         _download_hourly.clear()
 
-    with st.spinner(f"Loading completed 1-hour candles for {len(tickers)} weekly Stage 1/2 stocks (from NSE 500)…"):
+    with st.spinner(f"Loading completed 1-hour candles for {len(tickers)} weekly Stage 1/2 stocks (from FYERS master)…"):
         data, failures = _download_hourly(tickers)
     if data.empty:
         st.error("No usable hourly OHLCV data was returned. The source may be temporarily unavailable or throttling requests. No sample data is shown.")
@@ -542,7 +542,7 @@ def render_hourly_strength_screener(sector_tickers: dict, micro_sectors: dict):
         st.warning("No completed hourly candles are available yet. Check again after the next hourly candle closes.")
         return
 
-    lookup = eligible_universe.set_index("Ticker")[["Symbol", "Company", "Sector", "Industry"]].to_dict("index")
+    lookup = eligible_universe.set_index("Ticker")[["Symbol", "Company", "Sector", "Microsector"]].to_dict("index")
     rows = []
     for ticker, group in completed.groupby("Ticker", sort=False):
         metrics = _classify_symbol(group)
@@ -550,7 +550,7 @@ def render_hourly_strength_screener(sector_tickers: dict, micro_sectors: dict):
             continue
         meta = lookup.get(ticker, {})
         rows.append({"Symbol": meta.get("Symbol", ticker), "Company": meta.get("Company", ""),
-                     "Sector": meta.get("Sector", "Unclassified"), "Industry": meta.get("Industry", "Unclassified"),
+                     "Sector": meta.get("Sector", "Unclassified"), "Microsector": meta.get("Microsector", "Unclassified"),
                      **metrics})
     result = pd.DataFrame(rows)
     if result.empty:
@@ -720,8 +720,8 @@ def render_hourly_strength_screener(sector_tickers: dict, micro_sectors: dict):
     sector_summary = sector_summary.sort_values(["Strong", "Emerging", "Stocks"], ascending=False)
     st.caption(
         "Stocks = eligible hourly-screened stocks in each sector. Strong and Emerging count the corresponding hourly signals. "
-        "Sector strength uses tracked sector indices where available. Other industry groups use the median 1M/3M return "
-        "of their available hourly-universe constituents versus NIFTY 500; at least three constituents with sufficient history are required. "
+        "Sector strength uses tracked sector indices where available. Other microsectors use the median 1M/3M return "
+        "of their available hourly-universe constituents versus FYERS master universe; at least three constituents with sufficient history are required. "
         "Insufficient Data means that minimum was not met. This context does not filter stocks or change hourly stock rankings."
     )
 
