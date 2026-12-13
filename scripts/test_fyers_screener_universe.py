@@ -38,6 +38,12 @@ def main():
     assert "fyers_relative_strength_weinstein" in app_source
     assert not (ROOT / "nse500_screener.py").exists()
 
+    ivi_source = (ROOT / "institutional_volume_intelligence.py").read_text(encoding="utf-8")
+    volume_data_source = (ROOT / "institutional_volume_data.py").read_text(encoding="utf-8")
+    assert "load_nse_futures_master" not in ivi_source
+    assert "FYERS_FO_MASTER_URL" not in volume_data_source
+    assert "symbols = sorted(memberships)" in ivi_source
+
     print("FYERS WEINSTEIN UNIVERSE REGRESSION: PASS")
     print("450 unique stocks · 12 official sectors · 93 microsectors")
     print("Screener memberships exactly match the authoritative master CSV.")
