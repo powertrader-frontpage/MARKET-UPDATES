@@ -2133,42 +2133,36 @@ if active_page == "Main Dashboard":
 
     # At-a-glance regime panel is intentionally placed above the navigation tabs.
     st.subheader("Market regime & trend strength")
-    @st.cache_data(ttl=86400, show_spinner=False)
-    def get_nifty500_symbols() -> tuple[list[str], str | None]:
-        """Fetch the official NIFTY 500 constituent list; return NSE Yahoo Finance tickers."""
-        url = "https://www.niftyindices.com/IndexConstituent/ind_nifty500list.csv"
+    @st.cache_data(ttl=3600, show_spinner=False)
+    def get_fyers_master_symbols() -> tuple[list[str], str | None]:
+        """Return only the 450 stock tickers in the authoritative FYERS master."""
         try:
-            response = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=20)
-            response.raise_for_status()
-            frame = pd.read_csv(pd.io.common.BytesIO(response.content))
-            if "Symbol" not in frame.columns:
-                return [], "The NIFTY 500 constituent file did not contain a Symbol column."
-            symbols = sorted({
-                str(value).strip().upper() + ".NS"
-                for value in frame["Symbol"].dropna()
-                if str(value).strip()
-            })
+            from fyers_master import build_fyers_classification
+            _, _, _, _, sector_baskets = build_fyers_classification()
+            symbols = sorted({ticker for members in sector_baskets.values() for ticker in members})
+            if len(symbols) != 450:
+                raise ValueError(f"Expected 450 unique master symbols; found {len(symbols)}.")
             return symbols, None
         except Exception as exc:
-            return [], f"NIFTY 500 constituent list unavailable ({exc.__class__.__name__})."
+            return [], f"FYERS master unavailable ({exc.__class__.__name__}: {exc})"
 
-    nifty500_symbols, nifty500_symbols_error = get_nifty500_symbols()
+    fyers_master_symbols, fyers_master_error = get_fyers_master_symbols()
     regime_options = list(INDEXES.keys())
-    if nifty500_symbols:
-        regime_options += [ticker.removesuffix(".NS") for ticker in nifty500_symbols]
+    if fyers_master_symbols:
+        regime_options += [ticker.removesuffix(".NS") for ticker in fyers_master_symbols]
     overview_regime_name = st.selectbox(
         "Regime instrument",
         regime_options,
         index=0,
         key="overview_regime_symbol",
-        help="Includes the standard indices and the current official NIFTY 500 constituent list."
+        help="Includes standard indices and only the 450 stocks in the FYERS master."
     )
     if overview_regime_name in market_data:
         overview_regime_df = market_data[overview_regime_name]
     else:
         overview_regime_df, overview_regime_error = get_history(overview_regime_name + ".NS", period, "1d")
         if overview_regime_df.empty:
-            st.warning(f"History unavailable for {overview_regime_name}: {overview_regime_error or nifty500_symbols_error or 'No source data returned.'}")
+            st.warning(f"History unavailable for {overview_regime_name}: {overview_regime_error or fyers_master_error or 'No source data returned.'}")
     if overview_regime_df.empty or len(overview_regime_df) < 30:
         # Keep the Main Dashboard's trend chart, Fear & Greed proxy, and rotation
         # sections available when a selected regime instrument has insufficient history.
@@ -5614,34 +5608,28 @@ if active_page == "Research Tools":
             st.warning("Order blocks and liquidity sweeps here are simplified OHLCV heuristics, not confirmed institutional orders, market depth or guaranteed reversal signals. Data may be delayed. Use a stop-loss and verify prices with your broker.")
 
 
-    @st.cache_data(ttl=21600, show_spinner=False)
+    @st.cache_data(ttl=3600, show_spinner=False)
     def get_turnaround_constituents():
-        sources = {
-            "Mid-cap": "https://www.niftyindices.com/IndexConstituent/ind_niftymidcap150list.csv",
-            "Small-cap": "https://www.niftyindices.com/IndexConstituent/ind_niftysmallcap250list.csv",
-        }
+        """Use only the authoritative FYERS 450-stock master for turnaround scans."""
+        from fyers_master import load_fyers_master
+        master = load_fyers_master()
         rows = []
-        errors = []
-        for segment, url in sources.items():
-            try:
-                response = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=20)
-                response.raise_for_status()
-                from io import StringIO
-                frame = pd.read_csv(StringIO(response.text))
-                symbol_col = next((c for c in frame.columns if str(c).strip().lower() == "symbol"), None)
-                name_col = next((c for c in frame.columns if str(c).strip().lower() in ("company name", "companyname")), None)
-                if symbol_col is None:
-                    errors.append(f"{segment} constituent list did not contain a Symbol column.")
-                    continue
-                for _, row in frame.iterrows():
-                    symbol = str(row.get(symbol_col, "")).strip()
-                    if symbol and symbol.lower() != "nan":
-                        rows.append({"Symbol": symbol, "Company": str(row.get(name_col, symbol)).strip() if name_col else symbol, "Segment": segment, "Ticker": symbol + ".NS"})
-            except Exception as exc:
-                errors.append(f"{segment} constituent list unavailable ({exc.__class__.__name__}).")
-        if not rows:
-            return pd.DataFrame(), "; ".join(errors) if errors else "No constituents returned."
-        return pd.DataFrame(rows).drop_duplicates(subset=["Ticker"]), "; ".join(errors) if errors else None
+        for row in master.itertuples(index=False):
+            for raw_symbol in row.Stock_Tickers.split(","):
+                symbol = raw_symbol.strip().upper().removesuffix(".NS")
+                if symbol:
+                    rows.append({
+                        "Symbol": symbol,
+                        "Company": symbol,
+                        "Segment": "FYERS 450",
+                        "Sector": row.Official_Sector,
+                        "Microsector": row.Microsector,
+                        "Ticker": symbol + ".NS",
+                    })
+        frame = pd.DataFrame(rows).drop_duplicates(subset=["Ticker"]).reset_index(drop=True)
+        if len(frame) != 450 or frame["Ticker"].nunique() != 450:
+            raise ValueError(f"FYERS master must provide exactly 450 unique stocks; found {frame['Ticker'].nunique()}.")
+        return frame, None
 
     @st.cache_data(ttl=21600, show_spinner=False)
     def get_one_turnaround_fundamentals(ticker: str, segment: str, company: str):
@@ -5754,7 +5742,7 @@ if active_page == "Research Tools":
     st.markdown("""<div style="font-size:clamp(28px,4vw,42px);font-weight:850;letter-spacing:-1.2px;line-height:1.15;margin:8px 0 6px;background:linear-gradient(90deg,#19e6a0,#29c7d6,#4aa8ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Turnaround Board</div>""", unsafe_allow_html=True)
     st.caption("Small-cap + mid-cap candidates · improving sales, profit recovery and operating margins. Public data may be delayed or incomplete.")
     with st.expander("Scan small-cap / mid-cap turnaround stocks", expanded=False):
-        st.write("Scans current Nifty Midcap 150 and Nifty Smallcap 250 constituents. Newly qualifying stocks can appear when the source data updates. Research watchlist only, not a buy signal.")
+        st.write("Scans only the 450 stocks in the FYERS master, with sector and microsector classifications from that file. Research watchlist only, not a buy signal.")
         segment_choice = st.multiselect("Segments to scan", ["Mid-cap", "Small-cap"], default=["Mid-cap", "Small-cap"], key="turnaround_segments")
         st.caption("Fundamentals: Yahoo Finance quarterly income statements · Constituents: Nifty Indices CSV lists · Cached for up to 6 hours. Initial scans may take a few minutes.")
         auto_turnaround_scan = st.checkbox(
