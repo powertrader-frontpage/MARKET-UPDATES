@@ -59,8 +59,8 @@ def load_fyers_master(path: str | Path = MASTER_PATH) -> pd.DataFrame:
             if previous and previous != current:
                 raise ValueError(f"{ticker} has conflicting FYERS memberships: {previous} and {current}.")
             memberships[ticker] = current
-    if len(memberships) != 450:
-        raise ValueError(f"Expected 450 unique FYERS stock assignments; found {len(memberships)}.")
+    if len(memberships) != 448:
+        raise ValueError(f"Expected 448 unique FYERS stock assignments; found {len(memberships)}.")
     frame.attrs["ticker_count"] = len(memberships)
     return frame
 
