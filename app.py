@@ -29,7 +29,7 @@ from urllib.parse import urlencode
 
 st.set_page_config(page_title="Market Intelligence Terminal", page_icon="📈", layout="wide")
 
-# Phase 1 FYERS: the validated 450-stock / 12-sector / 93-microsector master
+# Phase 1 FYERS: the validated 448-stock / 12-sector / 93-microsector master
 # is the sole stock-universe and classification source for this dashboard.
 # Weekly rotation history is stored in the repository; the token is read only from Streamlit Secrets.
 ROTATION_ZONE_CELL_COLORS = {
@@ -2134,13 +2134,13 @@ if active_page == "Main Dashboard":
     st.subheader("Market regime & trend strength")
     @st.cache_data(ttl=3600, show_spinner=False)
     def get_fyers_master_symbols() -> tuple[list[str], str | None]:
-        """Return only the 450 stock tickers in the authoritative FYERS master."""
+        """Return only the 448 stock tickers in the authoritative FYERS master."""
         try:
             from fyers_master import build_fyers_classification
             _, _, _, _, sector_baskets = build_fyers_classification()
             symbols = sorted({ticker for members in sector_baskets.values() for ticker in members})
-            if len(symbols) != 450:
-                raise ValueError(f"Expected 450 unique master symbols; found {len(symbols)}.")
+            if len(symbols) != 448:
+                raise ValueError(f"Expected 448 unique master symbols; found {len(symbols)}.")
             return symbols, None
         except Exception as exc:
             return [], f"FYERS master unavailable ({exc.__class__.__name__}: {exc})"
@@ -2154,7 +2154,7 @@ if active_page == "Main Dashboard":
         regime_options,
         index=0,
         key="overview_regime_symbol",
-        help="Includes standard indices and only the 450 stocks in the FYERS master."
+        help="Includes standard indices and only the 448 stocks in the FYERS master."
     )
     if overview_regime_name in market_data:
         overview_regime_df = market_data[overview_regime_name]
@@ -5616,7 +5616,7 @@ if active_page == "Research Tools":
 
     @st.cache_data(ttl=3600, show_spinner=False)
     def get_turnaround_constituents():
-        """Use only the authoritative FYERS 450-stock master for turnaround scans."""
+        """Use only the authoritative FYERS 448-stock master for turnaround scans."""
         from fyers_master import load_fyers_master
         master = load_fyers_master()
         rows = []
@@ -5633,8 +5633,8 @@ if active_page == "Research Tools":
                         "Ticker": symbol + ".NS",
                     })
         frame = pd.DataFrame(rows).drop_duplicates(subset=["Ticker"]).reset_index(drop=True)
-        if len(frame) != 450 or frame["Ticker"].nunique() != 450:
-            raise ValueError(f"FYERS master must provide exactly 450 unique stocks; found {frame['Ticker'].nunique()}.")
+        if len(frame) != 448 or frame["Ticker"].nunique() != 448:
+            raise ValueError(f"FYERS master must provide exactly 448 unique stocks; found {frame['Ticker'].nunique()}.")
         return frame, None
 
     @st.cache_data(ttl=21600, show_spinner=False)
@@ -5748,7 +5748,7 @@ if active_page == "Research Tools":
     st.markdown("""<div style="font-size:clamp(28px,4vw,42px);font-weight:850;letter-spacing:-1.2px;line-height:1.15;margin:8px 0 6px;background:linear-gradient(90deg,#19e6a0,#29c7d6,#4aa8ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Turnaround Board</div>""", unsafe_allow_html=True)
     st.caption("Small-cap + mid-cap candidates · improving sales, profit recovery and operating margins. Public data may be delayed or incomplete.")
     with st.expander("Scan small-cap / mid-cap turnaround stocks", expanded=False):
-        st.write("Scans only the 450 stocks in the FYERS master, with sector and microsector classifications from that file. Research watchlist only, not a buy signal.")
+        st.write("Scans only the 448 stocks in the FYERS master, with sector and microsector classifications from that file. Research watchlist only, not a buy signal.")
         segment_choice = st.multiselect("Segments to scan", ["Mid-cap", "Small-cap"], default=["Mid-cap", "Small-cap"], key="turnaround_segments")
         st.caption("Fundamentals: Yahoo Finance quarterly income statements · Constituents: Nifty Indices CSV lists · Cached for up to 6 hours. Initial scans may take a few minutes.")
         auto_turnaround_scan = st.checkbox(
