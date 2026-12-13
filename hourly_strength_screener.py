@@ -14,10 +14,10 @@ WEEKLY_STAGES = ["Stage 1 · Base", "Stage 2 · Uptrend", "Stage 3 · Top", "Sta
 
 
 def _weekly_stage_and_rs_lookup(fyers_app_id: str, fyers_access_token: str):
-    """Reuse the NSE 500 screener's exact weekly Stage and RS results when available."""
-    results = st.session_state.get("nse500_rs_stage_results")
+    """Reuse the FYERS 450 screener's exact weekly Stage and RS results when available."""
+    results = st.session_state.get("fyers_rs_stage_results")
     if not isinstance(results, pd.DataFrame) or results.empty or not {"Symbol", "Stage", "RS Rank"}.issubset(results.columns):
-        from nse500_screener import _calculate
+        from fyers_relative_strength_weinstein import _calculate
         results = _calculate(fyers_app_id, fyers_access_token)[0]
     if results is None or results.empty or not {"Symbol", "Stage", "RS Rank"}.issubset(results.columns):
         return {}, {}
@@ -28,9 +28,9 @@ def _weekly_stage_and_rs_lookup(fyers_app_id: str, fyers_access_token: str):
 
 
 @st.cache_data(ttl=86400, show_spinner=False)
-def _nse500_universe():
-    from nse500_screener import _constituents
-    return _constituents()
+def _fyers450_universe():
+    from fyers_relative_strength_weinstein import _fyers_universe
+    return _fyers_universe()
 
 
 def _download_hourly_batch(batch: tuple[str, ...]):
@@ -497,7 +497,7 @@ def render_hourly_strength_screener(sector_tickers: dict, micro_sectors: dict):
     st.info("This page is independent of the weekly Stage 2 screener. It looks for hourly demand and momentum, including stocks that may still be in weekly Stage 1.")
 
     try:
-        universe = _nse500_universe()
+        universe = _fyers450_universe()
     except Exception as exc:
         st.error("The FYERS 450-stock master could not be loaded. The hourly scanner has stopped safely instead of using an external constituent list. (" + str(exc) + ")")
         return
@@ -631,7 +631,7 @@ def render_hourly_strength_screener(sector_tickers: dict, micro_sectors: dict):
         ).hide(axis="columns", subset=["Sector strength", "Microsector strength"])
         st.dataframe(styled_view, use_container_width=True, hide_index=True, height=560)
         st.download_button("Download hourly strength watchlist (CSV)", view[cols].to_csv(index=False).encode("utf-8"),
-                           "nse500_1h_price_volume_strength.csv", "text/csv", key="download_hourly_strength")
+                           "fyers450_1h_price_volume_strength.csv", "text/csv", key="download_hourly_strength")
 
     st.divider()
     st.subheader("Hourly Base Formation & Pocket Pivot Scanner")
@@ -705,7 +705,7 @@ def render_hourly_strength_screener(sector_tickers: dict, micro_sectors: dict):
             st.download_button(
                 "Download hourly base & PPV watchlist (CSV)",
                 base_result.to_csv(index=False).encode("utf-8"),
-                "nse500_hourly_base_pocket_pivot_watchlist.csv", "text/csv",
+                "fyers450_hourly_base_pocket_pivot_watchlist.csv", "text/csv",
                 key="download_hourly_base_ppv"
             )
     else:
