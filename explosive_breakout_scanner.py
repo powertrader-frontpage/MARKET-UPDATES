@@ -766,4 +766,4 @@ def render_explosive_breakout_scanner():
         st.download_button("Download full FYERS 450 scan (CSV)", all_rows.to_csv(index=False).encode("utf-8"), "explosive_breakout_mid_smallcap_scan.csv", "text/csv", key="download_explosive_breakout_scan")
         st.caption("Opportunity Score combines technical strength, available quarterly fundamentals and dated official NSE catalyst evidence. Only the top 30 technical candidates receive catalyst enrichment. Media-only coverage never qualifies as confirmed. Scores are research heuristics, not probabilities or buy signals. Weekly logic uses completed candles and your Pine base-count rules.")
     else:
-        st.info("Press Scan / refresh to evaluate only the 450 stocks in the FYERS master. The scan is separate from the NSE 500 Weinstein screener and Turnaround Board.")
+        st.info("Press Scan / refresh to evaluate only the 450 stocks in the FYERS master. The scan is separate from the FYERS 450 Weinstein screener and Turnaround Board.")
