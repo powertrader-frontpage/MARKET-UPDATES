@@ -339,29 +339,38 @@ def _build_microsector_weakness(price_map, micro_sectors, nifty500):
 
 def render_weakness_breakdown_radar(sector_stocks, sector_tickers, fyers_session=None, micro_sectors=None):
     st.markdown("## 📉 Weakness & Breakdown Radar")
-    st.caption("Independent bearish research page · official Nifty sector-index constituents drive sector context · F&O shortlist is restricted to verified NSE F&O symbols.")
+    st.caption("FYERS 450 only · official sector and microsector labels are taken exclusively from the FYERS master. NSE F&O data is used only to flag eligibility.")
+    from fyers_master import load_fyers_master
+    master = load_fyers_master()
+    master_symbols = {
+        raw.strip().upper().removesuffix(".NS") + ".NS"
+        for raw in master["Stock_Tickers"].str.split(",").explode().dropna()
+        if raw.strip()
+    }
     fo, fo_error = _fo_symbols()
-    sector_map = {str(k): tuple(sorted(set(v))) for k, v in sector_stocks.items()}
-    official_map, official_errors = _official_sector_universe()
-    sector_map.update(official_map)
+    fo = set(fo) & master_symbols
+    sector_map = {}
     sector_membership = {}
-    for sector, basket in sector_map.items():
-        for symbol in basket:
-            sector_membership.setdefault(symbol, []).append(sector)
-    sector_symbols = set(sector_membership)
-    micro_symbols = {symbol for _, symbols in (micro_sectors or {}).values() for symbol in symbols}
-    all_symbols = sorted(sector_symbols | set(fo) | micro_symbols)
+    for row in master.itertuples(index=False):
+        symbols = sorted({
+            raw.strip().upper().removesuffix(".NS") + ".NS"
+            for raw in row.Stock_Tickers.split(",") if raw.strip()
+        })
+        sector_map.setdefault(row.Official_Sector, set()).update(symbols)
+        for symbol in symbols:
+            sector_membership.setdefault(symbol, []).append(row.Official_Sector)
+    sector_map = {key: sorted(value) for key, value in sector_map.items()}
+    all_symbols = sorted(master_symbols)
+    if len(all_symbols) != 450:
+        raise ValueError(f"Weakness Radar requires exactly 450 FYERS master stocks; found {len(all_symbols)}.")
     with st.expander("Universe & data status", expanded=False):
-        st.write(f"Official Nifty sector baskets loaded: {len(official_map)} / {len(OFFICIAL_SECTOR_INDEX_FILES)}.")
-        st.write(f"Unique mapped constituents: {len(all_symbols)} across {len(sector_map)} baskets.")
-        st.write(f"Verified F&O symbols in NSE file: {len(fo)}.")
-        st.write(f"F&O symbols overlapping mapped sector constituents: {len(set(all_symbols) & fo)}.")
+        st.write(f"Authoritative FYERS master: {len(all_symbols)} stocks · {len(sector_map)} sectors · {len(micro_sectors or {})} microsectors.")
+        st.write(f"Verified F&O underlyings overlapping the master: {len(fo)}.")
         st.write("FYERS session: connected" if fyers_session and fyers_session[1] else "FYERS session: not connected · Yahoo fallback will be used.")
         if fo_error: st.warning(fo_error)
-        if official_errors: st.caption("Official index files unavailable: " + "; ".join(official_errors[:8]))
-        st.caption("Stock history uses FYERS first when authenticated; Yahoo fills failed or insufficient FYERS symbols. NIFTY benchmark history uses Yahoo Finance.")
+        st.caption("Only master-listed stocks are downloaded or ranked. NSE sector constituent files and outside-master F&O symbols are not used.")
     if not all_symbols:
-        st.warning("No sector constituents are available; rankings are withheld.")
+        st.warning("The FYERS master contains no stocks; rankings are withheld.")
         return
     with st.spinner(f"Loading daily OHLCV for {len(all_symbols)} unique constituents…"):
         price_map, fyers_count, yahoo_count = _build_price_matrix(all_symbols, fyers_session)
@@ -439,7 +448,7 @@ def render_weakness_breakdown_radar(sector_stocks, sector_tickers, fyers_session
     sectors=sectors.sort_values("Weakness score",ascending=False).reset_index(drop=True)
     sectors.insert(0,"Rank",np.arange(1,len(sectors)+1))
     st.markdown("### 1. Weak Sector Ranking")
-    st.caption("All available constituents of each official Nifty sector index contribute, regardless of F&O eligibility. Overlapping index membership is intentional.")
+    st.caption("All 450 master stocks are grouped by their official sector assignment from the FYERS master.")
     st.dataframe(_style_sector_table(sectors).format({c:"{:.1f}" for c in sectors.select_dtypes(include="number").columns if c not in {"Rank","Stocks measured","Fresh bearish crosses"}}),use_container_width=True,hide_index=True)
     st.download_button("⬇ Download weak sector ranking",sectors.to_csv(index=False).encode("utf-8-sig"),"weak_sector_ranking.csv","text/csv",key="weak_sector_csv")
     st.markdown("### 2. Microsector Weakness Confirmation")
@@ -457,7 +466,7 @@ def render_weakness_breakdown_radar(sector_stocks, sector_tickers, fyers_session
     outside = stocks[(stocks["F&O eligible"]) & (stocks["Sector"] == "Outside mapped sector baskets")].copy()
     outside = outside.sort_values(["1M RS vs NIFTY 500 (pp)", "3M RS vs NIFTY 500 (pp)"], ascending=[True, True])
     st.markdown("#### F&O Stocks – Outside Sector Baskets")
-    st.caption("Verified F&O underlyings that are not constituents of the loaded sector baskets are included separately; they are not assigned an artificial weak-sector confirmation.")
+    st.caption("Stocks outside the 450-stock FYERS master are excluded, even if they appear in the NSE F&O file.")
     outside_cols = ["Stock", "Microsector(s)", "Microsector zone(s)", "Microsector status", "Price", "1W %", "1M %", "3M %", "1M RS vs NIFTY (pp)",
                     "1M RS vs NIFTY 500 (pp)", "Daily 200 EMA gap %", "Weekly 200 EMA gap %",
                     "Below Daily 200 EMA", "Below Weekly 200 EMA", "Fresh bearish 200 EMA cross",
