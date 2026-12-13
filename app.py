@@ -17,7 +17,6 @@ import nse500_screener as nse500_data
 from nse500_screener import render_nse500_screener
 from hourly_strength_screener import render_hourly_strength_screener
 from ranking_snapshot import save_ranking_snapshot_to_github
-from price_symbol_aliases import load_price_symbol_aliases, map_price_symbol
 from pathlib import Path
 from fyers_master import build_fyers_classification
 
@@ -4076,9 +4075,9 @@ if active_page == "Main Dashboard":
                             # Use explicit, NSE-verified current symbols for this audit-only
                             # snapshot. The live micro_raw download and live calculations stay
                             # on their existing legacy ticker inputs.
-                            _price_alias_path = Path(__file__).resolve().parent / "data" / "price_symbol_alias_map.csv"
-                            _price_aliases = load_price_symbol_aliases(_price_alias_path)
-                            _audit_tickers = sorted({map_price_symbol(ticker, _price_aliases) for ticker in micro_tickers})
+                            # Audit-only price symbols default to the FYERS master ticker;
+                            # no secondary CSV mapping is allowed to redefine the stock universe.
+                            _audit_tickers = sorted({str(ticker).strip().upper() for ticker in micro_tickers})
                             _audit_raw = yf.download(
                                 _audit_tickers, period="1y", interval="1d", group_by="ticker",
                                 auto_adjust=True, progress=False, threads=False
