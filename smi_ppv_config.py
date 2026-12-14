@@ -1,7 +1,7 @@
 """Single source of truth for all SMI + PPV parameters. Edit on FYERS only."""
-SMI_LENGTH = 21
-SMI_SMOOTHING = 5
-SMI_SIGNAL = 5
+SMI_LENGTH = 15
+SMI_SMOOTHING = 3
+SMI_SIGNAL = 3
 SMI_OVERBOUGHT = 40.0
 SMI_OVERSOLD = -40.0
 PPV_LOOKBACK = 10
