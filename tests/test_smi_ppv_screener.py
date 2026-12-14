@@ -13,10 +13,11 @@ def test_zone_classification_has_four_states():
 
 
 def test_ppv_requires_volume_above_prior_opposing_volume():
-    close = pd.Series(np.arange(1, 15, dtype=float))
-    volume = pd.Series([100] * 14, dtype=float)
+    close = pd.Series([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 9, 10, 11, 12], dtype=float)
+    volume = pd.Series([100] * len(close), dtype=float)
+    volume.iloc[11] = 150  # prior down-day volume
+    volume.iloc[-1] = 151  # latest up-day volume must exceed it
     frame = pd.DataFrame({"Close": close, "Volume": volume})
-    frame.loc[12, "Volume"] = 101
     result = calculate_directional_ppv(frame)
     assert bool(result["Bullish_PPV"].iloc[-1]) is True
 
