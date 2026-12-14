@@ -1,15 +1,12 @@
 Stock,Signal,Daily Change %,Sector,Microsector
-AXISBANK,PPV,2.5222024866785153,Financial Services,Private Banks
-BANKBARODA,PPV,4.388658118114486,PSU Bank,PSU Banks
-BANKINDIA,HVQ + PPV,4.727295316188362,PSU Bank,PSU Banks
-CIPLA,PPV,0.4098360655737654,Pharma,Pharmaceutical Formulations
-DIVISLAB,PPV,1.2617301474647125,Pharma,API & CDMO
-FORCEMOT,PPV,0.10907504363002474,Auto,Auto Makers
-HCLTECH,PPV,4.374319912948854,IT,IT Software & Consulting
-HINDUNILVR,PPV,1.8270739134446767,FMCG,Diversified FMCG & Personal Care
-KOTAKBANK,PPV,2.4354885474050514,Financial Services,Private Banks
-LICHSGFIN,PPV,1.6407236011779514,Financial Services,Housing Finance
-MANKIND,PPV,0.5484460694698434,Pharma,Pharmaceutical Formulations
-PETRONET,PPV,3.370786516853941,Energy,Gas Transmission & Distribution
-RBLBANK,PPV,4.846153846153833,Financial Services,Private Banks
-TCS,PPV,1.8399999999999972,IT,IT Software & Consulting
+AXISBANK,PPV,3.0547752808988804,Financial Services,Private Banks
+BANKINDIA,PPV,0.36424768842813204,PSU Bank,PSU Banks
+BIOCON,PPV,1.3705457263892384,Pharma,Pharmaceutical Formulations
+BOSCHLTD,PPV,0.14079549454417695,Auto,Auto Component Makers
+BPCL,PPV,3.1102096010818148,Energy,"Oil Exploration, Refining & Marketing"
+CDSL,HVQ,-2.977892461120024,Financial Services,Capital Market Intermediaries & Exchanges
+FORCEMOT,PPV,1.6725170348957263,Auto,Auto Makers
+GAIL,PPV,0.1688350382361703,Energy,Gas Transmission & Distribution
+HINDPETRO,PPV,2.2609147609147673,Energy,"Oil Exploration, Refining & Marketing"
+SWIGGY,HVQ + PPV,12.671161825726118,Consumption,E-Commerce & Digital Platforms
+TMPV,PPV,3.352713178294575,Auto,Auto Makers
