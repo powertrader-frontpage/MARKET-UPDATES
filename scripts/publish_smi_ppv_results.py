@@ -3,14 +3,16 @@ from __future__ import annotations
 import json
 from datetime import datetime, timezone
 from pathlib import Path
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 
 import pandas as pd
 import yfinance as yf
 
 from smi_ppv_engine import evaluate_latest_setup
 from smi_ppv_screener import _bars, build_rotation_zones, completed_daily_through, completed_weekly
-
-ROOT = Path(__file__).resolve().parents[1]
 MASTER_PATH = ROOT / "data" / "fyers_12_sector_93_microsectors_master_450.csv"
 OUT = ROOT / "data" / "published_smi_ppv"
 SECTOR_INDEX = {
