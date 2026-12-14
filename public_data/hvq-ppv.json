@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
   "dataset": "hvq-ppv",
-  "generated_at": "2026-12-05T12:31:42.560270+05:30",
+  "generated_at": "2026-12-14T14:07:18.246339+05:30",
   "timezone": "Asia/Kolkata",
   "source": "Canonical Market Intelligence Terminal",
-  "record_count": 14,
-  "content_sha256": "149eb1f0850d50b9b199f36e425c0ff0d19fc2046e9c06feb569c3f7f73d0a3b",
+  "record_count": 11,
+  "content_sha256": "634d8a107d3994df20454e4cf4b760d35cf70015649747db4ea08de641fd75a6",
   "metadata": {
     "universe": "Canonical F&O stock classifications",
     "stocks_scanned": 219,
-    "data_date": "2026-12-04",
+    "data_date": "2026-12-11",
     "provisional": false,
     "signals": "HVQ and/or PPV"
   },
@@ -17,100 +17,79 @@
     {
       "Stock": "AXISBANK",
       "Signal": "PPV",
-      "Daily Change %": 2.5222024867,
+      "Daily Change %": 3.0547752809,
       "Sector": "Financial Services",
       "Microsector": "Private Banks"
     },
     {
-      "Stock": "BANKBARODA",
-      "Signal": "PPV",
-      "Daily Change %": 4.3886581181,
-      "Sector": "PSU Bank",
-      "Microsector": "PSU Banks"
-    },
-    {
       "Stock": "BANKINDIA",
-      "Signal": "HVQ + PPV",
-      "Daily Change %": 4.7272953162,
+      "Signal": "PPV",
+      "Daily Change %": 0.3642476884,
       "Sector": "PSU Bank",
       "Microsector": "PSU Banks"
     },
     {
-      "Stock": "CIPLA",
+      "Stock": "BIOCON",
       "Signal": "PPV",
-      "Daily Change %": 0.4098360656,
+      "Daily Change %": 1.3705457264,
       "Sector": "Pharma",
       "Microsector": "Pharmaceutical Formulations"
     },
     {
-      "Stock": "DIVISLAB",
+      "Stock": "BOSCHLTD",
       "Signal": "PPV",
-      "Daily Change %": 1.2617301475,
-      "Sector": "Pharma",
-      "Microsector": "API & CDMO"
+      "Daily Change %": 0.1407954945,
+      "Sector": "Auto",
+      "Microsector": "Auto Component Makers"
+    },
+    {
+      "Stock": "BPCL",
+      "Signal": "PPV",
+      "Daily Change %": 3.1102096011,
+      "Sector": "Energy",
+      "Microsector": "Oil Exploration, Refining & Marketing"
+    },
+    {
+      "Stock": "CDSL",
+      "Signal": "HVQ",
+      "Daily Change %": -2.9778924611,
+      "Sector": "Financial Services",
+      "Microsector": "Capital Market Intermediaries & Exchanges"
     },
     {
       "Stock": "FORCEMOT",
       "Signal": "PPV",
-      "Daily Change %": 0.1090750436,
+      "Daily Change %": 1.6725170349,
       "Sector": "Auto",
       "Microsector": "Auto Makers"
     },
     {
-      "Stock": "HCLTECH",
+      "Stock": "GAIL",
       "Signal": "PPV",
-      "Daily Change %": 4.3743199129,
-      "Sector": "IT",
-      "Microsector": "IT Software & Consulting"
-    },
-    {
-      "Stock": "HINDUNILVR",
-      "Signal": "PPV",
-      "Daily Change %": 1.8270739134,
-      "Sector": "FMCG",
-      "Microsector": "Diversified FMCG & Personal Care"
-    },
-    {
-      "Stock": "KOTAKBANK",
-      "Signal": "PPV",
-      "Daily Change %": 2.4354885474,
-      "Sector": "Financial Services",
-      "Microsector": "Private Banks"
-    },
-    {
-      "Stock": "LICHSGFIN",
-      "Signal": "PPV",
-      "Daily Change %": 1.6407236012,
-      "Sector": "Financial Services",
-      "Microsector": "Housing Finance"
-    },
-    {
-      "Stock": "MANKIND",
-      "Signal": "PPV",
-      "Daily Change %": 0.5484460695,
-      "Sector": "Pharma",
-      "Microsector": "Pharmaceutical Formulations"
-    },
-    {
-      "Stock": "PETRONET",
-      "Signal": "PPV",
-      "Daily Change %": 3.3707865169,
+      "Daily Change %": 0.1688350382,
       "Sector": "Energy",
       "Microsector": "Gas Transmission & Distribution"
     },
     {
-      "Stock": "RBLBANK",
+      "Stock": "HINDPETRO",
       "Signal": "PPV",
-      "Daily Change %": 4.8461538462,
-      "Sector": "Financial Services",
-      "Microsector": "Private Banks"
+      "Daily Change %": 2.2609147609,
+      "Sector": "Energy",
+      "Microsector": "Oil Exploration, Refining & Marketing"
     },
     {
-      "Stock": "TCS",
+      "Stock": "SWIGGY",
+      "Signal": "HVQ + PPV",
+      "Daily Change %": 12.6711618257,
+      "Sector": "Consumption",
+      "Microsector": "E-Commerce & Digital Platforms"
+    },
+    {
+      "Stock": "TMPV",
       "Signal": "PPV",
-      "Daily Change %": 1.84,
-      "Sector": "IT",
-      "Microsector": "IT Software & Consulting"
+      "Daily Change %": 3.3527131783,
+      "Sector": "Auto",
+      "Microsector": "Auto Makers"
     }
   ]
 }
