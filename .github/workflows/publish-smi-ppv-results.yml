@@ -1,0 +1,30 @@
+name: Publish canonical SMI PPV results
+on:
+  schedule:
+    - cron: "7,37 * * * 1-5"
+  workflow_dispatch:
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: phase1-fyers-main-dashboard-data
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install scanner dependencies
+        run: pip install "pandas>=2,<3" "numpy>=1.26,<3" "yfinance>=0.2.40,<1" "streamlit>=1.36,<2"
+      - name: Generate full 450-stock Daily and Weekly results
+        run: python scripts/publish_smi_ppv_results.py
+      - name: Publish results to the FYERS master branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/published_smi_ppv/
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish latest full-market SMI PPV results"
+            git push origin HEAD:phase1-fyers-main-dashboard-data
+          fi
