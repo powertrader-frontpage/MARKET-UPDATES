@@ -143,7 +143,7 @@ def evaluate_latest_setup(frame: pd.DataFrame, sector_zone: str,
         setup = "BUY 2 · Positive momentum"
     elif (k_now > SMI_OVERBOUGHT and d_now > SMI_OVERBOUGHT
           and k_falling and d_falling and _cross_down(k, d, pos)
-          and close < prev2_low):
+          and close < prev2_low and bool(ppv["Bearish_PPV"].iloc[pos])):
         setup = "SELL 1 · Overbought reversal"
     elif (_cross_down(k, d, pos) and k_now < SMI_OVERSOLD
           and bool(ppv["Bearish_PPV"].iloc[pos])):
