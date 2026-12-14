@@ -12,10 +12,9 @@ import yfinance as yf
 from smi_ppv_engine import evaluate_latest_setup
 
 SECTOR_INDEX = {
-    "Information Technology": "^CNXIT", "Pharma": "^CNXPHARMA",
-    "Automobiles": "^CNXAUTO", "Metals": "^CNXMETAL", "Energy": "^CNXENERGY",
-    "FMCG": "^CNXFMCG", "Real Estate": "^CNXREALTY",
-    "Financial Services": "NIFTY_FIN_SERVICE.NS", "PSU Banks": "^CNXPSUBANK",
+    "IT": "^CNXIT", "Pharma": "^CNXPHARMA", "Auto": "^CNXAUTO",
+    "Metal": "^CNXMETAL", "Energy": "^CNXENERGY", "FMCG": "^CNXFMCG",
+    "Realty": "^CNXREALTY", "Financial Services": "NIFTY_FIN_SERVICE.NS", "PSU Bank": "^CNXPSUBANK",
     "Media": "^CNXMEDIA", "Infrastructure": "^CNXINFRA", "Consumption": "^CNXCONSUM",
 }
 VALID_ZONES = {"Leading", "Improving", "Weakening", "Lagging"}
@@ -63,14 +62,19 @@ def _zone(relative):
 
 
 def _bars(raw, symbol):
-    if raw is None or raw.empty or not isinstance(raw.columns, pd.MultiIndex):
+    """Extract one ticker's OHLCV frame from either yfinance MultiIndex orientation."""
+    if raw is None or raw.empty:
         return pd.DataFrame()
-    for key in ((symbol, "Open"), ("Open", symbol)):
+    if not isinstance(raw.columns, pd.MultiIndex):
+        return raw.copy() if {"Open", "High", "Low", "Close", "Volume"}.issubset(raw.columns) else pd.DataFrame()
+    out = {}
+    for field in ("Open", "High", "Low", "Close", "Volume"):
+        key = (symbol, field) if (symbol, field) in raw.columns else (field, symbol)
         if key in raw.columns:
-            out = pd.DataFrame({col: raw[(symbol, col)] for col in ("Open", "High", "Low", "Close", "Volume") if (symbol, col) in raw.columns or (col, symbol) in raw.columns})
-            if not out.empty:
-                return out.dropna(subset=["Open", "High", "Low", "Close"])
-    return pd.DataFrame()
+            out[field] = raw[key]
+    if not {"Open", "High", "Low", "Close"}.issubset(out):
+        return pd.DataFrame()
+    return pd.DataFrame(out).dropna(subset=["Open", "High", "Low", "Close"])
 
 
 def build_rotation_zones(raw, master, timeframe="Daily"):
