@@ -1,7 +1,13 @@
 name: Publish canonical SMI PPV results
 on:
-  schedule:
-    - cron: "7,37 * * * 1-5"
+  push:
+    branches:
+      - phase1-fyers-main-dashboard-data
+    paths:
+      - ".github/workflows/publish-smi-ppv-results.yml"
+      - "smi_ppv_engine.py"
+      - "scripts/publish_smi_ppv_results.py"
+      - "data/fyers_12_sector_93_microsectors_master_450.csv"
   workflow_dispatch:
 jobs:
   publish:
