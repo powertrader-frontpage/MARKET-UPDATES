@@ -125,59 +125,54 @@ def download_smi_universe(symbols):
                        auto_adjust=True, progress=False, threads=True)
 
 
+@st.cache_data(ttl=300, show_spinner=False)
+def load_published_smi_ppv(timeframe):
+    """Read the latest precomputed full-universe scan; never scan 450 stocks on page open."""
+    path = __import__("pathlib").Path(__file__).resolve().parent / "data" / "published_smi_ppv" / f"{timeframe.lower()}.json"
+    if not path.exists():
+        return None
+    import json
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    if payload.get("timeframe") != timeframe or int(payload.get("universe_count", 0)) != 450:
+        return None
+    return payload
+
+
 def render_smi_ppv_screener(master):
     st.title("SMI + PPV Screener")
     st.caption("450-stock FYERS master · NIFTY 50 benchmark · completed candles only · independent sector and microsector zone filters.")
     timeframe = st.radio("Timeframe", ["Daily", "Weekly"], horizontal=True, key="smi_ppv_timeframe")
-    if st.button("↻ Refresh SMI + PPV data", key="refresh_smi_ppv"):
-        download_smi_universe.clear()
-        st.rerun()
-    symbols = sorted({s.strip().upper().removesuffix(".NS") + ".NS"
-                      for x in master["Stock_Tickers"] for s in x.split(",") if s.strip()})
-    sector_symbols = list(SECTOR_INDEX.values())
-    universe = tuple(sorted(set(symbols + sector_symbols + ["^NSEI"])))
-    with st.spinner(f"Downloading completed {timeframe.lower()} OHLCV for the FYERS master…"):
-        raw = download_smi_universe(universe)
-    if raw.empty:
-        st.error("Market history is unavailable. No signals have been generated.")
-        return
-    sector_zones, micro_zones = build_rotation_zones(raw, master, timeframe)
-    if not sector_zones or not micro_zones:
-        st.warning("Sector/microsector rotation data is incomplete; signals are withheld rather than relaxing zone filters.")
-    sector_by_micro = dict(zip(master["Microsector"], master["Official_Sector"]))
-    rows = []
-    for row in master.itertuples(index=False):
-        sector_zone = sector_zones.get(row.Official_Sector)
-        micro_zone = micro_zones.get(row.Microsector)
-        if not sector_zone or not micro_zone:
-            continue
-        for ticker in [s.strip().upper().removesuffix(".NS") + ".NS" for s in row.Stock_Tickers.split(",") if s.strip()]:
-            bars = _bars(raw, ticker)
-            if bars.empty:
-                continue
-            bars.index = pd.to_datetime(bars.index).tz_localize(None)
-            if timeframe == "Daily":
-                bars = bars[bars.index.date <= completed_daily_through()]
+    refresh = st.button("↻ Refresh SMI + PPV data", key="refresh_smi_ppv")
+    if refresh:
+        load_published_smi_ppv.clear()
+
+    # Normal page opens use precomputed files committed by the scheduled publisher.
+    payload = load_published_smi_ppv(timeframe)
+    if payload is not None:
+        st.caption(f"Last full-market calculation (UTC): {payload.get('generated_at_utc', 'unknown')} · "
+                   f"{payload.get('universe_count')} stocks scanned · {payload.get('signal_count', 0)} qualifying signals")
+        result = pd.DataFrame(payload.get("signals", []))
+        if result.empty:
+            st.info(f"No {timeframe.lower()} BUY/SELL signals currently qualify across the full 450-stock universe.")
+            return
+        buy = result[result["Setup"].astype(str).str.startswith("BUY")]
+        sell = result[result["Setup"].astype(str).str.startswith("SELL")]
+        btab, stab = st.tabs([f"BUY ({len(buy)})", f"SELL ({len(sell)})"])
+        with btab:
+            if buy.empty:
+                st.info("No qualifying BUY signals.")
             else:
-                bars = completed_weekly(bars)
-            signal = evaluate_latest_setup(bars, sector_zone, micro_zone)
-            if signal:
-                rows.append({"Timeframe": timeframe, "Stock": ticker.removesuffix(".NS"),
-                             "Sector": row.Official_Sector, "Sector zone": sector_zone,
-                             "Microsector": row.Microsector, "Microsector zone": micro_zone, **signal})
-    result = pd.DataFrame(rows)
-    if result.empty:
-        st.info(f"No {timeframe.lower()} BUY/SELL signals currently satisfy every SMI, PPV and rotation condition.")
+                st.dataframe(buy, use_container_width=True, hide_index=True)
+                st.download_button("Download BUY CSV", buy.to_csv(index=False).encode("utf-8-sig"),
+                                   f"fyers_smi_ppv_buy_{timeframe.lower()}.csv", "text/csv")
+        with stab:
+            if sell.empty:
+                st.info("No qualifying SELL signals.")
+            else:
+                st.dataframe(sell, use_container_width=True, hide_index=True)
+                st.download_button("Download SELL CSV", sell.to_csv(index=False).encode("utf-8-sig"),
+                                   f"fyers_smi_ppv_sell_{timeframe.lower()}.csv", "text/csv")
         return
-    buy, sell = result[result["Setup"].str.startswith("BUY")], result[result["Setup"].str.startswith("SELL")]
-    btab, stab = st.tabs([f"BUY ({len(buy)})", f"SELL ({len(sell)})"])
-    with btab:
-        st.dataframe(buy, use_container_width=True, hide_index=True)
-        if not buy.empty:
-            st.download_button("Download BUY CSV", buy.to_csv(index=False).encode("utf-8-sig"),
-                               "fyers_smi_ppv_buy.csv", "text/csv")
-    with stab:
-        st.dataframe(sell, use_container_width=True, hide_index=True)
-        if not sell.empty:
-            st.download_button("Download SELL CSV", sell.to_csv(index=False).encode("utf-8-sig"),
-                               "fyers_smi_ppv_sell.csv", "text/csv")
+
+    st.warning("The latest precomputed 450-stock results are not published yet. Page opening will not start a slow full-market scan.")
+    st.info("The scheduled publisher must complete once before Daily and Weekly results appear here. Try again after publication.")
