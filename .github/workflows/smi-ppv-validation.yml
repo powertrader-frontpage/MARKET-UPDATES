@@ -1,0 +1,21 @@
+name: SMI PPV validation
+on:
+  push:
+    branches:
+      - phase1-fyers-main-dashboard-data
+    paths:
+      - 'smi_ppv_engine.py'
+      - 'smi_ppv_screener.py'
+      - 'pages/SMI_PPV_Screener.py'
+      - 'tests/test_smi_ppv_screener.py'
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install numpy pandas streamlit yfinance pytest
+      - run: python -m py_compile smi_ppv_engine.py smi_ppv_screener.py pages/SMI_PPV_Screener.py
+      - run: pytest -q tests/test_smi_ppv_screener.py
