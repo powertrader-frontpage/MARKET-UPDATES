@@ -115,7 +115,7 @@ def evaluate_latest_setup(frame: pd.DataFrame, sector_zone: str,
 
     setup = None
     if (k_now < SMI_OVERSOLD and d_now < SMI_OVERSOLD and k_rising and d_rising
-            and close > prev2_high):
+            and close > prev2_high and bool(ppv["Bullish_PPV"].iloc[pos])):
         setup = "BUY 1 · Oversold recovery"
     elif (_cross_up(k, d, pos) and k_now > SMI_OVERBOUGHT
           and bool(ppv["Bullish_PPV"].iloc[pos])):
