@@ -8,12 +8,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-SMI_LENGTH = 21
-SMI_SMOOTHING = 5
-SMI_SIGNAL = 5
-SMI_OVERBOUGHT = 40.0
-SMI_OVERSOLD = -40.0
-PPV_LOOKBACK = 10
+from smi_ppv_config import (SMI_LENGTH, SMI_SMOOTHING, SMI_SIGNAL,
+                            SMI_OVERBOUGHT, SMI_OVERSOLD, PPV_LOOKBACK)
 
 
 def _ema(series: pd.Series, length: int) -> pd.Series:
