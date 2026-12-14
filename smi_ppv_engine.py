@@ -46,28 +46,49 @@ def calculate_smi(frame: pd.DataFrame, length: int = SMI_LENGTH,
 
 
 def calculate_directional_ppv(frame: pd.DataFrame, lookback: int = PPV_LOOKBACK) -> pd.DataFrame:
-    """Directional PPV: current up/down volume must beat opposite-day volume
-    from the prior lookback bars. No SMA filter is added.
+    """Canonical HVQ Scanner PPV logic, mirrored for bearish setups.
+
+    Bullish: up-close, close above 10-session SMA, and volume greater than
+    the maximum down-day volume in the preceding 10 sessions.
+    Bearish: exact directional mirror (down-close, below 10-session SMA,
+    volume greater than maximum up-day volume in the preceding 10 sessions).
+    The caller supplies completed candles only.
     """
     required = {"Close", "Volume"}
     if frame is None or frame.empty or not required.issubset(frame.columns):
         return pd.DataFrame(index=getattr(frame, "index", None),
                             columns=["Bullish_PPV", "Bearish_PPV"], dtype=bool)
-    close = pd.to_numeric(frame["Close"], errors="coerce")
-    volume = pd.to_numeric(frame["Volume"], errors="coerce")
-    change = close.diff()
-    bullish, bearish = [], []
-    for pos in range(len(frame)):
-        start = max(1, pos - lookback)
-        prior = slice(start, pos)
-        prior_down = volume.iloc[prior][change.iloc[prior] < 0]
-        prior_up = volume.iloc[prior][change.iloc[prior] > 0]
-        current_up = pos > 0 and pd.notna(change.iloc[pos]) and change.iloc[pos] > 0
-        current_down = pos > 0 and pd.notna(change.iloc[pos]) and change.iloc[pos] < 0
-        bullish.append(bool(current_up and len(prior_down) and pd.notna(volume.iloc[pos])
-                            and volume.iloc[pos] > prior_down.max()))
-        bearish.append(bool(current_down and len(prior_up) and pd.notna(volume.iloc[pos])
-                            and volume.iloc[pos] > prior_up.max()))
+    data = frame.copy().reset_index(drop=True)
+    close = pd.to_numeric(data["Close"], errors="coerce")
+    volume = pd.to_numeric(data["Volume"], errors="coerce")
+    sma = close.rolling(10, min_periods=10).mean()
+    bullish = [False] * len(data)
+    bearish = [False] * len(data)
+    for pos in range(10, len(data)):
+        prior_down_volumes = []
+        prior_up_volumes = []
+        # Same prior-10-session comparison used in Canonical HVQ Scanner.
+        for prior_pos in range(pos - lookback, pos):
+            if prior_pos <= 0:
+                continue
+            prior_change = close.iloc[prior_pos] - close.iloc[prior_pos - 1]
+            if pd.isna(prior_change) or pd.isna(volume.iloc[prior_pos]):
+                continue
+            if prior_change < 0:
+                prior_down_volumes.append(float(volume.iloc[prior_pos]))
+            elif prior_change > 0:
+                prior_up_volumes.append(float(volume.iloc[prior_pos]))
+        latest_change = close.iloc[pos] - close.iloc[pos - 1]
+        if pd.isna(latest_change) or pd.isna(volume.iloc[pos]) or pd.isna(sma.iloc[pos]):
+            continue
+        bullish[pos] = bool(
+            latest_change > 0 and close.iloc[pos] > sma.iloc[pos]
+            and prior_down_volumes and volume.iloc[pos] > max(prior_down_volumes)
+        )
+        bearish[pos] = bool(
+            latest_change < 0 and close.iloc[pos] < sma.iloc[pos]
+            and prior_up_volumes and volume.iloc[pos] > max(prior_up_volumes)
+        )
     return pd.DataFrame({"Bullish_PPV": bullish, "Bearish_PPV": bearish},
                         index=frame.index)
 
