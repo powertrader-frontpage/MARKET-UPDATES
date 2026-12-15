@@ -21,7 +21,7 @@ jobs:
         run: python -m pip install pandas
       - name: Compile dashboard and scanner modules
         run: |
-          python -m py_compile app.py fyers_master.py smi_ppv_config.py smi_ppv_engine.py smi_ppv_screener.py scripts/publish_smi_ppv_results.py hourly_strength_screener.py weakness_breakdown_radar.py institutional_volume_intelligence.py institutional_volume_data.py news_intelligence.py
+          python -m py_compile app.py rsi_adx_strength_scanner.py fyers_master.py smi_ppv_config.py smi_ppv_engine.py smi_ppv_screener.py scripts/publish_smi_ppv_results.py hourly_strength_screener.py weakness_breakdown_radar.py institutional_volume_intelligence.py institutional_volume_data.py news_intelligence.py
 
       - name: Validate FYERS master runtime
         run: python scripts/test_fyers_master.py
