@@ -10,7 +10,6 @@ on:
       - "data/fyers_12_sector_93_microsectors_master.csv"
       - "explosive_breakout_scanner.py"
       - "hourly_strength_screener.py"
-      - "nse500_screener.py"
       - "weakness_breakdown_radar.py"
       - "scripts/test_fyers_master.py"
       - ".github/workflows/canonical-microsector-audit.yml"
@@ -34,6 +33,6 @@ jobs:
       - name: Install validation dependency
         run: python -m pip install --disable-pip-version-check pandas
       - name: Compile FYERS dashboard modules
-        run: python -m py_compile app.py fyers_master.py explosive_breakout_scanner.py hourly_strength_screener.py nse500_screener.py weakness_breakdown_radar.py scripts/test_fyers_master.py
+        run: python -m py_compile app.py fyers_master.py explosive_breakout_scanner.py hourly_strength_screener.py weakness_breakdown_radar.py scripts/test_fyers_master.py
       - name: Validate exact FYERS master universe
         run: python scripts/test_fyers_master.py
