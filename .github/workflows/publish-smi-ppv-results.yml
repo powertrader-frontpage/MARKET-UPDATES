@@ -8,7 +8,7 @@ on:
       - "smi_ppv_engine.py"
       - "smi_ppv_config.py"
       - "scripts/publish_smi_ppv_results.py"
-      - "data/fyers_12_sector_93_microsectors_master_450.csv"
+      - "data/fyers_12_sector_93_microsectors_master.csv"
   workflow_dispatch:
 jobs:
   publish:
