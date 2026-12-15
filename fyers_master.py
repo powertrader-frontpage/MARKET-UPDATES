@@ -11,7 +11,7 @@ from typing import Dict, List, Tuple
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parent
-MASTER_PATH = ROOT / "data" / "fyers_12_sector_93_microsectors_master_450.csv"
+MASTER_PATH = ROOT / "data" / "fyers_12_sector_93_microsectors_master.csv"
 REQUIRED_COLUMNS = [
     "Official_Sector", "Microsector", "Dashboard_Parent_Group",
     "Stock_Count", "Stock_Tickers",
