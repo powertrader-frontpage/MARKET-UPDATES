@@ -143,8 +143,33 @@ def build_rsi_adx_results(
                 continue
             scanned += 1
             weekly = _weekly_bars(daily, now)
-            for timeframe, bars in (("Daily", daily), ("Weekly", weekly)):
-                metrics = _rsi_adx(bars)
+            daily_metrics = _rsi_adx(daily)
+            weekly_metrics = _rsi_adx(weekly)
+
+            def adx_direction_label(item):
+                if not item:
+                    return "Unavailable"
+                if item["ADX rising"]:
+                    return "Rising ↑"
+                if item["ADX"] < item["Previous ADX"]:
+                    return "Falling ↓"
+                return "Flat →"
+
+            daily_adx_trend = adx_direction_label(daily_metrics)
+            weekly_adx_trend = adx_direction_label(weekly_metrics)
+            alignment_key = (daily_adx_trend, weekly_adx_trend)
+            alignment_labels = {
+                ("Rising ↑", "Rising ↑"): "Both rising",
+                ("Rising ↑", "Falling ↓"): "Daily rising · Weekly falling",
+                ("Falling ↓", "Rising ↑"): "Daily falling · Weekly rising",
+                ("Falling ↓", "Falling ↓"): "Both falling",
+            }
+            adx_alignment = alignment_labels.get(alignment_key, "Flat / insufficient data")
+
+            for timeframe, bars, metrics in (
+                ("Daily", daily, daily_metrics),
+                ("Weekly", weekly, weekly_metrics),
+            ):
                 if not metrics:
                     continue
                 record = {
@@ -153,6 +178,11 @@ def build_rsi_adx_results(
                     "Sector Zone": sector_zone,
                     "Microsector": microsector,
                     "Microsector Zone": micro_zone,
+                    "Daily ADX": round(daily_metrics["ADX"], 2) if daily_metrics else np.nan,
+                    "Daily ADX Trend": daily_adx_trend,
+                    "Weekly ADX": round(weekly_metrics["ADX"], 2) if weekly_metrics else np.nan,
+                    "Weekly ADX Trend": weekly_adx_trend,
+                    "ADX Alignment": adx_alignment,
                     **{key: round(value, 2) if isinstance(value, float) else value for key, value in metrics.items()},
                 }
                 if (
@@ -186,6 +216,40 @@ def build_rsi_adx_results(
     return results, None
 
 
+def _style_adx_direction_columns(frame: pd.DataFrame):
+    """Color only the added ADX timeframe context; never alter scanner values or filters."""
+    if frame is None or frame.empty:
+        return frame
+
+    def direction_style(value):
+        value = str(value)
+        if value.startswith("Rising"):
+            return "background-color: #166534; color: #ffffff; font-weight: 700;"
+        if value.startswith("Falling"):
+            return "background-color: #b91c1c; color: #ffffff; font-weight: 700;"
+        if value.startswith("Flat"):
+            return "background-color: #a16207; color: #ffffff; font-weight: 700;"
+        return "background-color: #4b5563; color: #ffffff;"
+
+    alignment_styles = {
+        "Both rising": "background-color: #166534; color: #ffffff; font-weight: 700;",
+        "Daily rising · Weekly falling": "background-color: #a16207; color: #ffffff; font-weight: 700;",
+        "Daily falling · Weekly rising": "background-color: #1d4ed8; color: #ffffff; font-weight: 700;",
+        "Both falling": "background-color: #b91c1c; color: #ffffff; font-weight: 700;",
+        "Flat / insufficient data": "background-color: #4b5563; color: #ffffff;",
+    }
+
+    styles = pd.DataFrame("", index=frame.index, columns=frame.columns)
+    for column in ("Daily ADX Trend", "Weekly ADX Trend"):
+        if column in frame.columns:
+            styles[column] = frame[column].map(direction_style)
+    if "ADX Alignment" in frame.columns:
+        styles["ADX Alignment"] = frame["ADX Alignment"].map(
+            lambda value: alignment_styles.get(str(value), "")
+        )
+    return frame.style.apply(lambda _: styles, axis=None)
+
+
 def render_rsi_adx_strength_scanner(
     raw: pd.DataFrame,
     master: pd.DataFrame,
@@ -216,7 +280,7 @@ def render_rsi_adx_strength_scanner(
                 if frame.empty:
                     st.info(f"No {timeframe.lower()} stocks currently meet all bullish conditions.")
                 else:
-                    st.dataframe(frame, use_container_width=True, hide_index=True)
+                    st.dataframe(_style_adx_direction_columns(frame), use_container_width=True, hide_index=True)
                     st.download_button(
                         f"Download {timeframe} bullish CSV",
                         frame.to_csv(index=False).encode("utf-8-sig"),
@@ -233,7 +297,7 @@ def render_rsi_adx_strength_scanner(
                 if frame.empty:
                     st.info(f"No {timeframe.lower()} stocks currently meet all bearish conditions.")
                 else:
-                    st.dataframe(frame, use_container_width=True, hide_index=True)
+                    st.dataframe(_style_adx_direction_columns(frame), use_container_width=True, hide_index=True)
                     st.download_button(
                         f"Download {timeframe} bearish CSV",
                         frame.to_csv(index=False).encode("utf-8-sig"),
