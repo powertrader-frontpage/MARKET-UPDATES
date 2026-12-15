@@ -4363,6 +4363,41 @@ if active_page == "Main Dashboard":
         
         
         
+# Standalone main-dashboard scanner: deliberately outside the hamburger navigation and
+# outside the collapsed Sector/Microsector Rotation expanders.
+if active_page == "Main Dashboard":
+    try:
+        from rsi_adx_strength_scanner import render_rsi_adx_strength_scanner
+
+        _scanner_sector_zones = {
+            str(item.get("Sector")): str(item.get("Current zone"))
+            for item in locals().get("rotation_rows", [])
+            if item.get("Sector") and item.get("Current zone")
+        }
+        _scanner_micro_df = locals().get("micro_df")
+        _scanner_micro_zones = (
+            dict(zip(
+                _scanner_micro_df["Micro sector"].astype(str),
+                _scanner_micro_df["Zone"].astype(str),
+            ))
+            if isinstance(_scanner_micro_df, pd.DataFrame)
+            and not _scanner_micro_df.empty
+            and {"Micro sector", "Zone"}.issubset(_scanner_micro_df.columns)
+            else {}
+        )
+        _scanner_prices = locals().get("micro_raw", pd.DataFrame())
+        render_rsi_adx_strength_scanner(
+            _scanner_prices,
+            FYERS_MASTER,
+            _scanner_sector_zones,
+            _scanner_micro_zones,
+        )
+    except Exception as _rsi_adx_scanner_error:
+        st.error(
+            f"RSI + ADX Strength & Weakness Scanner could not load: "
+            f"{type(_rsi_adx_scanner_error).__name__}: {_rsi_adx_scanner_error}"
+        )
+
 if active_page == "1-Hour Strength Screener":
     # Backward-compatible call while Streamlit may still have an older imported module.
     import inspect
