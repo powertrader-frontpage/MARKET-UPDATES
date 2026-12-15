@@ -1,13 +1,15 @@
-"""FYERS SMI + PPV screener: isolated daily/weekly scan using the 450-stock master."""
+"""FYERS SMI + PPV screener with on-demand full-universe refresh."""
 from __future__ import annotations
 
-from datetime import time
+import json
+import time
+from datetime import time as clock_time
 from zoneinfo import ZoneInfo
 
 import numpy as np
 import pandas as pd
+import requests
 import streamlit as st
-import yfinance as yf
 
 from smi_ppv_engine import evaluate_latest_setup
 
@@ -18,6 +20,68 @@ SECTOR_INDEX = {
     "Media": "^CNXMEDIA", "Infrastructure": "^CNXINFRA", "Consumption": "^CNXCONSUM",
 }
 VALID_ZONES = {"Leading", "Improving", "Weakening", "Lagging"}
+REPO = "powertrader-frontpage/MARKET-UPDATES"
+BRANCH = "phase1-fyers-main-dashboard-data"
+RAW_BASE = f"https://raw.githubusercontent.com/{REPO}/{BRANCH}/data/published_smi_ppv"
+WORKFLOW_DISPATCH_URL = f"https://api.github.com/repos/{REPO}/actions/workflows/publish-smi-ppv-results.yml/dispatches"
+
+
+def _github_token():
+    try:
+        return str(st.secrets["MARKET_HISTORY_GITHUB_TOKEN"]).strip()
+    except Exception:
+        return ""
+
+
+def _github_headers(token=""):
+    headers = {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    return headers
+
+
+def _read_published_file(filename, token=""):
+    response = requests.get(
+        f"{RAW_BASE}/{filename}",
+        params={"refresh": str(time.time_ns())},
+        headers=_github_headers(token),
+        timeout=20,
+    )
+    response.raise_for_status()
+    return response.json()
+
+
+def _dispatch_fresh_scan():
+    token = _github_token()
+    if not token:
+        raise RuntimeError("GitHub refresh permission is not configured. Add MARKET_HISTORY_GITHUB_TOKEN to Streamlit Secrets.")
+    response = requests.post(
+        WORKFLOW_DISPATCH_URL,
+        headers={**_github_headers(token), "Content-Type": "application/json"},
+        json={"ref": BRANCH},
+        timeout=20,
+    )
+    if response.status_code not in (204,):
+        raise RuntimeError(f"GitHub could not start the fresh scan (HTTP {response.status_code}): {response.text[:300]}")
+
+
+def _wait_for_fresh_publication(previous_generated_at, timeout_seconds=240):
+    deadline = time.monotonic() + timeout_seconds
+    last_error = None
+    while time.monotonic() < deadline:
+        try:
+            manifest = _read_published_file("manifest.json")
+            generated = str(manifest.get("generated_at_utc", ""))
+            if generated and generated != str(previous_generated_at or ""):
+                daily = _read_published_file("daily.json")
+                weekly = _read_published_file("weekly.json")
+                if daily.get("generated_at_utc") == generated and weekly.get("generated_at_utc") == generated:
+                    return manifest, daily, weekly
+        except Exception as exc:
+            last_error = exc
+        time.sleep(5)
+    detail = f" Last read error: {last_error}" if last_error else ""
+    raise TimeoutError("Fresh 450-stock scan has not published within 4 minutes. The previous results are retained." + detail)
 
 
 def completed_daily_through(now=None):
@@ -25,7 +89,7 @@ def completed_daily_through(now=None):
     if now.tzinfo is None:
         now = now.tz_localize("Asia/Kolkata")
     local = now.tz_convert("Asia/Kolkata")
-    return local.date() if local.time() >= time(15, 35) else (local - pd.Timedelta(days=1)).date()
+    return local.date() if local.time() >= clock_time(15, 35) else (local - pd.Timedelta(days=1)).date()
 
 
 def completed_weekly(frame):
@@ -38,10 +102,9 @@ def completed_weekly(frame):
         {"Open": "first", "High": "max", "Low": "min", "Close": "last", "Volume": "sum"}
     ).dropna(subset=["Open", "High", "Low", "Close"])
     today = pd.Timestamp.now(tz="Asia/Kolkata").date()
-    # A weekly candle is complete only after Friday's close (or later).
     if pd.Timestamp.now(tz="Asia/Kolkata").weekday() < 4 or (
         pd.Timestamp.now(tz="Asia/Kolkata").weekday() == 4
-        and pd.Timestamp.now(tz="Asia/Kolkata").time() < time(15, 35)
+        and pd.Timestamp.now(tz="Asia/Kolkata").time() < clock_time(15, 35)
     ):
         weekly = weekly[weekly.index.date < today]
     return weekly
@@ -106,7 +169,6 @@ def build_rotation_zones(raw, master, timeframe="Daily"):
         for symbol in symbols:
             close = get_close(symbol)
             if len(close) >= 25:
-                # Normalize each constituent to 100 at its first available aligned observation.
                 series.append((close / close.iloc[0] * 100).rename(symbol))
         if not series:
             continue
@@ -119,20 +181,10 @@ def build_rotation_zones(raw, master, timeframe="Daily"):
     return sector_zones, micro_zones
 
 
-@st.cache_data(ttl=900, show_spinner=False)
-def download_smi_universe(symbols):
-    return yf.download(list(symbols), period="2y", interval="1d", group_by="ticker",
-                       auto_adjust=True, progress=False, threads=True)
-
-
-@st.cache_data(ttl=300, show_spinner=False)
+@st.cache_data(ttl=60, show_spinner=False)
 def load_published_smi_ppv(timeframe):
-    """Read the latest precomputed full-universe scan; never scan 450 stocks on page open."""
-    path = __import__("pathlib").Path(__file__).resolve().parent / "data" / "published_smi_ppv" / f"{timeframe.lower()}.json"
-    if not path.exists():
-        return None
-    import json
-    payload = json.loads(path.read_text(encoding="utf-8"))
+    """Read the latest published full-universe results from the FYERS source branch."""
+    payload = _read_published_file(f"{timeframe.lower()}.json")
     if payload.get("timeframe") != timeframe or int(payload.get("universe_count", 0)) != 450:
         return None
     return payload
@@ -142,12 +194,29 @@ def render_smi_ppv_screener(master):
     st.title("SMI + PPV Screener")
     st.caption("450-stock FYERS master · NIFTY 50 benchmark · completed candles only · independent sector and microsector zone filters.")
     timeframe = st.radio("Timeframe", ["Daily", "Weekly"], horizontal=True, key="smi_ppv_timeframe")
-    refresh = st.button("↻ Refresh SMI + PPV data", key="refresh_smi_ppv")
-    if refresh:
-        load_published_smi_ppv.clear()
 
-    # Normal page opens use precomputed files committed by the scheduled publisher.
-    payload = load_published_smi_ppv(timeframe)
+    if st.button("↻ Refresh SMI + PPV data", key="refresh_smi_ppv"):
+        try:
+            old_payload = load_published_smi_ppv(timeframe)
+            previous_generated_at = old_payload.get("generated_at_utc") if old_payload else ""
+            load_published_smi_ppv.clear()
+            with st.spinner("Starting a fresh 450-stock market-data download and Daily/Weekly SMI + PPV calculation…"):
+                _dispatch_fresh_scan()
+                manifest, daily, weekly = _wait_for_fresh_publication(previous_generated_at)
+            st.session_state["smi_ppv_fresh_daily"] = daily
+            st.session_state["smi_ppv_fresh_weekly"] = weekly
+            st.success(f"Fresh 450-stock calculation published successfully · {manifest.get('generated_at_utc')} UTC")
+        except Exception as exc:
+            st.error(f"Fresh calculation was not confirmed: {type(exc).__name__}: {exc}")
+
+    timeframe_key = "smi_ppv_fresh_daily" if timeframe == "Daily" else "smi_ppv_fresh_weekly"
+    payload = st.session_state.get(timeframe_key)
+    if payload is None:
+        try:
+            payload = load_published_smi_ppv(timeframe)
+        except Exception as exc:
+            st.error(f"Could not load the latest published {timeframe} results: {type(exc).__name__}: {exc}")
+            return
     if payload is not None:
         st.caption(f"Last full-market calculation (UTC): {payload.get('generated_at_utc', 'unknown')} · "
                    f"{payload.get('universe_count')} stocks scanned · {payload.get('signal_count', 0)} qualifying signals")
@@ -172,7 +241,3 @@ def render_smi_ppv_screener(master):
                 st.dataframe(sell, use_container_width=True, hide_index=True)
                 st.download_button("Download SELL CSV", sell.to_csv(index=False).encode("utf-8-sig"),
                                    f"fyers_smi_ppv_sell_{timeframe.lower()}.csv", "text/csv")
-        return
-
-    st.warning("The latest precomputed 450-stock results are not published yet. Page opening will not start a slow full-market scan.")
-    st.info("The scheduled publisher must complete once before Daily and Weekly results appear here. Try again after publication.")
