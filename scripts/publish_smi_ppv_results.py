@@ -11,9 +11,9 @@ sys.path.insert(0, str(ROOT))
 import pandas as pd
 import yfinance as yf
 
+from fyers_master import MASTER_PATH, load_fyers_master
 from smi_ppv_engine import evaluate_latest_setup
 from smi_ppv_screener import _bars, build_rotation_zones, completed_daily_through, completed_weekly
-MASTER_PATH = ROOT / "data" / "fyers_12_sector_93_microsectors_master_450.csv"
 OUT = ROOT / "data" / "published_smi_ppv"
 SECTOR_INDEX = {
     "IT": "^CNXIT", "Pharma": "^CNXPHARMA", "Auto": "^CNXAUTO",
@@ -41,7 +41,7 @@ def download_universe(symbols):
     return pd.concat(frames, axis=1).sort_index()
 
 def main():
-    master = pd.read_csv(MASTER_PATH)
+    master = load_fyers_master(MASTER_PATH)
     tickers = sorted({s.strip().upper().removesuffix(".NS") + ".NS"
                       for cell in master["Stock_Tickers"] for s in str(cell).split(",") if s.strip()})
     if len(tickers) != 450:
