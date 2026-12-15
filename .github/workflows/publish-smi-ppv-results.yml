@@ -6,6 +6,7 @@ on:
     paths:
       - ".github/workflows/publish-smi-ppv-results.yml"
       - "smi_ppv_engine.py"
+      - "smi_ppv_config.py"
       - "scripts/publish_smi_ppv_results.py"
       - "data/fyers_12_sector_93_microsectors_master_450.csv"
   workflow_dispatch:
