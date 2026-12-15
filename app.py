@@ -1582,28 +1582,49 @@ if active_page == "Main Dashboard":
     sentiment_errors = []
     def _sentiment_change(label, ticker, weight, inverse=False):
         try:
-            # Yahoo Finance can leave the London-listed Reliance GDR on the prior session.
-            # Use Sharecast's current quote for this instrument and never present a stale Yahoo bar as today's move.
+            # Use the LSE-listed RIGD instrument via LSEG's published London-market quote.
+            # The quote page identifies the instrument as RIGD:LSE and provides a dated,
+            # delayed market move; do not substitute the Indian RELIANCE.NS ordinary share.
             if ticker == "RIGD.L":
-                rigd_url = "https://www.sharecast.com/equity/Reliance_Industries_Ltd_GDR_144A/charts"
+                rigd_url = "https://markets.ft.markitdigital.com/data/equities/tearsheet/summary?s=RIGD%3ALSE"
                 rigd_response = requests.get(
                     rigd_url,
-                    headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/128.0 Safari/537.36"},
-                    timeout=12,
+                    headers={"User-Agent": "Mozilla/5.0 (compatible; MarketIntelligenceTerminal/1.0)"},
+                    timeout=15,
                 )
                 rigd_response.raise_for_status()
                 rigd_text = html.unescape(re.sub(r"<[^>]+>", " ", rigd_response.text))
-                rigd_text = re.sub(r"\s+", " ", rigd_text)
-                rigd_pct_match = re.search(r"%\s*Change\s*([+-]?\d+(?:\.\d+)?)\s*%", rigd_text, re.IGNORECASE)
-                rigd_date_match = re.search(r"(\d{1,2}:\d{2})\s+(\d{1,2}/\d{1,2}/\d{2})", rigd_text)
-                if not rigd_pct_match:
-                    raise ValueError("Sharecast did not provide a parseable current percentage change")
-                pct = float(rigd_pct_match.group(1))
+                rigd_text = re.sub(r"\\s+", " ", rigd_text)
+                rigd_change_match = re.search(
+                    r"Today's Change\\s*([+-]?\\d+(?:\\.\\d+)?)\\s*/\\s*([+-]?\\d+(?:\\.\\d+)?)%",
+                    rigd_text,
+                    re.IGNORECASE,
+                )
+                if not rigd_change_match:
+                    rigd_change_match = re.search(
+                        r"Today's Change[^%]{0,100}?([+-]?\\d+(?:\\.\\d+)?)%",
+                        rigd_text,
+                        re.IGNORECASE,
+                    )
+                if not rigd_change_match:
+                    raise ValueError("LSEG RIGD:LSE quote did not contain a parseable daily percentage change")
+                pct = float(rigd_change_match.group(2) if rigd_change_match.lastindex and rigd_change_match.lastindex >= 2 else rigd_change_match.group(1))
+                rigd_date_match = re.search(
+                    r"as of\\s+([A-Za-z]{3}\\s+\\d{1,2}\\s+\\d{4}\\s+\\d{1,2}:\\d{2}\\s+GMT)",
+                    rigd_text,
+                    re.IGNORECASE,
+                )
                 score = 1 if pct > 0 else -1 if pct < 0 else 0
                 sentiment_parts.append((score, weight))
                 sentiment_signal = "Positive" if score > 0 else "Negative" if score < 0 else "Flat"
-                quote_stamp = f"{rigd_date_match.group(2)} {rigd_date_match.group(1)} UK time" if rigd_date_match else "current quote; timestamp unavailable"
-                sentiment_details.append({"Factor": label, "Weight": f"{weight * 100:g}%", "Latest change": f"{pct:+.2f}%", "Signal": sentiment_signal, "Source bar": f"Sharecast · {quote_stamp}"})
+                quote_stamp = rigd_date_match.group(1) if rigd_date_match else "quote timestamp unavailable"
+                sentiment_details.append({
+                    "Factor": label,
+                    "Weight": f"{weight * 100:g}%",
+                    "Latest change": f"{pct:+.2f}%",
+                    "Signal": sentiment_signal,
+                    "Source bar": f"London Stock Exchange · RIGD:LSE · LSEG delayed · {quote_stamp}",
+                })
                 return
             adr_tickers = {"INFY", "WIT", "HDB", "IBN"}
             if ticker in adr_tickers:
