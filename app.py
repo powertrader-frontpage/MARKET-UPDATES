@@ -1594,15 +1594,15 @@ if active_page == "Main Dashboard":
                 )
                 rigd_response.raise_for_status()
                 rigd_text = html.unescape(re.sub(r"<[^>]+>", " ", rigd_response.text))
-                rigd_text = re.sub(r"\\s+", " ", rigd_text)
+                rigd_text = re.sub(r"\s+", " ", rigd_text)
                 rigd_change_match = re.search(
-                    r"Today's Change\\s*([+-]?\\d+(?:\\.\\d+)?)\\s*/\\s*([+-]?\\d+(?:\\.\\d+)?)%",
+                    r"Today's Change\s*([+-]?\d+(?:\.\d+)?)\s*/\s*([+-]?\d+(?:\.\d+)?)%",
                     rigd_text,
                     re.IGNORECASE,
                 )
                 if not rigd_change_match:
                     rigd_change_match = re.search(
-                        r"Today's Change[^%]{0,100}?([+-]?\\d+(?:\\.\\d+)?)%",
+                        r"Today's Change[^%]{0,100}?([+-]?\d+(?:\.\d+)?)%",
                         rigd_text,
                         re.IGNORECASE,
                     )
@@ -1610,7 +1610,7 @@ if active_page == "Main Dashboard":
                     raise ValueError("LSEG RIGD:LSE quote did not contain a parseable daily percentage change")
                 pct = float(rigd_change_match.group(2) if rigd_change_match.lastindex and rigd_change_match.lastindex >= 2 else rigd_change_match.group(1))
                 rigd_date_match = re.search(
-                    r"as of\\s+([A-Za-z]{3}\\s+\\d{1,2}\\s+\\d{4}\\s+\\d{1,2}:\\d{2}\\s+GMT)",
+                    r"as of\s+([A-Za-z]{3}\s+\d{1,2}\s+\d{4}\s+\d{1,2}:\d{2}\s+GMT)",
                     rigd_text,
                     re.IGNORECASE,
                 )
