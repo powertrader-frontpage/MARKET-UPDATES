@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
   "dataset": "stock-rotation",
-  "generated_at": "2026-12-16T10:21:02.569725+05:30",
+  "generated_at": "2026-12-17T01:30:53.898432+05:30",
   "timezone": "Asia/Kolkata",
   "source": "Canonical Market Intelligence Terminal",
   "record_count": 221,
-  "content_sha256": "8ec932604ab2cd092cbb8b2d0c72f9ff1eb48ec4b709a8e786298b8c6d949021",
+  "content_sha256": "3ddd77cfb644793d8653a3be7793f26f4a7cacf8c1e752ee9ec759901f012b96",
   "metadata": {
     "universe": "221 canonical F&O stocks",
     "stocks": 221,
@@ -1468,64 +1468,64 @@
       "Symbol": "BANKBARODA",
       "Sector": "PSU Bank",
       "Microsector": "PSU Banks",
-      "Sector zone": "Lagging",
-      "Microsector zone": "Weakening"
+      "Sector zone": "Leading",
+      "Microsector zone": "Leading"
     },
     {
       "Company": "Bank of India",
       "Symbol": "BANKINDIA",
       "Sector": "PSU Bank",
       "Microsector": "PSU Banks",
-      "Sector zone": "Lagging",
-      "Microsector zone": "Weakening"
+      "Sector zone": "Leading",
+      "Microsector zone": "Leading"
     },
     {
       "Company": "Bank of Maharashtra",
       "Symbol": "MAHABANK",
       "Sector": "PSU Bank",
       "Microsector": "PSU Banks",
-      "Sector zone": "Lagging",
-      "Microsector zone": "Weakening"
+      "Sector zone": "Leading",
+      "Microsector zone": "Leading"
     },
     {
       "Company": "Canara Bank",
       "Symbol": "CANBK",
       "Sector": "PSU Bank",
       "Microsector": "PSU Banks",
-      "Sector zone": "Lagging",
-      "Microsector zone": "Weakening"
+      "Sector zone": "Leading",
+      "Microsector zone": "Leading"
     },
     {
       "Company": "Indian Bank",
       "Symbol": "INDIANB",
       "Sector": "PSU Bank",
       "Microsector": "PSU Banks",
-      "Sector zone": "Lagging",
-      "Microsector zone": "Weakening"
+      "Sector zone": "Leading",
+      "Microsector zone": "Leading"
     },
     {
       "Company": "Punjab National Bank",
       "Symbol": "PNB",
       "Sector": "PSU Bank",
       "Microsector": "PSU Banks",
-      "Sector zone": "Lagging",
-      "Microsector zone": "Weakening"
+      "Sector zone": "Leading",
+      "Microsector zone": "Leading"
     },
     {
       "Company": "State Bank of India",
       "Symbol": "SBIN",
       "Sector": "PSU Bank",
       "Microsector": "PSU Banks",
-      "Sector zone": "Lagging",
-      "Microsector zone": "Weakening"
+      "Sector zone": "Leading",
+      "Microsector zone": "Leading"
     },
     {
       "Company": "Union Bank of India",
       "Symbol": "UNIONBANK",
       "Sector": "PSU Bank",
       "Microsector": "PSU Banks",
-      "Sector zone": "Lagging",
-      "Microsector zone": "Weakening"
+      "Sector zone": "Leading",
+      "Microsector zone": "Leading"
     },
     {
       "Company": "Acutaas Chemicals",
