@@ -1,12 +1,12 @@
 Sector,Zone,Weekly relative strength (pp)
-Auto,Leading,2.0751470128102745
-Consumption,Leading,1.9146165678464278
-Energy,Lagging,-1.5987941209994028
-FMCG,Lagging,-3.4019432111874526
-Financial Services,Lagging,-0.3242312837340111
-IT,Leading,-1.3921648812912024
-Infrastructure,Lagging,-1.684738734782032
-Metal,Lagging,-3.114952417922434
-PSU Bank,Leading,-0.29224102021604415
-Pharma,Leading,1.8726322131008666
-Realty,Lagging,-0.02081586461311069
+Auto,Leading,1.4358931698649768
+Consumption,Leading,0.4516620840190444
+Energy,Lagging,-1.11705140237095
+FMCG,Lagging,-1.9667813410607415
+Financial Services,Lagging,0.1832262000290963
+IT,Leading,-3.879172370990558
+Infrastructure,Lagging,0.7769883424316837
+Metal,Lagging,-1.1925914259322101
+PSU Bank,Lagging,-6.084821026508658
+Pharma,Leading,2.8320090144207
+Realty,Lagging,0.09818204515241735
