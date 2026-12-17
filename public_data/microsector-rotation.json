@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
   "dataset": "microsector-rotation",
-  "generated_at": "2026-12-17T01:30:51.182978+05:30",
+  "generated_at": "2026-12-17T22:19:15.555957+05:30",
   "timezone": "Asia/Kolkata",
   "source": "Canonical Market Intelligence Terminal",
   "record_count": 54,
-  "content_sha256": "034fccf13df49381dbcd4e49475fd6f05ef9bd4d6f629a71a56d262a75b39d66",
+  "content_sha256": "121a74ca3d0cba5b8caf2ffdb7ae5ac13eb77f07803eee20e293f658b783e39c",
   "metadata": {
     "universe": "221 canonical F&O stocks",
     "stocks": 221,
@@ -19,325 +19,325 @@
       "Microsector": "AMCs",
       "Sector": "Financial Services",
       "Zone": "Lagging",
-      "Weekly relative strength (pp)": 5.5584033935
+      "Weekly relative strength (pp)": 0.9676624955
     },
     {
       "Microsector": "API & CDMO",
       "Sector": "Pharma",
       "Zone": "Leading",
-      "Weekly relative strength (pp)": 0.8065987553
+      "Weekly relative strength (pp)": -0.2441420274
     },
     {
       "Microsector": "Aerospace & Defense",
       "Sector": "Infrastructure",
       "Zone": "Improving",
-      "Weekly relative strength (pp)": 0.7089776073
+      "Weekly relative strength (pp)": 2.9169219496
     },
     {
       "Microsector": "Agri Products, Tea & Sugar",
       "Sector": "FMCG",
       "Zone": "Lagging",
-      "Weekly relative strength (pp)": -8.9099142184
+      "Weekly relative strength (pp)": -9.2274346532
     },
     {
       "Microsector": "Appliances & Consumer Electronics",
       "Sector": "Infrastructure",
-      "Zone": "Lagging",
-      "Weekly relative strength (pp)": -1.5621435155
+      "Zone": "Improving",
+      "Weekly relative strength (pp)": 1.1252193506
     },
     {
       "Microsector": "Auto Component Makers",
       "Sector": "Auto",
       "Zone": "Leading",
-      "Weekly relative strength (pp)": 1.2552290551
+      "Weekly relative strength (pp)": 0.7782739382
     },
     {
       "Microsector": "Auto Makers",
       "Sector": "Auto",
       "Zone": "Improving",
-      "Weekly relative strength (pp)": 2.048797098
+      "Weekly relative strength (pp)": 0.3034428574
     },
     {
       "Microsector": "Aviation & Shipping",
       "Sector": "Consumption",
       "Zone": "Leading",
-      "Weekly relative strength (pp)": 2.2132821662
+      "Weekly relative strength (pp)": 1.0423198573
     },
     {
       "Microsector": "Brick & Mortar Retail",
       "Sector": "Consumption",
       "Zone": "Lagging",
-      "Weekly relative strength (pp)": -4.3165579552
+      "Weekly relative strength (pp)": -0.5503180375
     },
     {
       "Microsector": "Cables, Pipes & Steel Products",
       "Sector": "Infrastructure",
       "Zone": "Lagging",
-      "Weekly relative strength (pp)": -2.0994978059
+      "Weekly relative strength (pp)": -0.0826566981
     },
     {
       "Microsector": "Capital Market Intermediaries & Exchanges",
       "Sector": "Financial Services",
       "Zone": "Leading",
-      "Weekly relative strength (pp)": 1.7925256578
+      "Weekly relative strength (pp)": 0.5358530369
     },
     {
       "Microsector": "Cement, Paints & Building Materials",
       "Sector": "Realty",
       "Zone": "Lagging",
-      "Weekly relative strength (pp)": -0.9673750339
+      "Weekly relative strength (pp)": -2.012154086
     },
     {
       "Microsector": "Civil & Infra Construction",
       "Sector": "Infrastructure",
       "Zone": "Lagging",
-      "Weekly relative strength (pp)": -0.1132557102
+      "Weekly relative strength (pp)": 0.5927602136
     },
     {
       "Microsector": "Coal",
       "Sector": "Metal",
       "Zone": "Lagging",
-      "Weekly relative strength (pp)": -1.4384992576
+      "Weekly relative strength (pp)": 0.5929596758
     },
     {
       "Microsector": "Commercial & Construction Vehicles",
       "Sector": "Auto",
       "Zone": "Lagging",
-      "Weekly relative strength (pp)": 0.1471659259
+      "Weekly relative strength (pp)": -0.555862225
     },
     {
       "Microsector": "Diversified FMCG & Personal Care",
       "Sector": "FMCG",
       "Zone": "Improving",
-      "Weekly relative strength (pp)": -1.0901842434
+      "Weekly relative strength (pp)": -0.3564977613
     },
     {
       "Microsector": "E-Commerce & Digital Platforms",
       "Sector": "Consumption",
       "Zone": "Improving",
-      "Weekly relative strength (pp)": 10.0992757583
+      "Weekly relative strength (pp)": 2.8890485066
     },
     {
       "Microsector": "EMS & Industrial Electronics",
       "Sector": "Infrastructure",
-      "Zone": "Lagging",
-      "Weekly relative strength (pp)": -3.8172766842
+      "Zone": "Improving",
+      "Weekly relative strength (pp)": -0.7188869784
     },
     {
       "Microsector": "ER&D & Product Engineering",
       "Sector": "IT",
       "Zone": "Lagging",
-      "Weekly relative strength (pp)": -1.8098171745
+      "Weekly relative strength (pp)": -4.2549369086
     },
     {
       "Microsector": "EV Makers",
       "Sector": "Auto",
       "Zone": "Leading",
-      "Weekly relative strength (pp)": 1.516247588
+      "Weekly relative strength (pp)": 7.1097798442
     },
     {
       "Microsector": "Ferrous Metals (Steel)",
       "Sector": "Metal",
       "Zone": "Lagging",
-      "Weekly relative strength (pp)": -3.8602316049
+      "Weekly relative strength (pp)": -0.9889907683
     },
     {
       "Microsector": "Fertilizers & Agrochemicals",
       "Sector": "FMCG",
       "Zone": "Lagging",
-      "Weekly relative strength (pp)": -6.8757924839
+      "Weekly relative strength (pp)": -6.546397879
     },
     {
       "Microsector": "Fintech",
       "Sector": "Financial Services",
       "Zone": "Lagging",
-      "Weekly relative strength (pp)": -2.7472147628
+      "Weekly relative strength (pp)": -1.8674235708
     },
     {
       "Microsector": "Gas Transmission & Distribution",
       "Sector": "Energy",
-      "Zone": "Weakening",
-      "Weekly relative strength (pp)": -4.7165867497
+      "Zone": "Leading",
+      "Weekly relative strength (pp)": -4.7848891448
     },
     {
       "Microsector": "Hospitals",
       "Sector": "Pharma",
       "Zone": "Improving",
-      "Weekly relative strength (pp)": 1.5508266963
+      "Weekly relative strength (pp)": 3.9565697048
     },
     {
       "Microsector": "Hotels, Restaurants & Travel",
       "Sector": "Consumption",
       "Zone": "Lagging",
-      "Weekly relative strength (pp)": 2.5643954256
+      "Weekly relative strength (pp)": 2.3007837917
     },
     {
       "Microsector": "Housing Finance",
       "Sector": "Financial Services",
       "Zone": "Lagging",
-      "Weekly relative strength (pp)": -3.8800048889
+      "Weekly relative strength (pp)": -0.8412774803
     },
     {
       "Microsector": "IT Services, Products & Hardware",
       "Sector": "IT",
       "Zone": "Lagging",
-      "Weekly relative strength (pp)": -5.1336633459
+      "Weekly relative strength (pp)": -2.1897280105
     },
     {
       "Microsector": "IT Software & Consulting",
       "Sector": "IT",
       "Zone": "Leading",
-      "Weekly relative strength (pp)": -1.0576730467
+      "Weekly relative strength (pp)": -4.4175683607
     },
     {
       "Microsector": "Industrial Machinery & Consumables",
       "Sector": "Infrastructure",
-      "Zone": "Lagging",
-      "Weekly relative strength (pp)": 1.0582879363
+      "Zone": "Improving",
+      "Weekly relative strength (pp)": 1.3442035411
     },
     {
       "Microsector": "Insurance",
       "Sector": "Financial Services",
       "Zone": "Lagging",
-      "Weekly relative strength (pp)": 0.506446757
+      "Weekly relative strength (pp)": 1.847826509
     },
     {
       "Microsector": "Investment & Holding Companies",
       "Sector": "Financial Services",
       "Zone": "Lagging",
-      "Weekly relative strength (pp)": 1.4795910505
+      "Weekly relative strength (pp)": 0.4204282737
     },
     {
       "Microsector": "Jewellery & Lifestyle",
       "Sector": "Consumption",
       "Zone": "Lagging",
-      "Weekly relative strength (pp)": -0.281197906
+      "Weekly relative strength (pp)": -1.260227482
     },
     {
       "Microsector": "Mining & Diversified Metals",
       "Sector": "Metal",
       "Zone": "Lagging",
-      "Weekly relative strength (pp)": -3.895955254
+      "Weekly relative strength (pp)": -3.224767991
     },
     {
       "Microsector": "Non-Ferrous Metals",
       "Sector": "Metal",
       "Zone": "Lagging",
-      "Weekly relative strength (pp)": -2.0466466734
+      "Weekly relative strength (pp)": -0.4994596745
     },
     {
       "Microsector": "Oil Exploration, Refining & Marketing",
       "Sector": "Energy",
       "Zone": "Lagging",
-      "Weekly relative strength (pp)": -1.4140958165
+      "Weekly relative strength (pp)": -1.0419590025
     },
     {
       "Microsector": "PSU Banks",
       "Sector": "PSU Bank",
-      "Zone": "Leading",
-      "Weekly relative strength (pp)": -0.5149672718
+      "Zone": "Weakening",
+      "Weekly relative strength (pp)": -5.6656230872
     },
     {
       "Microsector": "PSU Financial Institutions",
       "Sector": "Financial Services",
       "Zone": "Lagging",
-      "Weekly relative strength (pp)": -2.3101676975
+      "Weekly relative strength (pp)": -2.6096881211
     },
     {
       "Microsector": "Packaged Foods & Beverages",
       "Sector": "FMCG",
       "Zone": "Lagging",
-      "Weekly relative strength (pp)": -3.877300437
+      "Weekly relative strength (pp)": -0.5814219134
     },
     {
       "Microsector": "Pharmaceutical Formulations",
       "Sector": "Pharma",
       "Zone": "Leading",
-      "Weekly relative strength (pp)": 2.689048915
+      "Weekly relative strength (pp)": 4.7469110943
     },
     {
       "Microsector": "Ports, Airports & Logistics",
       "Sector": "Infrastructure",
       "Zone": "Lagging",
-      "Weekly relative strength (pp)": -1.5619069845
+      "Weekly relative strength (pp)": -0.9080701255
     },
     {
       "Microsector": "Power Transmission",
       "Sector": "Energy",
       "Zone": "Lagging",
-      "Weekly relative strength (pp)": 0.1640038416
+      "Weekly relative strength (pp)": 0.2696741316
     },
     {
       "Microsector": "Private Banks",
       "Sector": "Financial Services",
       "Zone": "Lagging",
-      "Weekly relative strength (pp)": -0.8138549741
+      "Weekly relative strength (pp)": -0.4663788328
     },
     {
       "Microsector": "Real Estate Developers",
       "Sector": "Realty",
       "Zone": "Leading",
-      "Weekly relative strength (pp)": 0.5348428171
+      "Weekly relative strength (pp)": 1.4491049072
     },
     {
       "Microsector": "Renewable & Hydro Power",
       "Sector": "Energy",
       "Zone": "Lagging",
-      "Weekly relative strength (pp)": -4.6100337042
+      "Weekly relative strength (pp)": -3.8675201373
     },
     {
       "Microsector": "Retail & Commercial NBFCs",
       "Sector": "Financial Services",
       "Zone": "Lagging",
-      "Weekly relative strength (pp)": -1.9184413232
+      "Weekly relative strength (pp)": -1.514767428
     },
     {
       "Microsector": "Shipbuilding & Railways",
       "Sector": "Infrastructure",
       "Zone": "Lagging",
-      "Weekly relative strength (pp)": -1.9943869289
+      "Weekly relative strength (pp)": -2.5739681325
     },
     {
       "Microsector": "Solar & Wind Equipment",
       "Sector": "Infrastructure",
       "Zone": "Lagging",
-      "Weekly relative strength (pp)": -3.7484906594
+      "Weekly relative strength (pp)": -3.0045159571
     },
     {
       "Microsector": "Specialty & Commodity Chemicals",
       "Sector": "Pharma",
-      "Zone": "Improving",
-      "Weekly relative strength (pp)": 1.2983828685
+      "Zone": "Leading",
+      "Weekly relative strength (pp)": 0.9137417831
     },
     {
       "Microsector": "T&D & Heavy Electricals",
       "Sector": "Infrastructure",
-      "Zone": "Lagging",
-      "Weekly relative strength (pp)": -1.539240293
+      "Zone": "Improving",
+      "Weekly relative strength (pp)": 2.1180952075
     },
     {
       "Microsector": "Telecom Services & Infra",
       "Sector": "Infrastructure",
       "Zone": "Lagging",
-      "Weekly relative strength (pp)": -1.4019257407
+      "Weekly relative strength (pp)": -0.8017587758
     },
     {
       "Microsector": "Textiles & Apparels",
       "Sector": "Consumption",
       "Zone": "Lagging",
-      "Weekly relative strength (pp)": -2.0450379135
+      "Weekly relative strength (pp)": -3.0053543946
     },
     {
       "Microsector": "Thermal & Diversified Power",
       "Sector": "Energy",
       "Zone": "Lagging",
-      "Weekly relative strength (pp)": 0.5865564391
+      "Weekly relative strength (pp)": 1.8202893778
     },
     {
       "Microsector": "Wealth Management",
       "Sector": "Financial Services",
-      "Zone": "Lagging",
-      "Weekly relative strength (pp)": 0.622107483
+      "Zone": "Leading",
+      "Weekly relative strength (pp)": 2.0049122939
     }
   ]
 }
