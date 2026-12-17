@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
   "dataset": "stock-rotation",
-  "generated_at": "2026-12-17T01:30:53.898432+05:30",
+  "generated_at": "2026-12-17T22:19:18.457056+05:30",
   "timezone": "Asia/Kolkata",
   "source": "Canonical Market Intelligence Terminal",
   "record_count": 221,
-  "content_sha256": "3ddd77cfb644793d8653a3be7793f26f4a7cacf8c1e752ee9ec759901f012b96",
+  "content_sha256": "3a6fed0e25407d3d2f67451f95c334d93ca8cf9b065a3bc1ba18acdafd912e16",
   "metadata": {
     "universe": "221 canonical F&O stocks",
     "stocks": 221,
@@ -269,7 +269,7 @@
       "Sector": "Energy",
       "Microsector": "Gas Transmission & Distribution",
       "Sector zone": "Lagging",
-      "Microsector zone": "Weakening"
+      "Microsector zone": "Leading"
     },
     {
       "Company": "Petronet LNG",
@@ -277,7 +277,7 @@
       "Sector": "Energy",
       "Microsector": "Gas Transmission & Distribution",
       "Sector zone": "Lagging",
-      "Microsector zone": "Weakening"
+      "Microsector zone": "Leading"
     },
     {
       "Company": "Bharat Petroleum",
@@ -901,7 +901,7 @@
       "Sector": "Financial Services",
       "Microsector": "Wealth Management",
       "Sector zone": "Lagging",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Leading"
     },
     {
       "Company": "Anand Rathi Wealth",
@@ -909,7 +909,7 @@
       "Sector": "Financial Services",
       "Microsector": "Wealth Management",
       "Sector zone": "Lagging",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Leading"
     },
     {
       "Company": "Nuvama Wealth Management",
@@ -917,7 +917,7 @@
       "Sector": "Financial Services",
       "Microsector": "Wealth Management",
       "Sector zone": "Lagging",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Leading"
     },
     {
       "Company": "KPIT Technologies",
@@ -1061,7 +1061,7 @@
       "Sector": "Infrastructure",
       "Microsector": "Appliances & Consumer Electronics",
       "Sector zone": "Lagging",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Blue Star",
@@ -1069,7 +1069,7 @@
       "Sector": "Infrastructure",
       "Microsector": "Appliances & Consumer Electronics",
       "Sector zone": "Lagging",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Crompton Greaves Consumer Electricals",
@@ -1077,7 +1077,7 @@
       "Sector": "Infrastructure",
       "Microsector": "Appliances & Consumer Electronics",
       "Sector zone": "Lagging",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Dixon Technologies",
@@ -1085,7 +1085,7 @@
       "Sector": "Infrastructure",
       "Microsector": "Appliances & Consumer Electronics",
       "Sector zone": "Lagging",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Havells India",
@@ -1093,7 +1093,7 @@
       "Sector": "Infrastructure",
       "Microsector": "Appliances & Consumer Electronics",
       "Sector zone": "Lagging",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "PG Electroplast",
@@ -1101,7 +1101,7 @@
       "Sector": "Infrastructure",
       "Microsector": "Appliances & Consumer Electronics",
       "Sector zone": "Lagging",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Voltas",
@@ -1109,7 +1109,7 @@
       "Sector": "Infrastructure",
       "Microsector": "Appliances & Consumer Electronics",
       "Sector zone": "Lagging",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "APL Apollo Tubes",
@@ -1181,7 +1181,7 @@
       "Sector": "Infrastructure",
       "Microsector": "EMS & Industrial Electronics",
       "Sector zone": "Lagging",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Syrma SGS Technology",
@@ -1189,7 +1189,7 @@
       "Sector": "Infrastructure",
       "Microsector": "EMS & Industrial Electronics",
       "Sector zone": "Lagging",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Cummins India",
@@ -1197,7 +1197,7 @@
       "Sector": "Infrastructure",
       "Microsector": "Industrial Machinery & Consumables",
       "Sector zone": "Lagging",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Adani Ports and SEZ",
@@ -1293,7 +1293,7 @@
       "Sector": "Infrastructure",
       "Microsector": "T&D & Heavy Electricals",
       "Sector zone": "Lagging",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Apar Industries",
@@ -1301,7 +1301,7 @@
       "Sector": "Infrastructure",
       "Microsector": "T&D & Heavy Electricals",
       "Sector zone": "Lagging",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Bharat Heavy Electricals",
@@ -1309,7 +1309,7 @@
       "Sector": "Infrastructure",
       "Microsector": "T&D & Heavy Electricals",
       "Sector zone": "Lagging",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "CG Power and Industrial Solutions",
@@ -1317,7 +1317,7 @@
       "Sector": "Infrastructure",
       "Microsector": "T&D & Heavy Electricals",
       "Sector zone": "Lagging",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "GE Vernova T&D India",
@@ -1325,7 +1325,7 @@
       "Sector": "Infrastructure",
       "Microsector": "T&D & Heavy Electricals",
       "Sector zone": "Lagging",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Hitachi Energy India",
@@ -1333,7 +1333,7 @@
       "Sector": "Infrastructure",
       "Microsector": "T&D & Heavy Electricals",
       "Sector zone": "Lagging",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Siemens",
@@ -1341,7 +1341,7 @@
       "Sector": "Infrastructure",
       "Microsector": "T&D & Heavy Electricals",
       "Sector zone": "Lagging",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Siemens Energy India",
@@ -1349,7 +1349,7 @@
       "Sector": "Infrastructure",
       "Microsector": "T&D & Heavy Electricals",
       "Sector zone": "Lagging",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Bharti Airtel",
@@ -1468,64 +1468,64 @@
       "Symbol": "BANKBARODA",
       "Sector": "PSU Bank",
       "Microsector": "PSU Banks",
-      "Sector zone": "Leading",
-      "Microsector zone": "Leading"
+      "Sector zone": "Lagging",
+      "Microsector zone": "Weakening"
     },
     {
       "Company": "Bank of India",
       "Symbol": "BANKINDIA",
       "Sector": "PSU Bank",
       "Microsector": "PSU Banks",
-      "Sector zone": "Leading",
-      "Microsector zone": "Leading"
+      "Sector zone": "Lagging",
+      "Microsector zone": "Weakening"
     },
     {
       "Company": "Bank of Maharashtra",
       "Symbol": "MAHABANK",
       "Sector": "PSU Bank",
       "Microsector": "PSU Banks",
-      "Sector zone": "Leading",
-      "Microsector zone": "Leading"
+      "Sector zone": "Lagging",
+      "Microsector zone": "Weakening"
     },
     {
       "Company": "Canara Bank",
       "Symbol": "CANBK",
       "Sector": "PSU Bank",
       "Microsector": "PSU Banks",
-      "Sector zone": "Leading",
-      "Microsector zone": "Leading"
+      "Sector zone": "Lagging",
+      "Microsector zone": "Weakening"
     },
     {
       "Company": "Indian Bank",
       "Symbol": "INDIANB",
       "Sector": "PSU Bank",
       "Microsector": "PSU Banks",
-      "Sector zone": "Leading",
-      "Microsector zone": "Leading"
+      "Sector zone": "Lagging",
+      "Microsector zone": "Weakening"
     },
     {
       "Company": "Punjab National Bank",
       "Symbol": "PNB",
       "Sector": "PSU Bank",
       "Microsector": "PSU Banks",
-      "Sector zone": "Leading",
-      "Microsector zone": "Leading"
+      "Sector zone": "Lagging",
+      "Microsector zone": "Weakening"
     },
     {
       "Company": "State Bank of India",
       "Symbol": "SBIN",
       "Sector": "PSU Bank",
       "Microsector": "PSU Banks",
-      "Sector zone": "Leading",
-      "Microsector zone": "Leading"
+      "Sector zone": "Lagging",
+      "Microsector zone": "Weakening"
     },
     {
       "Company": "Union Bank of India",
       "Symbol": "UNIONBANK",
       "Sector": "PSU Bank",
       "Microsector": "PSU Banks",
-      "Sector zone": "Leading",
-      "Microsector zone": "Leading"
+      "Sector zone": "Lagging",
+      "Microsector zone": "Weakening"
     },
     {
       "Company": "Acutaas Chemicals",
@@ -1669,7 +1669,7 @@
       "Sector": "Pharma",
       "Microsector": "Specialty & Commodity Chemicals",
       "Sector zone": "Leading",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Leading"
     },
     {
       "Company": "Pidilite Industries",
@@ -1677,7 +1677,7 @@
       "Sector": "Pharma",
       "Microsector": "Specialty & Commodity Chemicals",
       "Sector zone": "Leading",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Leading"
     },
     {
       "Company": "SRF",
@@ -1685,7 +1685,7 @@
       "Sector": "Pharma",
       "Microsector": "Specialty & Commodity Chemicals",
       "Sector zone": "Leading",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Leading"
     },
     {
       "Company": "Solar Industries India",
@@ -1693,7 +1693,7 @@
       "Sector": "Pharma",
       "Microsector": "Specialty & Commodity Chemicals",
       "Sector zone": "Leading",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Leading"
     },
     {
       "Company": "Ambuja Cements",
