@@ -30,8 +30,8 @@ Jubilant Foodworks,JUBLFOOD,Consumption,"Hotels, Restaurants & Travel",Leading,L
 Kalyan Jewellers,KALYANKJIL,Consumption,Jewellery & Lifestyle,Leading,Lagging
 Titan Company,TITAN,Consumption,Jewellery & Lifestyle,Leading,Lagging
 Page Industries,PAGEIND,Consumption,Textiles & Apparels,Leading,Lagging
-GAIL (India),GAIL,Energy,Gas Transmission & Distribution,Lagging,Weakening
-Petronet LNG,PETRONET,Energy,Gas Transmission & Distribution,Lagging,Weakening
+GAIL (India),GAIL,Energy,Gas Transmission & Distribution,Lagging,Leading
+Petronet LNG,PETRONET,Energy,Gas Transmission & Distribution,Lagging,Leading
 Bharat Petroleum,BPCL,Energy,"Oil Exploration, Refining & Marketing",Lagging,Lagging
 Hindustan Petroleum,HINDPETRO,Energy,"Oil Exploration, Refining & Marketing",Lagging,Lagging
 Indian Oil Corporation,IOC,Energy,"Oil Exploration, Refining & Marketing",Lagging,Lagging
@@ -109,9 +109,9 @@ Manappuram Finance,MANAPPURAM,Financial Services,Retail & Commercial NBFCs,Laggi
 Muthoot Finance,MUTHOOTFIN,Financial Services,Retail & Commercial NBFCs,Lagging,Lagging
 SBI Cards,SBICARD,Financial Services,Retail & Commercial NBFCs,Lagging,Lagging
 Shriram Finance,SHRIRAMFIN,Financial Services,Retail & Commercial NBFCs,Lagging,Lagging
-360 ONE WAM,360ONE,Financial Services,Wealth Management,Lagging,Lagging
-Anand Rathi Wealth,ANANDRATHI,Financial Services,Wealth Management,Lagging,Lagging
-Nuvama Wealth Management,NUVAMA,Financial Services,Wealth Management,Lagging,Lagging
+360 ONE WAM,360ONE,Financial Services,Wealth Management,Lagging,Leading
+Anand Rathi Wealth,ANANDRATHI,Financial Services,Wealth Management,Lagging,Leading
+Nuvama Wealth Management,NUVAMA,Financial Services,Wealth Management,Lagging,Leading
 KPIT Technologies,KPITTECH,IT,ER&D & Product Engineering,Leading,Lagging
 Oracle Financial Services Software,OFSS,IT,ER&D & Product Engineering,Leading,Lagging
 Tata Elxsi,TATAELXSI,IT,ER&D & Product Engineering,Leading,Lagging
@@ -129,13 +129,13 @@ Bharat Dynamics,BDL,Infrastructure,Aerospace & Defense,Lagging,Improving
 Bharat Electronics,BEL,Infrastructure,Aerospace & Defense,Lagging,Improving
 Data Patterns,DATAPATTNS,Infrastructure,Aerospace & Defense,Lagging,Improving
 Hindustan Aeronautics,HAL,Infrastructure,Aerospace & Defense,Lagging,Improving
-Amber Enterprises India,AMBER,Infrastructure,Appliances & Consumer Electronics,Lagging,Lagging
-Blue Star,BLUESTARCO,Infrastructure,Appliances & Consumer Electronics,Lagging,Lagging
-Crompton Greaves Consumer Electricals,CROMPTON,Infrastructure,Appliances & Consumer Electronics,Lagging,Lagging
-Dixon Technologies,DIXON,Infrastructure,Appliances & Consumer Electronics,Lagging,Lagging
-Havells India,HAVELLS,Infrastructure,Appliances & Consumer Electronics,Lagging,Lagging
-PG Electroplast,PGEL,Infrastructure,Appliances & Consumer Electronics,Lagging,Lagging
-Voltas,VOLTAS,Infrastructure,Appliances & Consumer Electronics,Lagging,Lagging
+Amber Enterprises India,AMBER,Infrastructure,Appliances & Consumer Electronics,Lagging,Improving
+Blue Star,BLUESTARCO,Infrastructure,Appliances & Consumer Electronics,Lagging,Improving
+Crompton Greaves Consumer Electricals,CROMPTON,Infrastructure,Appliances & Consumer Electronics,Lagging,Improving
+Dixon Technologies,DIXON,Infrastructure,Appliances & Consumer Electronics,Lagging,Improving
+Havells India,HAVELLS,Infrastructure,Appliances & Consumer Electronics,Lagging,Improving
+PG Electroplast,PGEL,Infrastructure,Appliances & Consumer Electronics,Lagging,Improving
+Voltas,VOLTAS,Infrastructure,Appliances & Consumer Electronics,Lagging,Improving
 APL Apollo Tubes,APLAPOLLO,Infrastructure,"Cables, Pipes & Steel Products",Lagging,Lagging
 Astral,ASTRAL,Infrastructure,"Cables, Pipes & Steel Products",Lagging,Lagging
 KEI Industries,KEI,Infrastructure,"Cables, Pipes & Steel Products",Lagging,Lagging
@@ -144,9 +144,9 @@ Supreme Industries,SUPREMEIND,Infrastructure,"Cables, Pipes & Steel Products",La
 Larsen & Toubro,LT,Infrastructure,Civil & Infra Construction,Lagging,Lagging
 NBCC (India),NBCC,Infrastructure,Civil & Infra Construction,Lagging,Lagging
 Rail Vikas Nigam,RVNL,Infrastructure,Civil & Infra Construction,Lagging,Lagging
-Kaynes Technology,KAYNES,Infrastructure,EMS & Industrial Electronics,Lagging,Lagging
-Syrma SGS Technology,SYRMA,Infrastructure,EMS & Industrial Electronics,Lagging,Lagging
-Cummins India,CUMMINSIND,Infrastructure,Industrial Machinery & Consumables,Lagging,Lagging
+Kaynes Technology,KAYNES,Infrastructure,EMS & Industrial Electronics,Lagging,Improving
+Syrma SGS Technology,SYRMA,Infrastructure,EMS & Industrial Electronics,Lagging,Improving
+Cummins India,CUMMINSIND,Infrastructure,Industrial Machinery & Consumables,Lagging,Improving
 Adani Ports and SEZ,ADANIPORTS,Infrastructure,"Ports, Airports & Logistics",Lagging,Lagging
 Container Corporation of India,CONCOR,Infrastructure,"Ports, Airports & Logistics",Lagging,Lagging
 Delhivery,DELHIVERY,Infrastructure,"Ports, Airports & Logistics",Lagging,Lagging
@@ -158,14 +158,14 @@ Inox Wind,INOXWIND,Infrastructure,Solar & Wind Equipment,Lagging,Lagging
 Premier Energies,PREMIERENE,Infrastructure,Solar & Wind Equipment,Lagging,Lagging
 Suzlon Energy,SUZLON,Infrastructure,Solar & Wind Equipment,Lagging,Lagging
 Waaree Energies,WAAREEENER,Infrastructure,Solar & Wind Equipment,Lagging,Lagging
-ABB India,ABB,Infrastructure,T&D & Heavy Electricals,Lagging,Lagging
-Apar Industries,APARINDS,Infrastructure,T&D & Heavy Electricals,Lagging,Lagging
-Bharat Heavy Electricals,BHEL,Infrastructure,T&D & Heavy Electricals,Lagging,Lagging
-CG Power and Industrial Solutions,CGPOWER,Infrastructure,T&D & Heavy Electricals,Lagging,Lagging
-GE Vernova T&D India,GVT&D,Infrastructure,T&D & Heavy Electricals,Lagging,Lagging
-Hitachi Energy India,POWERINDIA,Infrastructure,T&D & Heavy Electricals,Lagging,Lagging
-Siemens,SIEMENS,Infrastructure,T&D & Heavy Electricals,Lagging,Lagging
-Siemens Energy India,ENRIN,Infrastructure,T&D & Heavy Electricals,Lagging,Lagging
+ABB India,ABB,Infrastructure,T&D & Heavy Electricals,Lagging,Improving
+Apar Industries,APARINDS,Infrastructure,T&D & Heavy Electricals,Lagging,Improving
+Bharat Heavy Electricals,BHEL,Infrastructure,T&D & Heavy Electricals,Lagging,Improving
+CG Power and Industrial Solutions,CGPOWER,Infrastructure,T&D & Heavy Electricals,Lagging,Improving
+GE Vernova T&D India,GVT&D,Infrastructure,T&D & Heavy Electricals,Lagging,Improving
+Hitachi Energy India,POWERINDIA,Infrastructure,T&D & Heavy Electricals,Lagging,Improving
+Siemens,SIEMENS,Infrastructure,T&D & Heavy Electricals,Lagging,Improving
+Siemens Energy India,ENRIN,Infrastructure,T&D & Heavy Electricals,Lagging,Improving
 Bharti Airtel,BHARTIARTL,Infrastructure,Telecom Services & Infra,Lagging,Lagging
 Indus Towers,INDUSTOWER,Infrastructure,Telecom Services & Infra,Lagging,Lagging
 Vodafone Idea,IDEA,Infrastructure,Telecom Services & Infra,Lagging,Lagging
@@ -180,14 +180,14 @@ Vedanta,VEDL,Metal,Mining & Diversified Metals,Lagging,Lagging
 Hindalco Industries,HINDALCO,Metal,Non-Ferrous Metals,Lagging,Lagging
 Hindustan Zinc,HINDZINC,Metal,Non-Ferrous Metals,Lagging,Lagging
 National Aluminium,NATIONALUM,Metal,Non-Ferrous Metals,Lagging,Lagging
-Bank of Baroda,BANKBARODA,PSU Bank,PSU Banks,Leading,Leading
-Bank of India,BANKINDIA,PSU Bank,PSU Banks,Leading,Leading
-Bank of Maharashtra,MAHABANK,PSU Bank,PSU Banks,Leading,Leading
-Canara Bank,CANBK,PSU Bank,PSU Banks,Leading,Leading
-Indian Bank,INDIANB,PSU Bank,PSU Banks,Leading,Leading
-Punjab National Bank,PNB,PSU Bank,PSU Banks,Leading,Leading
-State Bank of India,SBIN,PSU Bank,PSU Banks,Leading,Leading
-Union Bank of India,UNIONBANK,PSU Bank,PSU Banks,Leading,Leading
+Bank of Baroda,BANKBARODA,PSU Bank,PSU Banks,Lagging,Weakening
+Bank of India,BANKINDIA,PSU Bank,PSU Banks,Lagging,Weakening
+Bank of Maharashtra,MAHABANK,PSU Bank,PSU Banks,Lagging,Weakening
+Canara Bank,CANBK,PSU Bank,PSU Banks,Lagging,Weakening
+Indian Bank,INDIANB,PSU Bank,PSU Banks,Lagging,Weakening
+Punjab National Bank,PNB,PSU Bank,PSU Banks,Lagging,Weakening
+State Bank of India,SBIN,PSU Bank,PSU Banks,Lagging,Weakening
+Union Bank of India,UNIONBANK,PSU Bank,PSU Banks,Lagging,Weakening
 Acutaas Chemicals,ACUTAAS,Pharma,API & CDMO,Leading,Leading
 Divi's Laboratories,DIVISLAB,Pharma,API & CDMO,Leading,Leading
 Laurus Labs,LAURUSLABS,Pharma,API & CDMO,Leading,Leading
@@ -205,10 +205,10 @@ Mankind Pharma,MANKIND,Pharma,Pharmaceutical Formulations,Leading,Leading
 Sun Pharmaceutical Industries,SUNPHARMA,Pharma,Pharmaceutical Formulations,Leading,Leading
 Torrent Pharmaceuticals,TORNTPHARM,Pharma,Pharmaceutical Formulations,Leading,Leading
 Zydus Lifesciences,ZYDUSLIFE,Pharma,Pharmaceutical Formulations,Leading,Leading
-Navin Fluorine International,NAVINFLUOR,Pharma,Specialty & Commodity Chemicals,Leading,Improving
-Pidilite Industries,PIDILITIND,Pharma,Specialty & Commodity Chemicals,Leading,Improving
-SRF,SRF,Pharma,Specialty & Commodity Chemicals,Leading,Improving
-Solar Industries India,SOLARINDS,Pharma,Specialty & Commodity Chemicals,Leading,Improving
+Navin Fluorine International,NAVINFLUOR,Pharma,Specialty & Commodity Chemicals,Leading,Leading
+Pidilite Industries,PIDILITIND,Pharma,Specialty & Commodity Chemicals,Leading,Leading
+SRF,SRF,Pharma,Specialty & Commodity Chemicals,Leading,Leading
+Solar Industries India,SOLARINDS,Pharma,Specialty & Commodity Chemicals,Leading,Leading
 Ambuja Cements,AMBUJACEM,Realty,"Cement, Paints & Building Materials",Lagging,Lagging
 Asian Paints,ASIANPAINT,Realty,"Cement, Paints & Building Materials",Lagging,Lagging
 Grasim Industries,GRASIM,Realty,"Cement, Paints & Building Materials",Lagging,Lagging
