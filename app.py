@@ -27,7 +27,7 @@ import time
 import re
 from urllib.parse import urlencode
 
-st.set_page_config(page_title="Market Intelligence Terminal", page_icon="📈", layout="wide")
+st.set_page_config(page_title="Market Intelligence Terminal", page_icon="📈", layout="wide", initial_sidebar_state="collapsed")
 
 # Phase 1 FYERS: the validated 450-stock / 12-sector / 93-microsector master
 # is the sole stock-universe and classification source for this dashboard.
@@ -320,7 +320,21 @@ button[kind="secondary"]{border-radius:8px}
 </style>
 """, unsafe_allow_html=True)
 
-st.markdown("""<div class="mit-hero"><div class="mit-kicker">MARKET INTELLIGENCE / FYERS PHASE 1</div><div class="mit-heading">Market Intelligence Terminal</div><div class="mit-subtitle">Market overview · Sector rotation · Stock intelligence</div></div>""", unsafe_allow_html=True)
+st.markdown("""<style>
+.block-container{padding-top:1.4rem!important;max-width:1800px!important;padding-bottom:1rem!important}
+[data-testid="stVerticalBlock"]{gap:.55rem}
+[data-testid="stHorizontalBlock"]{gap:.65rem}
+[data-testid="stMarkdownContainer"] h1{font-size:1.55rem;padding:.15rem 0}
+[data-testid="stMarkdownContainer"] h2{font-size:1.25rem;padding:.2rem 0}
+[data-testid="stMarkdownContainer"] h3{font-size:1.05rem;padding:.15rem 0}
+[data-testid="stMarkdownContainer"] hr{margin:.45rem 0}
+[data-testid="stMetric"]{border:1px solid #334155;border-radius:8px;padding:.55rem .75rem}
+[data-testid="stExpander"]{border-radius:8px}
+[data-testid="stDataFrame"]{border-radius:6px;overflow:hidden}
+.mit-compact{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#111e30;border:1px solid #334155;border-radius:8px;padding:9px 14px;color:#f1f5f9}
+.mit-compact b{font-size:clamp(16px,2vw,23px);letter-spacing:-.4px}
+.mit-compact small{color:#94a3b8;font-size:11px}
+</style><div class="mit-compact"><b>Market Intelligence Terminal</b><small>FYERS PHASE 1 · MARKET DATA</small></div>""", unsafe_allow_html=True)
 st.caption("FYERS + public market data · Source-labelled data · Missing data stays missing")
 
 INDEXES = {
@@ -497,20 +511,16 @@ _navigation_groups = {
     "Fundamentals": ["Stage 2 B1 Fundamentals"],
     "Research": ["Historical Returns", "Research Tools"],
 }
-_navigation_group = st.radio(
-    "Workspace navigation", list(_navigation_groups), horizontal=True,
-    key="mit_navigation_group", label_visibility="collapsed",
-)
+_navigation_group = st.segmented_control(
+    "Workspace", list(_navigation_groups), default="Overview",
+    key="mit_workspace_v2", label_visibility="collapsed",
+) or "Overview"
 _navigation_options = _navigation_groups[_navigation_group]
-if len(_navigation_options) == 1:
-    active_page = _navigation_options[0]
-else:
-    active_page = st.radio(
-        "Module", _navigation_options, horizontal=True,
-        key="mit_module_" + _navigation_group, label_visibility="collapsed",
-    )
-st.caption("Workspace / " + _navigation_group + " / " + active_page)
-st.divider()
+active_page = _navigation_options[0] if len(_navigation_options) == 1 else (
+    st.segmented_control("Module", _navigation_options, default=_navigation_options[0],
+        key="mit_workspace_module_v2_" + _navigation_group, label_visibility="collapsed")
+    or _navigation_options[0]
+)
 
 with st.sidebar:
     st.header("Data & settings")
