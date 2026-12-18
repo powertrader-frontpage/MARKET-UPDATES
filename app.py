@@ -2836,7 +2836,23 @@ if active_page == "Main Dashboard":
                                 -float(x.get("Relative return vs NIFTY (pp)", -999))
                             )
                         )[:6]
-                        st.markdown("### Top 6 sector rotation signals")
+                        st.markdown("### Sector rotation · master ranking")
+                        _zone_frame = pd.DataFrame(rotation_rows)
+                        _zone_counts = _zone_frame["Current zone"].value_counts()
+                        for _zc, _zn in zip(st.columns(4), ["Leading", "Improving", "Weakening", "Lagging"]):
+                            _zc.metric(_zn, int(_zone_counts.get(_zn, 0)))
+                        _sf, _ss = st.columns(2)
+                        with _sf:
+                            _sector_zone_filter = st.selectbox("Rotation zone", ["All zones", "Leading", "Improving", "Weakening", "Lagging"], key="sector_master_zone")
+                        with _ss:
+                            _sector_search = st.text_input("Search sector", key="sector_master_search")
+                        if _sector_zone_filter != "All zones":
+                            _zone_frame = _zone_frame[_zone_frame["Current zone"] == _sector_zone_filter]
+                        if _sector_search.strip():
+                            _zone_frame = _zone_frame[_zone_frame["Sector"].astype(str).str.contains(_sector_search.strip(), case=False, regex=False, na=False)]
+                        _sector_cols = ["Sector", "Current zone", "Previous zone", "Zone entry date", "Days in current zone", "Relative return vs NIFTY (pp)", "Last source bar"]
+                        st.dataframe(_style_rotation_table(_zone_frame[_sector_cols].sort_values("Relative return vs NIFTY (pp)", ascending=False), zone_columns=("Previous zone", "Current zone")), use_container_width=True, hide_index=True, height=400)
+                        st.markdown("#### Top 6 sector rotation signals")
                         st.caption("Actual zone transitions are prioritised. If fewer than six sectors changed zones this week, the remaining cards show the strongest current zone/relative-strength setups and are marked 'holding' rather than presented as new transitions.")
                         pills = []
                         for item in top_rotation_signals:
@@ -2905,7 +2921,7 @@ if active_page == "Main Dashboard":
                         st.dataframe(breadth_rank.sort_values("Breadth improvement score (pp)", ascending=False).head(5), use_container_width=True, hide_index=True)
                         st.markdown("**All sectors · participation snapshot**")
                         st.dataframe(sector_breadth_df.sort_values("Weekly positive breadth %", ascending=False), use_container_width=True, hide_index=True)
-                    with st.expander("Sector constituent stocks · stock-level rotation and transitions", expanded=True):
+                    with st.expander("Sector constituent stocks · stock-level rotation and transitions", expanded=False):
                         sector_choice = st.selectbox("Choose sector to inspect its stocks", sorted(SECTOR_STOCKS.keys()), key="sector_stock_rotation_choice")
                         sector_symbols = SECTOR_STOCKS[sector_choice]
                         sector_stock_tickers = tuple(sorted(set(sector_symbols + ["^CRSLDX"])))
@@ -3027,7 +3043,7 @@ if active_page == "Main Dashboard":
                         confirmation_view = confirmation_view.merge(fpi_mapped[["Sector", "FPI net flow (₹ Cr)", "FPI flow signal"]], on="Sector", how="left")
                         confirmation_cols = ["Sector", "MFI 14", "Volume vs 20D avg", "Flow signal", "Volume signal", "FPI net flow (₹ Cr)", "FPI flow signal", "Last source bar"]
                         st.dataframe(_style_rotation_table(confirmation_view[confirmation_cols].sort_values("MFI 14", ascending=False, na_position="last")), use_container_width=True, hide_index=True)
-                        with st.expander("Official FPI sector investment · NSDL", expanded=True):
+                        with st.expander("Official FPI sector investment · NSDL", expanded=False):
                             if not fpi_frame.empty:
                                 st.caption(f"Official fortnightly FPI equity net investment · report period: {fpi_period} · source: NSDL. Values are ₹ crore; positive = net investment, negative = net withdrawal.")
                                 st.dataframe(_style_rotation_table(fpi_frame.sort_values("FPI net equity investment (₹ crore)", ascending=False)), use_container_width=True, hide_index=True)
