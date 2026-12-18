@@ -276,6 +276,13 @@ def save_weekly_rotation_snapshot(sector_frame, micro_frame, stock_frame, force=
 st.markdown("""
 <style>
 .block-container{max-width:1600px;padding-top:2rem;padding-bottom:1.25rem;padding-left:clamp(.8rem,2vw,1.6rem);padding-right:clamp(.8rem,2vw,1.6rem)}
+/* Responsive terminal identity, with theme-compatible surfaces. */
+.mit-hero{padding:18px 22px;margin:0 0 12px;border-radius:14px;background:linear-gradient(120deg,#10243d,#173c52);color:#f1f5f9;border:1px solid #36566e}
+.mit-kicker{font-size:.72rem;font-weight:750;letter-spacing:1.5px;color:#99d9e8}
+.mit-heading{font-size:clamp(1.5rem,3vw,2.2rem);font-weight:800;line-height:1.25;margin:6px 0}
+.mit-subtitle{font-size:.88rem;color:#cbd5e1}
+[data-testid="stSidebar"] [role="radiogroup"] label{padding:5px 7px;border-radius:7px}
+[data-testid="stSidebar"] [role="radiogroup"] label:hover{background:rgba(100,116,139,.12)}
 /* Consistent dashboard rhythm: tighter vertical flow without crowding content. */
 div[data-testid="stVerticalBlock"]{gap:.62rem}
 div[data-testid="stHorizontalBlock"]{gap:.8rem;align-items:stretch}
@@ -309,7 +316,7 @@ button[kind="secondary"]{border-radius:8px}
 </style>
 """, unsafe_allow_html=True)
 
-st.title("📈 Market Intelligence Terminal")
+st.markdown("""<div class="mit-hero"><div class="mit-kicker">MARKET INTELLIGENCE / FYERS PHASE 1</div><div class="mit-heading">Market Intelligence Terminal</div><div class="mit-subtitle">Market overview · Sector rotation · Stock intelligence</div></div>""", unsafe_allow_html=True)
 st.caption("FYERS + public market data · Source-labelled data · Missing data stays missing")
 
 INDEXES = {
@@ -478,7 +485,7 @@ MICRO_SECTORS = {
 }
 
 with st.sidebar:
-    st.header("Dashboard controls")
+    st.header("Workspace")
     st.caption("Choose a module below. Heavy rotation analytics are optional on the main dashboard.")
     active_page = st.radio(
         "Navigate",
@@ -536,7 +543,7 @@ with st.sidebar:
         ):
             st.session_state.pop(_key, None)
         st.rerun()
-    auto_refresh_enabled = st.checkbox("Automatic refresh", value=True, key="market_auto_refresh_enabled", help="Refreshes the dashboard every 5 minutes by default. Some upstream sources may still publish delayed data.")
+    auto_refresh_enabled = st.checkbox("Automatic refresh (currently paused)", value=False, key="market_auto_refresh_enabled", help="Refreshes the dashboard every 5 minutes by default. Some upstream sources may still publish delayed data.")
     if auto_refresh_enabled:
         auto_refresh_minutes = st.selectbox("Refresh interval", [1, 5, 10, 15, 30], index=1, format_func=lambda n: f"Every {n} minutes", key="market_auto_refresh_minutes")
         # Keep the interval selector visible, but do not trigger a rerun from
@@ -546,13 +553,13 @@ with st.sidebar:
     else:
         st.caption("Automatic refresh is off. Use Refresh market data for a manual refresh.")
     st.divider()
-    st.markdown("**Public source links**")
-    st.markdown("- [NSE reports](https://www.nseindia.com/all-reports)")
-    st.markdown("- [Nifty Indices historical data](https://www.niftyindices.com/reports/historical-data)")
-    st.markdown("- [NSE FII/DII reports](https://www.nseindia.com/reports/fii-dii)")
-    st.markdown("- [RBI](https://www.rbi.org.in/)")
-    st.markdown("- [TradingView widgets](https://www.tradingview.com/widget/)")
-    st.markdown("- [Yahoo Finance data coverage/delays](https://help.yahoo.com/kb/SLN2310.html)")
+    with st.expander("Public data sources", expanded=False):
+        st.markdown("- [NSE reports](https://www.nseindia.com/all-reports)")
+        st.markdown("- [Nifty Indices historical data](https://www.niftyindices.com/reports/historical-data)")
+        st.markdown("- [NSE FII/DII reports](https://www.nseindia.com/reports/fii-dii)")
+        st.markdown("- [RBI](https://www.rbi.org.in/)")
+        st.markdown("- [TradingView widgets](https://www.tradingview.com/widget/)")
+        st.markdown("- [Yahoo Finance data coverage/delays](https://help.yahoo.com/kb/SLN2310.html)")
 
 
 
@@ -1183,7 +1190,7 @@ def _yahoo_chart_history(ticker: str, period: str, interval: str) -> tuple[pd.Da
         return pd.DataFrame(), f"Yahoo chart fallback failed: {type(exc).__name__}"
 
 
-@st.cache_data(ttl=120, show_spinner=False)
+@st.cache_data(ttl=120, max_entries=256, show_spinner=False)
 def get_history(ticker: str, period: str, interval: str) -> tuple[pd.DataFrame, str | None]:
     """Fetch Yahoo history and use the direct chart endpoint if it has a newer candle."""
     yf_error = None
@@ -1603,6 +1610,9 @@ if active_page == "Main Dashboard":
                 headline_dates.append(f"{_name}: {_date.iloc[-1]:%d %b} ({_source}){_freshness}")
         else:
             headline_dates.append(f"{_name}: unavailable")
+
+    with st.expander("Headline data dates and sources", expanded=False):
+        st.caption(" · ".join(headline_dates))
 
 if active_page == "Main Dashboard":
     # Daily global-cue sentiment panel is intentionally placed immediately above Market Regime.
@@ -2131,6 +2141,7 @@ if active_page == "Main Dashboard":
     # Hidden sentiment methodology note retained in code; keep the panel visually concise.
 
     # At-a-glance regime panel is intentionally placed above the navigation tabs.
+    st.divider()
     st.subheader("Market regime & trend strength")
     @st.cache_data(ttl=3600, show_spinner=False)
     def get_fyers_master_symbols() -> tuple[list[str], str | None]:
