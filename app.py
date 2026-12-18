@@ -310,7 +310,7 @@ button[kind="secondary"]{border-radius:8px}
 """, unsafe_allow_html=True)
 
 st.title("📈 Market Intelligence Terminal")
-st.caption("Free hybrid edition · No broker API · Source-labelled data · Missing data stays missing")
+st.caption("FYERS + public market data · Source-labelled data · Missing data stays missing")
 
 INDEXES = {
     "NIFTY 50": "^NSEI",
@@ -479,6 +479,7 @@ MICRO_SECTORS = {
 
 with st.sidebar:
     st.header("Dashboard controls")
+    st.caption("Choose a module below. Heavy rotation analytics are optional on the main dashboard.")
     active_page = st.radio(
         "Navigate",
         [
@@ -508,12 +509,15 @@ with st.sidebar:
             key="performance_load_rotation_analytics",
             help="Enable sector and microsector rotation, FYERS 450 and RSI/ADX stock analytics. Defaults on Friday after 15:45 IST to retain the weekly snapshot workflow.",
         )
-        if not load_rotation_analytics:
+        if _weekly_snapshot_due:
+            load_rotation_analytics = True
+            st.caption("Full analytics enabled for the Friday weekly snapshot window.")
+        elif not load_rotation_analytics:
             st.caption("Quick overview mode. Enable full analytics when needed.")
     period = st.selectbox("Historical lookback", ["1mo", "3mo", "6mo", "1y", "2y", "5y"], index=2)
     interval = st.selectbox("Intraday bar interval", ["5m", "15m", "30m", "60m"], index=0)
     st.caption("Intraday Yahoo Finance history is limited by the upstream source. If it is unavailable, the app will show an error instead of substituting sample values.")
-    refresh = st.button("↻ Refresh ALL data now", use_container_width=True, help="Clears Streamlit data caches and reruns every dashboard data fetch.")
+    refresh = st.button("↻ Refresh ALL data now", use_container_width=True, help="Clears data caches and reloads the selected page and enabled modules.")
     if refresh:
         st.cache_data.clear()
         # Clear session-held scan tables as well as Streamlit's function caches.
@@ -652,6 +656,7 @@ def fyers_nse_equity_symbols():
     except Exception as exc:
         return [], f"Symbol master unavailable ({exc.__class__.__name__})."
 
+@st.cache_data(ttl=120, max_entries=128, show_spinner=False)
 def fyers_history(app_id: str, access_token: str, symbol: str, resolution: str, days: int):
     date_to = datetime.now(ZoneInfo("Asia/Kolkata")).date()
     date_from = date_to - pd.Timedelta(days=days)
@@ -1214,6 +1219,15 @@ def get_history(ticker: str, period: str, interval: str) -> tuple[pd.DataFrame, 
 @st.cache_data(ttl=300, show_spinner=False)
 def _overview_weekly_nifty_history():
     return yf.download("^NSEI", period="10y", interval="1wk", auto_adjust=False, progress=False, threads=False)
+
+
+@st.cache_data(ttl=900, max_entries=24, show_spinner=False)
+def _shared_adjusted_daily_download(symbols):
+    """Share identical adjusted daily requests across dashboard modules."""
+    try:
+        return yf.download(list(symbols), period="1y", interval="1d", group_by="ticker", auto_adjust=True, progress=False, threads=False)
+    except Exception:
+        return pd.DataFrame()
 
 
 def get_main_index_history(ticker: str, period: str, interval: str, fyers_symbol: str | None = None) -> tuple[pd.DataFrame, str | None]:
@@ -2828,12 +2842,7 @@ if active_page == "Main Dashboard":
                     # Constituent stock-level rotation for each conventional NSE sector.
                     SECTOR_STOCKS = FYERS_SECTOR_STOCKS
                     all_sector_constituents = tuple(sorted({symbol for basket in SECTOR_STOCKS.values() for symbol in basket}))
-                    @st.cache_data(ttl=900, show_spinner=False)
-                    def _sector_breadth_download(symbols):
-                        try:
-                            return yf.download(list(symbols), period="1y", interval="1d", group_by="ticker", auto_adjust=True, progress=False, threads=False)
-                        except Exception:
-                            return pd.DataFrame()
+                    _sector_breadth_download = _shared_adjusted_daily_download
                     sector_breadth_raw = _sector_breadth_download(all_sector_constituents)
                     def _sector_breadth_close(symbol):
                         try:
@@ -2879,12 +2888,7 @@ if active_page == "Main Dashboard":
                         sector_choice = st.selectbox("Choose sector to inspect its stocks", sorted(SECTOR_STOCKS.keys()), key="sector_stock_rotation_choice")
                         sector_symbols = SECTOR_STOCKS[sector_choice]
                         sector_stock_tickers = tuple(sorted(set(sector_symbols + ["^CRSLDX"])))
-                        @st.cache_data(ttl=900, show_spinner=False)
-                        def _sector_stock_download(symbols):
-                            try:
-                                return yf.download(list(symbols), period="1y", interval="1d", group_by="ticker", auto_adjust=True, progress=False, threads=False)
-                            except Exception:
-                                return pd.DataFrame()
+                        _sector_stock_download = _shared_adjusted_daily_download
                         if st.button("↻ Refresh sector constituent data", key="refresh_sector_constituents"):
                             _sector_stock_download.clear()
                         with st.spinner(f"Fetching constituent history for {sector_choice}…"):
@@ -3048,13 +3052,7 @@ if active_page == "Main Dashboard":
                     st.caption("Explore leading, improving, weakening and lagging micro industries, compare their strength against NIFTY 500, and drill down to constituent stocks.")
                     st.caption("Custom equal-weight stock baskets · ranks combine 1M/3M/6M returns and 50-EMA breadth. Weekly 200 EMA proximity is a separate confirmation layer and does not change the existing Score or Zone. Uses five years of weekly prices; unavailable if fewer than 200 weekly bars exist. Public prices may be delayed. This is a research tool, not investment advice.")
                     micro_tickers = sorted({ticker for _, tickers in MICRO_SECTORS.values() for ticker in tickers} | {"^CRSLDX"})
-                    @st.cache_data(ttl=900, show_spinner=False)
-                    def _micro_sector_download(symbols):
-                        try:
-                            raw = yf.download(list(symbols), period="1y", interval="1d", group_by="ticker", auto_adjust=True, progress=False, threads=False)
-                            return raw
-                        except Exception:
-                            return pd.DataFrame()
+                    _micro_sector_download = _shared_adjusted_daily_download
                     if st.button("↻ Refresh micro-sector data", key="refresh_micro_sector_data"):
                         _micro_sector_download.clear()
                     with st.spinner(f"Fetching daily prices for {len(micro_tickers)-1} listed constituents…"):
@@ -4899,12 +4897,7 @@ if active_page == "Stock Selection Engine":
 
     from stock_selection_engine import build_stock_selection_candidates
 
-    @st.cache_data(ttl=900, show_spinner=False)
-    def _selection_bulk_daily_download(symbols):
-        try:
-            return yf.download(list(symbols), period="1y", interval="1d", group_by="ticker", auto_adjust=True, progress=False, threads=False)
-        except Exception:
-            return pd.DataFrame()
+    _selection_bulk_daily_download = _shared_adjusted_daily_download
 
     if st.button("↻ Refresh candidate data", key="refresh_stock_selection_engine"):
         _selection_bulk_daily_download.clear()
