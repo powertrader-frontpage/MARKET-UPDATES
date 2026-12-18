@@ -187,6 +187,8 @@ def _style_rotation_table(frame, zone_columns=(), transition_columns=()):
 ROTATION_HISTORY_PATH = "data/weekly_rotation_history.json"
 ROTATION_HISTORY_REPO = "powertrader-frontpage/MARKET-UPDATES"
 ROTATION_HISTORY_BRANCH = "phase1-fyers-main-dashboard-data"
+# Preview reads production history but never writes to it.
+ROTATION_HISTORY_WRITES_ENABLED = False
 
 def _rotation_history_headers():
     try:
@@ -228,6 +230,8 @@ def _rotation_json_records(frame):
     return json.loads(safe.to_json(orient="records", date_format="iso"))
 
 def save_weekly_rotation_snapshot(sector_frame, micro_frame, stock_frame, force=False):
+    if not ROTATION_HISTORY_WRITES_ENABLED:
+        return False, "Preview mode: production history is read-only."
     headers = _rotation_history_headers()
     if not headers:
         return False, "Configure MARKET_HISTORY_GITHUB_TOKEN in Streamlit Secrets to enable GitHub history."
@@ -515,7 +519,7 @@ with st.sidebar:
     load_rotation_analytics = False
     if active_page == "Main Dashboard":
         _rotation_now = datetime.now(ZoneInfo("Asia/Kolkata"))
-        _weekly_snapshot_due = _rotation_now.weekday() == 4 and (_rotation_now.hour, _rotation_now.minute) >= (15, 45)
+        _weekly_snapshot_due = ROTATION_HISTORY_WRITES_ENABLED and _rotation_now.weekday() == 4 and (_rotation_now.hour, _rotation_now.minute) >= (15, 45)
         load_rotation_analytics = st.checkbox(
             "Load full rotation & stock analytics",
             value=_weekly_snapshot_due,
@@ -4056,10 +4060,11 @@ if active_page == "Main Dashboard":
                         manual_history_save = st.button(
                             "Save weekly history snapshot now",
                             key="save_weekly_rotation_history",
+                            disabled=not ROTATION_HISTORY_WRITES_ENABLED,
                             help="Saves the current sector, micro-sector and constituent-stock tables to the repository."
                         )
-                        auto_history_due = ist_now.weekday() == 4 and (ist_now.hour, ist_now.minute) >= (15, 45)
-                        if manual_history_save or auto_history_due:
+                        auto_history_due = ROTATION_HISTORY_WRITES_ENABLED and ist_now.weekday() == 4 and (ist_now.hour, ist_now.minute) >= (15, 45)
+                        if ROTATION_HISTORY_WRITES_ENABLED and (manual_history_save or auto_history_due):
                             ok, history_message = save_weekly_rotation_snapshot(
                                 sector_history_frame, micro_export, micro_stock_export,
                                 force=manual_history_save or auto_history_due
@@ -4145,6 +4150,8 @@ if active_page == "Main Dashboard":
                                     "Ranking audit snapshot was not saved; live dashboard calculations "
                                     f"are unaffected. Reason: {_snapshot_error.__class__.__name__}: {_snapshot_error}."
                                 )
+                        elif not ROTATION_HISTORY_WRITES_ENABLED:
+                            st.caption("Preview mode: production weekly history is read-only.")
                         elif not history_configured:
                             st.info("Weekly history is ready to enable. Add MARKET_HISTORY_GITHUB_TOKEN to Streamlit Secrets; the dashboard will continue working without it.")
                         history_data, history_sha, history_error = _rotation_history_read() if history_configured else (None, None, None)
@@ -4266,10 +4273,22 @@ if active_page == "Main Dashboard":
                             with zone_cols[j]:
                                 st.markdown(f'<div style="border-top:4px solid {zone_colors[zone]};border-radius:12px;padding:12px;border-left:1px solid #dbe2ea;border-right:1px solid #dbe2ea;border-bottom:1px solid #dbe2ea;"><b style="color:{zone_colors[zone]}">{zone} · {int(zone_counts.get(zone,0))}</b><div style="font-size:13px;margin-top:8px;opacity:.8;">{zone_text[zone]}</div></div>', unsafe_allow_html=True)
                         st.subheader("All micro sectors · current rotation status")
-                        zone_filter = st.selectbox("Filter micro sectors by rotation zone", ["All zones", "Leading", "Improving", "Weakening", "Lagging"], key="micro_zone_filter")
+                        _filter_left, _filter_right, _filter_detail = st.columns([2, 2, 1])
+                        with _filter_left:
+                            zone_filter = st.selectbox("Rotation zone", ["All zones", "Leading", "Improving", "Weakening", "Lagging"], key="micro_zone_filter")
+                        with _filter_right:
+                            _micro_search = st.text_input("Search microsector or parent sector", key="micro_master_search")
+                        with _filter_detail:
+                            _micro_full = st.checkbox("All columns", key="micro_master_full")
                         zone_view = micro_df if zone_filter == "All zones" else micro_df[micro_df["Zone"] == zone_filter]
+                        if _micro_search.strip():
+                            _needle = _micro_search.strip()
+                            zone_view = zone_view[zone_view["Micro sector"].astype(str).str.contains(_needle, case=False, regex=False, na=False) | zone_view["Group"].astype(str).str.contains(_needle, case=False, regex=False, na=False)]
                         display_cols = ["Micro sector", "Zone entry date", "Days in current zone", "Group", "Zone", "Score", "1W %", "1M %", "3M %", "6M %", "1Y %", "50 EMA breadth %", "Weekly positive breadth %", "Weekly strong breadth %", "Above 20 DMA %", "Above 50 DMA %", "20 DMA breadth change (pp)", "50 DMA breadth change (pp)", "Avg. distance from Weekly 200 EMA (%)", "Stocks in preferred 3–8% zone (%)", "Stocks above Weekly 200 EMA (%)", "Weekly 200 EMA status", "Stocks available"]
-                        st.dataframe(_style_rotation_table(zone_view[display_cols].sort_values("Score", ascending=False), zone_columns=("Zone",)), use_container_width=True, hide_index=True)
+                        _compact_cols = ["Micro sector", "Group", "Zone", "Zone entry date", "Days in current zone", "Score", "1W %", "1M %", "3M %", "Weekly positive breadth %"]
+                        _visible_cols = display_cols if _micro_full else _compact_cols
+                        st.caption(f"{len(zone_view)} of {len(micro_df)} microsectors · sorted by existing Score")
+                        st.dataframe(_style_rotation_table(zone_view[_visible_cols].sort_values("Score", ascending=False), zone_columns=("Zone",)), use_container_width=True, hide_index=True, height=420)
                         st.subheader("Visual ranking · micro-sectors with improving breadth")
                         micro_breadth_rank = micro_df.copy()
                         micro_breadth_rank["Breadth improvement score (pp)"] = micro_breadth_rank[["20 DMA breadth change (pp)", "50 DMA breadth change (pp)"]].mean(axis=1)
