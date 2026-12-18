@@ -484,27 +484,33 @@ MICRO_SECTORS = {
     for row in FYERS_MASTER.itertuples(index=False)
 }
 
-with st.sidebar:
-    st.header("Workspace")
-    st.caption("Choose a module below. Heavy rotation analytics are optional on the main dashboard.")
+# Central navigation: radio controls select one module, unlike eager Streamlit tabs.
+_navigation_groups = {
+    "Overview": ["Main Dashboard", "News Intelligence"],
+    "Rotation": ["Sector Leadership & Heatmap", "Stock Selection Engine"],
+    "Screeners": ["1-Hour Strength Screener", "Breakout Scanners", "Weakness & Breakdown Radar"],
+    "Volume": ["Institutional Volume Intelligence"],
+    "Fundamentals": ["Stage 2 B1 Fundamentals"],
+    "Research": ["Historical Returns", "Research Tools"],
+}
+_navigation_group = st.radio(
+    "Workspace navigation", list(_navigation_groups), horizontal=True,
+    key="mit_navigation_group", label_visibility="collapsed",
+)
+_navigation_options = _navigation_groups[_navigation_group]
+if len(_navigation_options) == 1:
+    active_page = _navigation_options[0]
+else:
     active_page = st.radio(
-        "Navigate",
-        [
-            "Main Dashboard",
-            "News Intelligence",
-            "Institutional Volume Intelligence",
-            "Weakness & Breakdown Radar",
-            "1-Hour Strength Screener",
-            "Breakout Scanners",
-            "Stage 2 B1 Fundamentals",
-            "Sector Leadership & Heatmap",
-            "Stock Selection Engine",
-            "Historical Returns",
-            "Research Tools",
-        ],
-        index=0,
-        key="mit_page_navigation",
+        "Module", _navigation_options, horizontal=True,
+        key="mit_module_" + _navigation_group, label_visibility="collapsed",
     )
+st.caption("Workspace / " + _navigation_group + " / " + active_page)
+st.divider()
+
+with st.sidebar:
+    st.header("Data & settings")
+    st.caption("Switch modules using the navigation at the top of the dashboard.")
     st.divider()
     load_rotation_analytics = False
     if active_page == "Main Dashboard":
