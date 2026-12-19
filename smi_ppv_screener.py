@@ -21,7 +21,7 @@ SECTOR_INDEX = {
 }
 VALID_ZONES = {"Leading", "Improving", "Weakening", "Lagging"}
 REPO = "powertrader-frontpage/MARKET-UPDATES"
-BRANCH = "phase1-fyers-main-dashboard-data"
+BRANCH = "phase1-fyers-performance-optimized"
 RAW_BASE = f"https://raw.githubusercontent.com/{REPO}/{BRANCH}/data/published_smi_ppv"
 WORKFLOW_DISPATCH_URL = f"https://api.github.com/repos/{REPO}/actions/workflows/publish-smi-ppv-results.yml/dispatches"
 
@@ -183,7 +183,7 @@ def build_rotation_zones(raw, master, timeframe="Daily"):
 
 @st.cache_data(ttl=60, show_spinner=False)
 def load_published_smi_ppv(timeframe):
-    """Read the latest published full-universe results from the FYERS source branch."""
+    """Read the latest published full-universe results from the isolated optimized branch."""
     payload = _read_published_file(f"{timeframe.lower()}.json")
     if payload.get("timeframe") != timeframe or int(payload.get("universe_count", 0)) != 450:
         return None

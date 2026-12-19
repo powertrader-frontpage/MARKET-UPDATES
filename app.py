@@ -506,7 +506,7 @@ MICRO_SECTORS = {
 _navigation_groups = {
     "Overview": ["Main Dashboard", "News Intelligence"],
     "Rotation": ["FYERS Universe – Relative Strength", "Sector Rotation", "Microsector Rotation", "Sector Leadership & Heatmap", "Stock Selection Engine"],
-    "Screeners": ["RSI + ADX Scanner", "1-Hour Strength Screener", "Breakout Scanners", "Weakness & Breakdown Radar"],
+    "Screeners": ["RSI + ADX Scanner", "SMI + PPV Screener", "1-Hour Strength Screener", "Breakout Scanners", "Weakness & Breakdown Radar"],
     "Volume": ["Institutional Volume Intelligence"],
     "Fundamentals": ["Stage 2 B1 Fundamentals"],
     "Research": ["Historical Returns", "Research Tools"],
@@ -4511,15 +4511,17 @@ if active_page == "1-Hour Strength Screener":
     else:
         render_hourly_strength_screener()
 
+if active_page == "SMI + PPV Screener":
+    from smi_ppv_screener import render_smi_ppv_screener
+    render_smi_ppv_screener(FYERS_MASTER)
+
 if active_page == "Breakout Scanners":
-    from explosive_breakout_scanner import render_explosive_breakout_scanner
-
-    with st.expander("🚀 Explosive Breakout Scanner", expanded=False):
+    _breakout_module = st.radio("Breakout module", ["Explosive Breakout Scanner", "Historical Explosive Winners & Pre-Breakout Signature"], horizontal=True, key="breakout_module_selection")
+    if _breakout_module == "Explosive Breakout Scanner":
+        from explosive_breakout_scanner import render_explosive_breakout_scanner
         render_explosive_breakout_scanner()
-
-    from historical_breakout_postmortem import render_historical_breakout_postmortem
-
-    with st.expander("🔬 Historical Explosive Winners & Pre-Breakout Signature", expanded=False):
+    else:
+        from historical_breakout_postmortem import render_historical_breakout_postmortem
         render_historical_breakout_postmortem()
 
 if active_page == "Stage 2 B1 Fundamentals":
