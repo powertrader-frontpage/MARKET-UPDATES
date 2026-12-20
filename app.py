@@ -345,6 +345,8 @@ INDEXES = {
     "RELIANCE": "RELIANCE.NS",
     "HDFCBANK": "HDFCBANK.NS",
 }
+HEADLINE_NAMES = ("NIFTY 50", "BANK NIFTY", "India VIX", "Brent Crude", "USD/INR")
+
 SECTOR_TICKERS = {
     "IT": "^CNXIT", "Pharma": "^CNXPHARMA", "Auto": "^CNXAUTO",
     "Metal": "^CNXMETAL", "Energy": "^CNXENERGY", "FMCG": "^CNXFMCG",
@@ -811,7 +813,7 @@ def fyers_fundamental_probe(app_id: str, access_token: str, selected_symbol: str
         return {"ok": False, "message": f"FYERS screener test failed: {exc.__class__.__name__}"}
 
 
-def fyers_option_chain(app_id: str, access_token: str, symbol: str, strikecount: int = 10, expiry_timestamp: str = ""):
+def _fetch_fyers_option_chain(app_id: str, access_token: str, symbol: str, strikecount: int = 10, expiry_timestamp: str = ""):
     """Fetch an authentic FYERS option-chain snapshot; never substitute sample data."""
     try:
         params = {"symbol": symbol, "strikecount": str(strikecount), "greeks": "1"}
@@ -834,6 +836,26 @@ def fyers_option_chain(app_id: str, access_token: str, symbol: str, strikecount:
         return data, None
     except Exception as exc:
         return {}, f"FYERS option-chain request failed: {exc.__class__.__name__}"
+
+class _FyersOptionChainUnavailable(RuntimeError):
+    """A failed broker request must not become a cached quote."""
+
+
+@st.cache_data(ttl=12, max_entries=96, show_spinner=False)
+def _cached_fyers_option_chain(app_id, access_token, symbol, strikecount, expiry_timestamp):
+    data, error = _fetch_fyers_option_chain(app_id, access_token, symbol, strikecount, expiry_timestamp)
+    if error:
+        raise _FyersOptionChainUnavailable(error)
+    return data
+
+
+def fyers_option_chain(app_id: str, access_token: str, symbol: str, strikecount: int = 10, expiry_timestamp: str = ""):
+    # All request inputs, including the session token, participate in the cache key.
+    try:
+        return _cached_fyers_option_chain(app_id, access_token, symbol, strikecount, expiry_timestamp), None
+    except _FyersOptionChainUnavailable as exc:
+        return {}, str(exc)
+
 
 with st.sidebar:
     st.divider()
@@ -1408,7 +1430,8 @@ if active_page == "Main Dashboard":
     market_data: dict[str, pd.DataFrame] = {}
     market_errors: dict[str, str | None] = {}
     with st.spinner("Loading best-effort public market data…"):
-        for name, ticker in INDEXES.items():
+        for name in HEADLINE_NAMES:
+            ticker = INDEXES[name]
             # Brent Crude must always come exclusively from OilPrice.com.
             # If OilPrice.com is unavailable or its quote cannot be parsed, show unavailable;
             # do not silently substitute another provider.
@@ -1543,7 +1566,7 @@ if active_page == "Main Dashboard":
         "Market overview", ["Snapshot", "Global cues & sources", "Trend & levels"],
         default="Snapshot", key="dashboard_overview_view",
     ) or "Snapshot"
-    headline_names = ["NIFTY 50", "BANK NIFTY", "India VIX", "Brent Crude", "USD/INR"]
+    headline_names = HEADLINE_NAMES
     # Responsive headline cards: keep full numeric values readable on narrow mobile screens.
     st.markdown("""
     <style>
@@ -1873,6 +1896,7 @@ if active_page == "Main Dashboard":
 
     # Fetch the latest NSE-published cash-market FII/FPI and DII net flows.
     # Prefer NSE's JSON endpoint; retain HTML-table parsing as a fallback. Never invent values.
+    @st.cache_data(ttl=90, max_entries=1, show_spinner=False)
     def _nse_fii_dii_latest():
         headers = {
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36",
@@ -2186,7 +2210,9 @@ if active_page == "Main Dashboard":
     if overview_regime_name in market_data:
         overview_regime_df = market_data[overview_regime_name]
     else:
-        overview_regime_df, overview_regime_error = get_history(overview_regime_name + ".NS", period, "1d")
+        overview_regime_df, overview_regime_error = get_history(
+            INDEXES.get(overview_regime_name, overview_regime_name + ".NS"), period, "1d"
+        )
         if overview_regime_df.empty:
             st.warning(f"History unavailable for {overview_regime_name}: {overview_regime_error or fyers_master_error or 'No source data returned.'}")
     if overview_regime_df.empty or len(overview_regime_df) < 30:

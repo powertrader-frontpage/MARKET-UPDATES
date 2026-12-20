@@ -13,8 +13,8 @@ def test_compact_overview_default_and_headline_set():
     assert ast.literal_eval(call.args[1]) == ["Snapshot", "Global cues & sources", "Trend & levels"]
     assert ast.literal_eval(next(k.value for k in call.keywords if k.arg == "default")) == "Snapshot"
     headlines, = [n for n in ast.walk(TREE) if isinstance(n, ast.Assign)
-                  and any(isinstance(t, ast.Name) and t.id == "headline_names" for t in n.targets)]
-    assert ast.literal_eval(headlines.value) == ["NIFTY 50", "BANK NIFTY", "India VIX", "Brent Crude", "USD/INR"]
+                  and any(isinstance(t, ast.Name) and t.id == "HEADLINE_NAMES" for t in n.targets)]
+    assert ast.literal_eval(headlines.value) == ("NIFTY 50", "BANK NIFTY", "India VIX", "Brent Crude", "USD/INR")
 
 
 def test_price_trend_and_indicators_are_available_without_auto_loading_chart():
