@@ -1539,6 +1539,10 @@ now_ist = datetime.now(ZoneInfo("Asia/Kolkata"))
 
 if active_page == "Main Dashboard":
     # Headline metrics from the latest returned historical bar (not described as real-time).
+    overview_view = st.segmented_control(
+        "Market overview", ["Snapshot", "Global cues & sources", "Trend & levels"],
+        default="Snapshot", key="dashboard_overview_view",
+    ) or "Snapshot"
     headline_names = ["NIFTY 50", "BANK NIFTY", "India VIX", "Brent Crude", "USD/INR"]
     # Responsive headline cards: keep full numeric values readable on narrow mobile screens.
     st.markdown("""
@@ -1630,12 +1634,8 @@ if active_page == "Main Dashboard":
         else:
             headline_dates.append(f"{_name}: unavailable")
 
-    with st.expander("Headline data dates and sources", expanded=False):
-        st.caption(" · ".join(headline_dates))
-
 if active_page == "Main Dashboard":
     # Daily global-cue sentiment panel is intentionally placed immediately above Market Regime.
-    st.subheader("Today's Market Direction · Global Sentiment")
     # Hidden sentiment explanation retained here in code; display the main heading and sentiment output.
     sentiment_parts = []
     sentiment_details = []
@@ -2123,7 +2123,8 @@ if active_page == "Main Dashboard":
         f'</div>',
         unsafe_allow_html=True,
     )
-    if sentiment_details:
+    if overview_view == "Global cues & sources" and sentiment_details:
+        st.subheader("Global cues & sources")
         # Keep factor weights in the scoring logic, but hide the Weight column from the dashboard table.
         sentiment_df = pd.DataFrame(sentiment_details).drop(columns=["Weight"], errors="ignore")
 
@@ -2148,19 +2149,15 @@ if active_page == "Main Dashboard":
             return [f"color: {color}; font-weight: 600" if col == "Latest change" else "" for col in row.index]
 
         styled_sentiment = sentiment_df.style.applymap(_sentiment_cell_style, subset=["Signal"]).apply(_sentiment_change_style, axis=1)
-        # Split the 10 factors into two compact tables to reduce vertical scrolling.
-        sentiment_left, sentiment_right = st.columns(2, gap="small")
-        with sentiment_left:
-            st.dataframe(styled_sentiment.data.iloc[:5].style.applymap(_sentiment_cell_style, subset=["Signal"]).apply(_sentiment_change_style, axis=1), use_container_width=True, hide_index=True)
-        with sentiment_right:
-            st.dataframe(styled_sentiment.data.iloc[5:].style.applymap(_sentiment_cell_style, subset=["Signal"]).apply(_sentiment_change_style, axis=1), use_container_width=True, hide_index=True)
-    else:
+        st.dataframe(styled_sentiment, use_container_width=True, hide_index=True)
+    elif not sentiment_details:
         st.warning("No usable global cue data returned. No direction is guessed.")
+    if overview_view == "Global cues & sources":
+        st.caption("Benchmark history sources · " + " · ".join(headline_dates))
     # Unavailable-factor details are retained in sentiment_errors but not displayed.
     # Hidden sentiment methodology note retained in code; keep the panel visually concise.
 
     # At-a-glance regime panel is intentionally placed above the navigation tabs.
-    st.divider()
     st.subheader("Market regime & trend strength")
     @st.cache_data(ttl=3600, show_spinner=False)
     def get_fyers_master_symbols() -> tuple[list[str], str | None]:
@@ -2361,283 +2358,275 @@ if active_page == "Main Dashboard":
             regime_cols[3].markdown(f'<div style="border:1px solid #343a46;border-left:4px solid {weekly_ema_color};border-radius:12px;padding:12px 14px;min-height:92px;"><div style="font-size:13px;color:#aeb6c2;margin-bottom:8px;">NIFTY · Weekly EMA 200 gap</div><div style="font-size:clamp(20px,2.8vw,27px);font-weight:700;color:{weekly_ema_color};">{weekly_gap_text}</div><div style="font-size:12px;color:#aeb6c2;">Close {weekly_close_text} · EMA {weekly_ema_text}</div><div style="font-size:12px;color:{weekly_ema_color};margin-top:4px;">{weekly_subtext}</div></div>', unsafe_allow_html=True)
             nifty_pcr_text = f"{nifty_pcr:.2f}" if pd.notna(nifty_pcr) else "—"
             regime_cols[4].markdown(f'<div style="border:1px solid #343a46;border-left:4px solid {nifty_pcr_color};border-radius:12px;padding:12px 14px;min-height:92px;"><div style="font-size:13px;color:#aeb6c2;margin-bottom:8px;">NIFTY 50 · PCR (OI)</div><div style="font-size:clamp(20px,2.8vw,27px);font-weight:700;color:{nifty_pcr_color};">{nifty_pcr_text}</div><div style="font-size:12px;color:{nifty_pcr_color};margin-top:4px;">{nifty_pcr_status}</div><div style="font-size:11px;color:#aeb6c2;margin-top:4px;">Source: FYERS · {nifty_pcr_source_time}</div></div>', unsafe_allow_html=True)
-            # NIFTY 50 support and resistance levels above the Price Trend chart.
-            nifty_levels_df = market_data.get("NIFTY 50", pd.DataFrame()).copy()
-            if not nifty_levels_df.empty and {"Date", "High", "Low", "Close"}.issubset(nifty_levels_df.columns):
-                # Normalize source timestamps to IST and use the latest completed session
-                # strictly before today. Never use a partial current-day candle.
-                nifty_levels_df["_pivot_date_ist"] = (
-                    pd.to_datetime(nifty_levels_df["Date"], errors="coerce", utc=True)
-                    .dt.tz_convert("Asia/Kolkata")
-                )
-                for _col in ["High", "Low", "Close"]:
-                    nifty_levels_df[_col] = pd.to_numeric(nifty_levels_df[_col], errors="coerce")
-                nifty_levels_df = nifty_levels_df.dropna(subset=["_pivot_date_ist", "High", "Low", "Close"])
-                nifty_today = datetime.now(ZoneInfo("Asia/Kolkata")).date()
-                nifty_levels_df["_pivot_session"] = nifty_levels_df["_pivot_date_ist"].dt.date
-                completed_sessions = nifty_levels_df[nifty_levels_df["_pivot_session"] < nifty_today]
-                if not completed_sessions.empty:
-                    nifty_pivot_row = completed_sessions.sort_values("_pivot_date_ist").iloc[-1]
-                    nifty_pivot_date = nifty_pivot_row["_pivot_session"]
-                    nifty_pivot_age = (nifty_today - nifty_pivot_date).days
-                    if nifty_pivot_age <= 7:
-                        nifty_ph = float(nifty_pivot_row["High"])
-                        nifty_pl = float(nifty_pivot_row["Low"])
-                        nifty_pc = float(nifty_pivot_row["Close"])
-                        nifty_p = (nifty_ph + nifty_pl + nifty_pc) / 3
-                        nifty_s1, nifty_r1 = 2 * nifty_p - nifty_ph, 2 * nifty_p - nifty_pl
-                        nifty_s2, nifty_r2 = nifty_p - (nifty_ph - nifty_pl), nifty_p + (nifty_ph - nifty_pl)
-                        st.markdown(
-                            f'<div style="font-size:12px;font-weight:700;color:#cbd5e1;margin:5px 0 6px;">NIFTY 50 · QUICK SUPPORT / RESISTANCE '
-                            f'<span style="font-size:10px;font-weight:400;color:#94a3b8;">Pivot estimates · ref. {nifty_pivot_date:%d %b %Y} · previous completed session</span></div>',
-                            unsafe_allow_html=True,
-                        )
-                        nifty_level_cols = st.columns(5, gap="small")
-                        for level_col, level_name, level_value, level_color in zip(
-                            nifty_level_cols,
-                            ["S2", "S1", "Pivot", "R1", "R2"],
-                            [nifty_s2, nifty_s1, nifty_p, nifty_r1, nifty_r2],
-                            ["#4ade80", "#22c55e", "#f59e0b", "#fb7185", "#ef4444"],
-                        ):
-                            level_col.markdown(
-                                f'<div style="border:1px solid #343a46;border-top:2px solid {level_color};border-radius:7px;'
-                                f'padding:9px 4px;text-align:center;background:rgba(15,23,42,.42);min-height:62px;">'
-                                f'<div style="font-size:clamp(11px,1.2vw,13px);font-weight:650;color:#aeb6c2;margin-bottom:5px;">{level_name}</div>'
-                                f'<div style="font-size:clamp(15px,2vw,19px);font-weight:800;line-height:1.2;color:{level_color};white-space:nowrap;">{level_value:,.2f}</div></div>',
+            if overview_view == "Trend & levels":
+                # NIFTY 50 support and resistance levels above the Price Trend chart.
+                nifty_levels_df = market_data.get("NIFTY 50", pd.DataFrame()).copy()
+                if not nifty_levels_df.empty and {"Date", "High", "Low", "Close"}.issubset(nifty_levels_df.columns):
+                    # Normalize source timestamps to IST and use the latest completed session
+                    # strictly before today. Never use a partial current-day candle.
+                    nifty_levels_df["_pivot_date_ist"] = (
+                        pd.to_datetime(nifty_levels_df["Date"], errors="coerce", utc=True)
+                        .dt.tz_convert("Asia/Kolkata")
+                    )
+                    for _col in ["High", "Low", "Close"]:
+                        nifty_levels_df[_col] = pd.to_numeric(nifty_levels_df[_col], errors="coerce")
+                    nifty_levels_df = nifty_levels_df.dropna(subset=["_pivot_date_ist", "High", "Low", "Close"])
+                    nifty_today = datetime.now(ZoneInfo("Asia/Kolkata")).date()
+                    nifty_levels_df["_pivot_session"] = nifty_levels_df["_pivot_date_ist"].dt.date
+                    completed_sessions = nifty_levels_df[nifty_levels_df["_pivot_session"] < nifty_today]
+                    if not completed_sessions.empty:
+                        nifty_pivot_row = completed_sessions.sort_values("_pivot_date_ist").iloc[-1]
+                        nifty_pivot_date = nifty_pivot_row["_pivot_session"]
+                        nifty_pivot_age = (nifty_today - nifty_pivot_date).days
+                        if nifty_pivot_age <= 7:
+                            nifty_ph = float(nifty_pivot_row["High"])
+                            nifty_pl = float(nifty_pivot_row["Low"])
+                            nifty_pc = float(nifty_pivot_row["Close"])
+                            nifty_p = (nifty_ph + nifty_pl + nifty_pc) / 3
+                            nifty_s1, nifty_r1 = 2 * nifty_p - nifty_ph, 2 * nifty_p - nifty_pl
+                            nifty_s2, nifty_r2 = nifty_p - (nifty_ph - nifty_pl), nifty_p + (nifty_ph - nifty_pl)
+                            st.markdown(
+                                f'<div style="font-size:12px;font-weight:700;color:#cbd5e1;margin:5px 0 6px;">NIFTY 50 · QUICK SUPPORT / RESISTANCE '
+                                f'<span style="font-size:10px;font-weight:400;color:#94a3b8;">Pivot estimates · ref. {nifty_pivot_date:%d %b %Y} · previous completed session</span></div>',
                                 unsafe_allow_html=True,
                             )
-                        st.caption("Classic pivot estimates for information only; not guaranteed price levels.")
-                    else:
-                        st.caption(f"NIFTY 50 pivot levels hidden: latest completed-session data is stale ({nifty_pivot_date:%d %b %Y}).")
+                            nifty_level_cols = st.columns(5, gap="small")
+                            for level_col, level_name, level_value, level_color in zip(
+                                nifty_level_cols,
+                                ["S2", "S1", "Pivot", "R1", "R2"],
+                                [nifty_s2, nifty_s1, nifty_p, nifty_r1, nifty_r2],
+                                ["#4ade80", "#22c55e", "#f59e0b", "#fb7185", "#ef4444"],
+                            ):
+                                level_col.markdown(
+                                    f'<div style="border:1px solid #343a46;border-top:2px solid {level_color};border-radius:7px;'
+                                    f'padding:9px 4px;text-align:center;background:rgba(15,23,42,.42);min-height:62px;">'
+                                    f'<div style="font-size:clamp(11px,1.2vw,13px);font-weight:650;color:#aeb6c2;margin-bottom:5px;">{level_name}</div>'
+                                    f'<div style="font-size:clamp(15px,2vw,19px);font-weight:800;line-height:1.2;color:{level_color};white-space:nowrap;">{level_value:,.2f}</div></div>',
+                                    unsafe_allow_html=True,
+                                )
+                            st.caption("Classic pivot estimates for information only; not guaranteed price levels.")
+                        else:
+                            st.caption(f"NIFTY 50 pivot levels hidden: latest completed-session data is stale ({nifty_pivot_date:%d %b %Y}).")
 
 
 
-            # Compact Fear & Greed proxy below Price Trend and above the rotation sections.
-            # EMA warm-up uses up to five years of daily history; the visible range
-            # still follows the user's Historical lookback selection.
-            st.markdown("#### Price trend")
-            trend_col = st.container()
-            with trend_col:
-                trend_timeframe = st.radio(
-                    "Chart timeframe",
-                    ["Daily", "Weekly"],
-                    horizontal=True,
-                    key="overview_regime_trend_timeframe",
-                    label_visibility="collapsed",
-                )
-
-            trend_ticker = INDEXES.get(overview_regime_name, overview_regime_name + ".NS")
-            trend_history, trend_history_error = get_history(trend_ticker, "5y", "1d")
-            if trend_history.empty or not {"Date", "Open", "High", "Low", "Close"}.issubset(trend_history.columns):
-                trend_history = overview_regime_df.copy()
-                trend_history_error = trend_history_error or "Extended history unavailable; using the selected regime history."
-
-            trend_base = trend_history.copy()
-            trend_base["Date"] = pd.to_datetime(trend_base["Date"], errors="coerce")
-            for _ema_col in ["Open", "High", "Low", "Close", "Volume"]:
-                if _ema_col in trend_base.columns:
-                    trend_base[_ema_col] = pd.to_numeric(trend_base[_ema_col], errors="coerce")
-            trend_base = trend_base.dropna(subset=["Date", "Close"]).sort_values("Date")
-            trend_base = trend_base.drop_duplicates("Date", keep="last").set_index("Date")
-
-            if trend_timeframe == "Weekly":
-                # Build true weekly OHLC candles from daily sessions (week ending Friday).
-                trend_frame = trend_base.resample("W-FRI").agg({
-                    "Open": "first",
-                    "High": "max",
-                    "Low": "min",
-                    "Close": "last",
-                    **({"Volume": "sum"} if "Volume" in trend_base.columns else {}),
-                }).dropna(subset=["Close"]).reset_index()
-                trend_x_title = "Week ending"
-            else:
-                trend_frame = trend_base.reset_index()
-                trend_x_title = "Source candle date"
-
-            for _ema_period in [10, 20, 33, 50, 100, 200]:
-                trend_frame[f"EMA {_ema_period}"] = trend_frame["Close"].ewm(
-                    span=_ema_period, adjust=False, min_periods=_ema_period
-                ).mean()
-
-            # Keep the chart window consistent with the sidebar lookback, while
-            # retaining the longer pre-window history for correct EMA warm-up.
-            trend_days = {"1mo": 31, "3mo": 93, "6mo": 186, "1y": 366, "2y": 732, "5y": 1830}.get(period, 186)
-            trend_cutoff = pd.Timestamp.now(tz="Asia/Kolkata") - pd.Timedelta(days=trend_days)
-            trend_dates = pd.to_datetime(trend_frame["Date"], errors="coerce")
-            if getattr(trend_dates.dt, "tz", None) is not None:
-                trend_dates = trend_dates.dt.tz_convert("Asia/Kolkata")
-            trend_visible = trend_frame.loc[trend_dates >= trend_cutoff.tz_localize(None) if getattr(trend_dates.dt, "tz", None) is None else trend_dates >= trend_cutoff].copy()
-            # EMA 10 and EMA 33 are permanent overlays. Only the other
-            # four EMA periods remain user-selectable.
-            ema_options = ["EMA 20", "EMA 50", "EMA 100", "EMA 200"]
-            with trend_col:
-                selected_emas = st.segmented_control(
-                    "Additional EMA overlays",
-                    options=ema_options,
-                    selection_mode="multi",
-                    default=[],
-                    key=f"overview_regime_trend_emas_v3_{trend_timeframe.lower()}",
-                    label_visibility="collapsed",
-                ) or []
-            selected_emas = ["EMA 10", "EMA 33", *selected_emas]
-            trend_fig = go.Figure()
-            # EMA 10 and EMA 33 always remain visible; optional overlays add context.
-            trend_fig.add_trace(go.Scatter(
-                x=trend_visible["Date"], y=trend_visible["Close"],
-                name="Close", mode="lines",
-                line=dict(color="#60a5fa", width=2.7),
-                hovertemplate="%{x|%d %b %Y}<br>Close: %{y:,.2f}<extra></extra>",
-            ))
-            trend_colors = {"EMA 10": "#22c55e", "EMA 20": "#f59e0b", "EMA 33": "#fb923c", "EMA 50": "#a78bfa", "EMA 100": "#c084fc", "EMA 200": "#f87171"}
-            for _ema_name in ["EMA 10", "EMA 33", *ema_options]:
-                if _ema_name not in selected_emas:
-                    continue
-                _ema_period = int(_ema_name.split()[-1])
-                _ema_values = pd.to_numeric(trend_visible[_ema_name], errors="coerce").dropna()
-                _ema_latest = f"{_ema_values.iloc[-1]:,.2f}" if not _ema_values.empty else "N/A"
-                _ema_legend_label = f"{_ema_name} ({_ema_latest})"
-                trend_fig.add_trace(go.Scatter(
-                    x=trend_visible["Date"], y=trend_visible[_ema_name],
-                    name=_ema_legend_label, mode="lines",
-                    line=dict(color=trend_colors[_ema_name], width=1.55),
-                    hovertemplate=f"%{{x|%d %b %Y}}<br>{_ema_name}: %{{y:,.2f}}<extra></extra>",
-                ))
-            trend_fig.update_layout(
-                template="plotly_dark", height=320,
-                margin=dict(l=12, r=12, t=28, b=12),
-                hovermode="x unified",
-                xaxis=dict(
-                    title=trend_x_title,
-                    showgrid=False,
-                    zeroline=False,
-                    showline=True,
-                    linecolor="rgba(148,163,184,.25)",
-                    tickfont=dict(size=11),
-                ),
-                yaxis=dict(
-                    title="Price",
-                    showgrid=True,
-                    gridcolor="rgba(148,163,184,.16)",
-                    zeroline=False,
-                    tickformat=",.0f",
-                    tickfont=dict(size=11),
-                ),
-                legend=dict(
-                    orientation="h", y=1.08, x=0,
-                    font=dict(size=11),
-                    bgcolor="rgba(0,0,0,0)",
-                    itemwidth=55,
-                ),
-                paper_bgcolor="rgba(0,0,0,0)",
-                plot_bgcolor="rgba(0,0,0,0)",
-            )
-            with trend_col:
-                st.plotly_chart(
-                    trend_fig, use_container_width=True,
-                    config={"displaylogo": False},
-                    key=f"overview_regime_trend_chart_{trend_timeframe.lower()}",
-                )
-
-            fear_col = st.container()
-            with fear_col:
-                st.markdown("#### Fear & Greed")
-                fear_score = np.nan
-                fear_components = []
-                recent_rc = overview_rc.dropna(subset=["Close"]).copy()
-                if len(recent_rc) >= 20:
-                    # RSI contribution: RSI 50 maps to neutral; 0..100 maps to the same scale.
-                    rsi_series = recent_rc["RSI 14"] if "RSI 14" in recent_rc.columns else pd.Series(dtype=float)
-                    rsi_series = pd.to_numeric(rsi_series, errors="coerce").replace([np.inf, -np.inf], np.nan).dropna()
-                    if rsi_series.empty:
-                        # Calculate RSI directly from the returned close series if the indicator frame lacks RSI.
-                        close_delta = pd.to_numeric(recent_rc["Close"], errors="coerce").diff()
-                        close_gain = close_delta.clip(lower=0).ewm(alpha=1/14, min_periods=14, adjust=False).mean()
-                        close_loss = (-close_delta.clip(upper=0)).ewm(alpha=1/14, min_periods=14, adjust=False).mean()
-                        close_rs = close_gain / close_loss.replace(0, np.nan)
-                        fallback_rsi = (100 - 100 / (1 + close_rs)).replace([np.inf, -np.inf], np.nan).dropna()
-                        if not fallback_rsi.empty:
-                            rsi_series = fallback_rsi
-                    if not rsi_series.empty:
-                        fear_components.append((float(np.clip(rsi_series.iloc[-1], 0, 100)), 0.35))
-                    # Trend contribution: close vs EMA 20 and EMA 50, mapped around neutral.
-                    trend_parts = []
-                    for ema_col in ["EMA 20", "EMA 50"]:
-                        if ema_col in recent_rc.columns and pd.notna(recent_rc[ema_col].iloc[-1]) and recent_rc[ema_col].iloc[-1] != 0:
-                            gap_pct = (float(recent_rc["Close"].iloc[-1]) / float(recent_rc[ema_col].iloc[-1]) - 1) * 100
-                            trend_parts.append(float(np.clip(50 + gap_pct * 12, 0, 100)))
-                    if trend_parts:
-                        # Price vs EMA 20/50 contributes 25% to the proxy score.
-                        fear_components.append((float(np.mean(trend_parts)), 0.25))
-                    # Medium-term momentum: 20-session return mapped around neutral.
-                    if len(recent_rc) >= 21 and recent_rc["Close"].iloc[-21] != 0:
-                        ret20 = (float(recent_rc["Close"].iloc[-1]) / float(recent_rc["Close"].iloc[-21]) - 1) * 100
-                        fear_components.append((float(np.clip(50 + ret20 * 8, 0, 100)), 0.15))
-                    # India VIX: higher volatility tilts the proxy toward fear.
-                    vix_frame = market_data.get("India VIX", pd.DataFrame())
-                    vix_snap = quote_snapshot(vix_frame) if not vix_frame.empty else None
-                    if vix_snap:
-                        vix_value = float(vix_snap[0]["Close"])
-                        # India VIX contributes 25% to the proxy score.
-                        fear_components.append((float(np.clip(100 - vix_value * 3, 0, 100)), 0.25))
-                    # Keep only finite, valid components. Missing/invalid inputs must not turn into a fake 0/100 reading.
-                    fear_components = [
-                        (float(value), float(weight))
-                        for value, weight in fear_components
-                        if pd.notna(value) and np.isfinite(float(value)) and 0 <= float(value) <= 100 and weight > 0
-                    ]
-                    if fear_components:
-                        fear_weight = sum(weight for _, weight in fear_components)
-                        if fear_weight > 0:
-                            fear_score = sum(value * weight for value, weight in fear_components) / fear_weight
-                            if not np.isfinite(fear_score):
-                                fear_score = np.nan
-                if pd.notna(fear_score):
-                    fear_score = int(round(float(np.clip(fear_score, 0, 100))))
-                    fear_label = "Extreme Fear" if fear_score < 20 else "Fear" if fear_score < 40 else "Neutral" if fear_score < 60 else "Greed" if fear_score < 80 else "Extreme Greed"
-                    fear_color = "#ef4444" if fear_score < 20 else "#f97316" if fear_score < 40 else "#f59e0b" if fear_score < 60 else "#84cc16" if fear_score < 80 else "#16a34a"
-                    fear_col.markdown(
-                        f'<div style="display:inline-flex;align-items:center;gap:8px;margin:0 0 2px 0;'
-                        f'padding:4px 10px;border:1px solid {fear_color};border-radius:20px;'
-                        f'color:{fear_color};font-size:13px;font-weight:750;">{fear_label.upper()}'
-                        f'<span style="color:#aeb6c2;font-weight:500;">· Market proxy</span></div>',
-                        unsafe_allow_html=True,
+                # Compact Fear & Greed proxy below Price Trend and above the rotation sections.
+                # EMA warm-up uses up to five years of daily history; the visible range
+                # still follows the user's Historical lookback selection.
+                st.markdown("#### Price trend")
+                trend_col = st.container()
+                with trend_col:
+                    trend_timeframe = st.radio(
+                        "Chart timeframe",
+                        ["Daily", "Weekly"],
+                        horizontal=True,
+                        key="overview_regime_trend_timeframe",
+                        label_visibility="collapsed",
                     )
-                    # Compact centered sentiment word above the gauge, retaining the
-                    # original dynamic fear_color rather than the oversized white sample.
-                    fear_col.markdown(
-                        f'<div style="text-align:center;color:{fear_color};font-size:30px;'
-                        f'font-weight:700;line-height:1.1;margin:2px 0 0 0;">{fear_label.upper()}</div>',
-                        unsafe_allow_html=True,
-                    )
-                    gauge_fig = go.Figure(go.Indicator(
-                        mode="gauge+number",
-                        value=fear_score,
-                        domain={"x": [0, 1], "y": [0.08, 0.86]},
-                        number={"font": {"size": 34, "color": fear_color}, "suffix": "/100"},
-                        title={"text": ""},
-                        gauge={
-                            "axis": {"range": [0, 100], "tickmode": "array", "tickvals": [0, 20, 40, 60, 80, 100], "ticktext": ["0", "20", "40", "60", "80", "100"], "tickfont": {"size": 13}},
-                            "bar": {"color": fear_color, "thickness": 0.22},
-                            "bgcolor": "#11151d",
-                            "borderwidth": 0,
-                            "steps": [
-                                {"range": [0, 20], "color": "#7f1d1d"},
-                                {"range": [20, 40], "color": "#c2410c"},
-                                {"range": [40, 60], "color": "#b45309"},
-                                {"range": [60, 80], "color": "#4d7c0f"},
-                                {"range": [80, 100], "color": "#047857"},
-                            ],
-                            "threshold": {"line": {"color": "#e5e7eb", "width": 2}, "thickness": 0.8, "value": fear_score},
-                        },
-                    ))
-                    gauge_fig.update_layout(template="plotly_dark", height=225, margin=dict(l=6, r=6, t=18, b=0), paper_bgcolor="rgba(0,0,0,0)")
-                    fear_col.plotly_chart(gauge_fig, use_container_width=True, config={"displaylogo": False}, key="overview_fear_greed_gauge")
 
+                trend_ticker = INDEXES.get(overview_regime_name, overview_regime_name + ".NS")
+                trend_history, trend_history_error = get_history(trend_ticker, "5y", "1d")
+                if trend_history.empty or not {"Date", "Open", "High", "Low", "Close"}.issubset(trend_history.columns):
+                    trend_history = overview_regime_df.copy()
+                    trend_history_error = trend_history_error or "Extended history unavailable; using the selected regime history."
+
+                trend_base = trend_history.copy()
+                trend_base["Date"] = pd.to_datetime(trend_base["Date"], errors="coerce")
+                for _ema_col in ["Open", "High", "Low", "Close", "Volume"]:
+                    if _ema_col in trend_base.columns:
+                        trend_base[_ema_col] = pd.to_numeric(trend_base[_ema_col], errors="coerce")
+                trend_base = trend_base.dropna(subset=["Date", "Close"]).sort_values("Date")
+                trend_base = trend_base.drop_duplicates("Date", keep="last").set_index("Date")
+
+                if trend_timeframe == "Weekly":
+                    # Build true weekly OHLC candles from daily sessions (week ending Friday).
+                    trend_frame = trend_base.resample("W-FRI").agg({
+                        "Open": "first",
+                        "High": "max",
+                        "Low": "min",
+                        "Close": "last",
+                        **({"Volume": "sum"} if "Volume" in trend_base.columns else {}),
+                    }).dropna(subset=["Close"]).reset_index()
+                    trend_x_title = "Week ending"
                 else:
-                    fear_col.info("Fear & Greed proxy unavailable: insufficient indicator data.")
-        
-        
-        
+                    trend_frame = trend_base.reset_index()
+                    trend_x_title = "Source candle date"
+
+                for _ema_period in [10, 20, 33, 50, 100, 200]:
+                    trend_frame[f"EMA {_ema_period}"] = trend_frame["Close"].ewm(
+                        span=_ema_period, adjust=False, min_periods=_ema_period
+                    ).mean()
+
+                # Keep the chart window consistent with the sidebar lookback, while
+                # retaining the longer pre-window history for correct EMA warm-up.
+                trend_days = {"1mo": 31, "3mo": 93, "6mo": 186, "1y": 366, "2y": 732, "5y": 1830}.get(period, 186)
+                trend_cutoff = pd.Timestamp.now(tz="Asia/Kolkata") - pd.Timedelta(days=trend_days)
+                trend_dates = pd.to_datetime(trend_frame["Date"], errors="coerce")
+                if getattr(trend_dates.dt, "tz", None) is not None:
+                    trend_dates = trend_dates.dt.tz_convert("Asia/Kolkata")
+                trend_visible = trend_frame.loc[trend_dates >= trend_cutoff.tz_localize(None) if getattr(trend_dates.dt, "tz", None) is None else trend_dates >= trend_cutoff].copy()
+                # EMA 10 and EMA 33 are permanent overlays. Only the other
+                # four EMA periods remain user-selectable.
+                ema_options = ["EMA 20", "EMA 50", "EMA 100", "EMA 200"]
+                with trend_col:
+                    selected_emas = st.segmented_control(
+                        "Additional EMA overlays",
+                        options=ema_options,
+                        selection_mode="multi",
+                        default=[],
+                        key=f"overview_regime_trend_emas_v3_{trend_timeframe.lower()}",
+                        label_visibility="collapsed",
+                    ) or []
+                selected_emas = ["EMA 10", "EMA 33", *selected_emas]
+                trend_fig = go.Figure()
+                # EMA 10 and EMA 33 always remain visible; optional overlays add context.
+                trend_fig.add_trace(go.Scatter(
+                    x=trend_visible["Date"], y=trend_visible["Close"],
+                    name="Close", mode="lines",
+                    line=dict(color="#60a5fa", width=2.7),
+                    hovertemplate="%{x|%d %b %Y}<br>Close: %{y:,.2f}<extra></extra>",
+                ))
+                trend_colors = {"EMA 10": "#22c55e", "EMA 20": "#f59e0b", "EMA 33": "#fb923c", "EMA 50": "#a78bfa", "EMA 100": "#c084fc", "EMA 200": "#f87171"}
+                for _ema_name in ["EMA 10", "EMA 33", *ema_options]:
+                    if _ema_name not in selected_emas:
+                        continue
+                    _ema_period = int(_ema_name.split()[-1])
+                    _ema_values = pd.to_numeric(trend_visible[_ema_name], errors="coerce").dropna()
+                    _ema_latest = f"{_ema_values.iloc[-1]:,.2f}" if not _ema_values.empty else "N/A"
+                    _ema_legend_label = f"{_ema_name} ({_ema_latest})"
+                    trend_fig.add_trace(go.Scatter(
+                        x=trend_visible["Date"], y=trend_visible[_ema_name],
+                        name=_ema_legend_label, mode="lines",
+                        line=dict(color=trend_colors[_ema_name], width=1.55),
+                        hovertemplate=f"%{{x|%d %b %Y}}<br>{_ema_name}: %{{y:,.2f}}<extra></extra>",
+                    ))
+                trend_fig.update_layout(
+                    template="plotly_dark", height=320,
+                    margin=dict(l=12, r=12, t=28, b=12),
+                    hovermode="x unified",
+                    xaxis=dict(
+                        title=trend_x_title,
+                        showgrid=False,
+                        zeroline=False,
+                        showline=True,
+                        linecolor="rgba(148,163,184,.25)",
+                        tickfont=dict(size=11),
+                    ),
+                    yaxis=dict(
+                        title="Price",
+                        showgrid=True,
+                        gridcolor="rgba(148,163,184,.16)",
+                        zeroline=False,
+                        tickformat=",.0f",
+                        tickfont=dict(size=11),
+                    ),
+                    legend=dict(
+                        orientation="h", y=1.08, x=0,
+                        font=dict(size=11),
+                        bgcolor="rgba(0,0,0,0)",
+                        itemwidth=55,
+                    ),
+                    paper_bgcolor="rgba(0,0,0,0)",
+                    plot_bgcolor="rgba(0,0,0,0)",
+                )
+                with trend_col:
+                    st.plotly_chart(
+                        trend_fig, use_container_width=True,
+                        config={"displaylogo": False},
+                        key=f"overview_regime_trend_chart_{trend_timeframe.lower()}",
+                    )
+
+                fear_col = st.container()
+                with fear_col:
+                    st.markdown("#### Fear & Greed")
+                    fear_score = np.nan
+                    fear_components = []
+                    recent_rc = overview_rc.dropna(subset=["Close"]).copy()
+                    if len(recent_rc) >= 20:
+                        # RSI contribution: RSI 50 maps to neutral; 0..100 maps to the same scale.
+                        rsi_series = recent_rc["RSI 14"] if "RSI 14" in recent_rc.columns else pd.Series(dtype=float)
+                        rsi_series = pd.to_numeric(rsi_series, errors="coerce").replace([np.inf, -np.inf], np.nan).dropna()
+                        if rsi_series.empty:
+                            # Calculate RSI directly from the returned close series if the indicator frame lacks RSI.
+                            close_delta = pd.to_numeric(recent_rc["Close"], errors="coerce").diff()
+                            close_gain = close_delta.clip(lower=0).ewm(alpha=1/14, min_periods=14, adjust=False).mean()
+                            close_loss = (-close_delta.clip(upper=0)).ewm(alpha=1/14, min_periods=14, adjust=False).mean()
+                            close_rs = close_gain / close_loss.replace(0, np.nan)
+                            fallback_rsi = (100 - 100 / (1 + close_rs)).replace([np.inf, -np.inf], np.nan).dropna()
+                            if not fallback_rsi.empty:
+                                rsi_series = fallback_rsi
+                        if not rsi_series.empty:
+                            fear_components.append((float(np.clip(rsi_series.iloc[-1], 0, 100)), 0.35))
+                        # Trend contribution: close vs EMA 20 and EMA 50, mapped around neutral.
+                        trend_parts = []
+                        for ema_col in ["EMA 20", "EMA 50"]:
+                            if ema_col in recent_rc.columns and pd.notna(recent_rc[ema_col].iloc[-1]) and recent_rc[ema_col].iloc[-1] != 0:
+                                gap_pct = (float(recent_rc["Close"].iloc[-1]) / float(recent_rc[ema_col].iloc[-1]) - 1) * 100
+                                trend_parts.append(float(np.clip(50 + gap_pct * 12, 0, 100)))
+                        if trend_parts:
+                            # Price vs EMA 20/50 contributes 25% to the proxy score.
+                            fear_components.append((float(np.mean(trend_parts)), 0.25))
+                        # Medium-term momentum: 20-session return mapped around neutral.
+                        if len(recent_rc) >= 21 and recent_rc["Close"].iloc[-21] != 0:
+                            ret20 = (float(recent_rc["Close"].iloc[-1]) / float(recent_rc["Close"].iloc[-21]) - 1) * 100
+                            fear_components.append((float(np.clip(50 + ret20 * 8, 0, 100)), 0.15))
+                        # India VIX: higher volatility tilts the proxy toward fear.
+                        vix_frame = market_data.get("India VIX", pd.DataFrame())
+                        vix_snap = quote_snapshot(vix_frame) if not vix_frame.empty else None
+                        if vix_snap:
+                            vix_value = float(vix_snap[0]["Close"])
+                            # India VIX contributes 25% to the proxy score.
+                            fear_components.append((float(np.clip(100 - vix_value * 3, 0, 100)), 0.25))
+                        # Keep only finite, valid components. Missing/invalid inputs must not turn into a fake 0/100 reading.
+                        fear_components = [
+                            (float(value), float(weight))
+                            for value, weight in fear_components
+                            if pd.notna(value) and np.isfinite(float(value)) and 0 <= float(value) <= 100 and weight > 0
+                        ]
+                        if fear_components:
+                            fear_weight = sum(weight for _, weight in fear_components)
+                            if fear_weight > 0:
+                                fear_score = sum(value * weight for value, weight in fear_components) / fear_weight
+                                if not np.isfinite(fear_score):
+                                    fear_score = np.nan
+                    if pd.notna(fear_score):
+                        fear_score = int(round(float(np.clip(fear_score, 0, 100))))
+                        fear_label = "Extreme Fear" if fear_score < 20 else "Fear" if fear_score < 40 else "Neutral" if fear_score < 60 else "Greed" if fear_score < 80 else "Extreme Greed"
+                        fear_color = "#ef4444" if fear_score < 20 else "#f97316" if fear_score < 40 else "#f59e0b" if fear_score < 60 else "#84cc16" if fear_score < 80 else "#16a34a"
+                        fear_col.markdown(
+                            f'<div style="display:inline-flex;align-items:center;gap:8px;margin:0 0 2px 0;'
+                            f'padding:4px 10px;border:1px solid {fear_color};border-radius:20px;'
+                            f'color:{fear_color};font-size:13px;font-weight:750;">{fear_label.upper()}'
+                            f'<span style="color:#aeb6c2;font-weight:500;">· Market proxy</span></div>',
+                            unsafe_allow_html=True,
+                        )
+                        gauge_fig = go.Figure(go.Indicator(
+                            mode="gauge+number",
+                            value=fear_score,
+                            domain={"x": [0, 1], "y": [0.08, 0.86]},
+                            number={"font": {"size": 34, "color": fear_color}, "suffix": "/100"},
+                            title={"text": ""},
+                            gauge={
+                                "axis": {"range": [0, 100], "tickmode": "array", "tickvals": [0, 20, 40, 60, 80, 100], "ticktext": ["0", "20", "40", "60", "80", "100"], "tickfont": {"size": 13}},
+                                "bar": {"color": fear_color, "thickness": 0.22},
+                                "bgcolor": "#11151d",
+                                "borderwidth": 0,
+                                "steps": [
+                                    {"range": [0, 20], "color": "#7f1d1d"},
+                                    {"range": [20, 40], "color": "#c2410c"},
+                                    {"range": [40, 60], "color": "#b45309"},
+                                    {"range": [60, 80], "color": "#4d7c0f"},
+                                    {"range": [80, 100], "color": "#047857"},
+                                ],
+                                "threshold": {"line": {"color": "#e5e7eb", "width": 2}, "thickness": 0.8, "value": fear_score},
+                            },
+                        ))
+                        gauge_fig.update_layout(template="plotly_dark", height=225, margin=dict(l=6, r=6, t=18, b=0), paper_bgcolor="rgba(0,0,0,0)")
+                        fear_col.plotly_chart(gauge_fig, use_container_width=True, config={"displaylogo": False}, key="overview_fear_greed_gauge")
+
+                    else:
+                        fear_col.info("Fear & Greed proxy unavailable: insufficient indicator data.")
+
 
 @st.cache_data(ttl=21600, show_spinner=False)
 def _weekly_200_download(symbols):
