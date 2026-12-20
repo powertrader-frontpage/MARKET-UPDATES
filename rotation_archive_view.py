@@ -100,6 +100,12 @@ def render_rotation_archive(st, data, zone_css):
     st.dataframe(
         visible.style.apply(lambda _: visible_zones.apply(lambda col: col.map(zone_css)), axis=None),
         use_container_width=True, height=min(620, 40 + len(visible) * 35),
+        column_config={
+            "_index": st.column_config.TextColumn(
+                "Stock · microsector" if level == "Stock" else level,
+                width={"Sector": 190, "Microsector": 270, "Stock": 330}[level],
+            ),
+        },
     )
     st.caption(f"{len(cells)} matching entries. A dash means the archive has no saved zone for that item and week.")
     st.download_button(

@@ -318,7 +318,8 @@ button[kind="secondary"]{border-radius:8px}
 """, unsafe_allow_html=True)
 
 st.markdown("""<style>
-.block-container{padding-top:1.4rem!important;max-width:1800px!important;padding-bottom:1rem!important}
+/* Keep the terminal title below Streamlit’s fixed toolbar at the top of the page. */
+.block-container{padding-top:4rem!important;max-width:1800px!important;padding-bottom:1rem!important}
 [data-testid="stVerticalBlock"]{gap:.55rem}
 [data-testid="stHorizontalBlock"]{gap:.65rem}
 [data-testid="stMarkdownContainer"] h1{font-size:1.55rem;padding:.15rem 0}
