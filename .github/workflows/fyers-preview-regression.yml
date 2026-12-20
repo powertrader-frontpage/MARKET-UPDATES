@@ -1,0 +1,31 @@
+name: FYERS preview regression
+
+on:
+  push:
+    branches:
+      - phase1-fyers-performance-optimized
+
+permissions:
+  contents: read
+
+jobs:
+  offline-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      MPLCONFIGDIR: /tmp/fyers-mpl
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install -r requirements.txt pytest matplotlib
+      - name: Compile tracked Python source
+        run: git ls-files -z '*.py' | xargs -0 python -m py_compile
+      - name: Verify FYERS classes and archived ranking inputs
+        run: |
+          python scripts/test_fyers_master.py
+          python scripts/test_fyers_screener_universe.py
+          python scripts/test_ranking_snapshot.py
+      - name: Run offline provider and Streamlit regressions
+        run: python -m pytest -q -s tests
