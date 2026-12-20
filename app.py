@@ -948,7 +948,7 @@ FYERS_QUOTE_SYMBOLS = list(FYERS_BENCHMARK_SYMBOLS.values()) + [
     "NSE:RELIANCE-EQ", "NSE:HDFCBANK-EQ", "NSE:INFY-EQ"
 ]
 
-def save_fyers_quote_snapshot(quote_rows):
+def save_fyers_quote_snapshot(quote_rows, fetched_at):
     quote_map = {}
     normalized = []
     for item in quote_rows:
@@ -972,26 +972,28 @@ def save_fyers_quote_snapshot(quote_rows):
         })
     st.session_state["fyers_quote_snapshot"] = quote_map
     st.session_state["fyers_quote_snapshot_rows"] = normalized
-    st.session_state["fyers_quote_snapshot_at"] = datetime.now(ZoneInfo("Asia/Kolkata")).strftime("%Y-%m-%d %H:%M:%S IST")
+    st.session_state["fyers_quote_snapshot_at"] = fetched_at
 
-# Automatically fetch the shared quote snapshot on each dashboard run when FYERS is connected.
+# Only the Main Dashboard needs an automatic quote snapshot; other modules can opt in.
 @st.cache_data(ttl=10, show_spinner=False)
 def get_fyers_dashboard_quotes(app_id: str, access_token: str):
-    return fyers_live_quotes(app_id, access_token, FYERS_QUOTE_SYMBOLS)
+    rows, error = fyers_live_quotes(app_id, access_token, FYERS_QUOTE_SYMBOLS)
+    fetched_at = datetime.now(ZoneInfo("Asia/Kolkata")).strftime("%Y-%m-%d %H:%M:%S IST")
+    return rows, error, fetched_at
 
 fyers_config = fyers_credentials()
 fyers_active_token = st.session_state.get("fyers_access_token")
-if fyers_config and fyers_active_token:
-    auto_quote_rows, auto_quote_error = get_fyers_dashboard_quotes(fyers_config[0], fyers_active_token)
+if active_page == "Main Dashboard" and fyers_config and fyers_active_token:
+    auto_quote_rows, auto_quote_error, fetched_at = get_fyers_dashboard_quotes(fyers_config[0], fyers_active_token)
     if auto_quote_rows and not auto_quote_error:
-        save_fyers_quote_snapshot(auto_quote_rows)
+        save_fyers_quote_snapshot(auto_quote_rows, fetched_at)
         st.session_state.pop("fyers_quote_error", None)
     else:
         st.session_state.pop("fyers_quote_snapshot", None)
         st.session_state.pop("fyers_quote_snapshot_rows", None)
         st.session_state.pop("fyers_quote_snapshot_at", None)
         st.session_state["fyers_quote_error"] = auto_quote_error or "FYERS returned no quote rows."
-else:
+elif not fyers_config or not fyers_active_token:
     st.session_state.pop("fyers_quote_error", None)
 
 with st.expander("FYERS live market snapshot · optional", expanded=False):
@@ -1000,7 +1002,7 @@ with st.expander("FYERS live market snapshot · optional", expanded=False):
     if fyers_config and fyers_active_token:
         fyers_app_id = fyers_config[0]
         if st.button("Fetch FYERS live quotes", key="fyers_fetch_quotes"):
-            quote_rows, quote_error = get_fyers_dashboard_quotes(fyers_app_id, fyers_active_token)
+            quote_rows, quote_error, fetched_at = get_fyers_dashboard_quotes(fyers_app_id, fyers_active_token)
             if quote_error or not quote_rows:
                 st.session_state.pop("fyers_quote_snapshot", None)
                 st.session_state.pop("fyers_quote_snapshot_rows", None)
@@ -1010,7 +1012,7 @@ with st.expander("FYERS live market snapshot · optional", expanded=False):
                 else:
                     st.warning("FYERS returned no quote rows. Benchmark headline cards will show unavailable.")
             else:
-                save_fyers_quote_snapshot(quote_rows)
+                save_fyers_quote_snapshot(quote_rows, fetched_at)
                 st.session_state.pop("fyers_quote_error", None)
     elif not fyers_config:
         st.info("Configure FYERS_APP_ID, FYERS_APP_SECRET and FYERS_REDIRECT_URI in Streamlit Secrets to enable live quotes.")
@@ -2941,7 +2943,7 @@ if active_page in ("Sector Rotation", "Microsector Rotation", "RSI + ADX Scanner
             sector_stock_tickers = tuple(sorted(set(sector_symbols + ["^CRSLDX"])))
             _sector_stock_download = _shared_adjusted_daily_download
             if st.button("↻ Refresh sector constituent data", key="refresh_sector_constituents"):
-                _sector_stock_download.clear()
+                _sector_stock_download.clear(sector_stock_tickers)
             with st.spinner(f"Fetching constituent history for {sector_choice}…"):
                 sector_raw = _sector_stock_download(sector_stock_tickers)
             def _sector_stock_close(symbol):
@@ -4968,21 +4970,21 @@ if active_page == "Stock Selection Engine":
 
     _selection_bulk_daily_download = _shared_adjusted_daily_download
 
+    _selection_symbols = tuple(sorted({s for _, members in MICRO_SECTORS.values() for s in members} | {"^CRSLDX"}))
     if st.button("↻ Refresh candidate data", key="refresh_stock_selection_engine"):
-        _selection_bulk_daily_download.clear()
-        get_history.clear()
+        _selection_bulk_daily_download.clear(_selection_symbols)
+        for _refresh_ticker in dict.fromkeys((INDEXES["NIFTY 50"], *SECTOR_TICKERS.values())):
+            get_history.clear(_refresh_ticker, "1y", "1d")
         st.rerun()
 
     _now_ist = pd.Timestamp.now(tz="Asia/Kolkata")
     _completed_through = _now_ist.date() if _now_ist.strftime("%H:%M") >= "15:35" else (_now_ist.date() - pd.Timedelta(days=1))
-    _selection_symbols = sorted({s for _, members in MICRO_SECTORS.values() for s in members})
-    _selection_symbols = sorted(set(_selection_symbols) | {"^CRSLDX"})
     _selection_raw = pd.DataFrame()
     _selection_micro_rows, _selection_stock_rows, _selection_sector_rows = [], [], []
     _selection_warnings = []
 
     with st.spinner("Building BUY/SELL candidates from current daily prices and rotation data…"):
-        _selection_raw = _selection_bulk_daily_download(tuple(_selection_symbols))
+        _selection_raw = _selection_bulk_daily_download(_selection_symbols)
 
         def _selection_close(symbol):
             try:
