@@ -1,0 +1,99 @@
+"""Offline coverage of the standalone scanner navigation and its shared data."""
+import ast
+from contextlib import nullcontext
+from pathlib import Path
+import sys
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
+
+import numpy as np
+import pandas as pd
+
+APP = Path(__file__).resolve().parents[1] / "app.py"
+TREE = ast.parse(APP.read_text(encoding="utf-8"))
+ROTATION, = [
+    n for n in TREE.body if isinstance(n, ast.If)
+    and "Sector Rotation" in ast.unparse(n.test)
+    and "RSI + ADX Scanner" in ast.unparse(n.test)
+]
+SCANNER, = [
+    n for n in TREE.body if isinstance(n, ast.If)
+    and ast.unparse(n.test).startswith("active_page == 'RSI + ADX Scanner'")
+]
+HANDLER = compile(ast.Module(body=[ROTATION, SCANNER], type_ignores=[]), str(APP), "exec")
+
+
+def _market_fixture(page):
+    idx = pd.date_range("2025-01-01", periods=135, freq="B")
+    base = 100 * 1.001 ** np.arange(len(idx))
+    up = 100 * 1.007 ** np.arange(len(idx))
+    down = 100 * .995 ** np.arange(len(idx))
+    prices = pd.DataFrame({
+        (ticker, field): values * scale
+        for ticker, values in {"A.NS": up, "B.NS": down, "^CRSLDX": base}.items()
+        for field, scale in {"Close": 1, "High": 1.01, "Low": .99}.items()
+    }, index=idx)
+    history = {
+        "UP": pd.DataFrame({"Date": idx, "Close": up}),
+        "DOWN": pd.DataFrame({"Date": idx, "Close": down}),
+    }
+    st = SimpleNamespace(
+        session_state={}, spinner=Mock(return_value=nullcontext()),
+        button=Mock(return_value=False), expander=Mock(), container=Mock(),
+        warning=Mock(), error=Mock(),
+    )
+    confirmation = {"MFI 14": np.nan, "Volume vs 20D avg": np.nan,
+                    "Flow signal": "Unavailable", "Volume signal": "Unavailable"}
+    return dict(
+        active_page=page, load_rotation_analytics=False, period="6mo",
+        st=st, pd=pd, np=np, nullcontext=nullcontext,
+        INDEXES={"NIFTY 50": "^NSEI"}, SECTOR_TICKERS={"Up": "UP", "Down": "DOWN"},
+        FYERS_MASTER=pd.DataFrame(),
+        MICRO_SECTORS={"Up subgroup": ("Up", ["A.NS"]), "Down subgroup": ("Down", ["B.NS"])},
+        get_main_index_history=Mock(return_value=(pd.DataFrame({"Date": idx, "Close": base}), None)),
+        get_history=Mock(side_effect=lambda ticker, *_: (history[ticker], None)),
+        _shared_adjusted_daily_download=Mock(return_value=prices),
+        _weekly_200_download=Mock(side_effect=AssertionError("weekly fetch on standalone path")),
+        _weekly_200_metrics=lambda *_: np.nan, _weekly_200_status=lambda *_: "Unavailable",
+        _mfi_volume_confirmation=lambda *_: confirmation,
+        _breadth_metrics_from_closes=lambda *_: {},
+        _zone_streak_details=lambda *_: (1, None),
+    )
+
+
+def test_standalone_scanner_uses_daily_zones_without_rendering_rotation_details():
+    env = _market_fixture("RSI + ADX Scanner")
+    scanner = Mock()
+    with patch.dict(sys.modules, {"rsi_adx_strength_scanner": SimpleNamespace(render_rsi_adx_strength_scanner=scanner)}):
+        exec(HANDLER, env)
+    env["st"].error.assert_not_called()
+    env["st"].expander.assert_not_called()
+    env["st"].container.assert_not_called()
+    env["_weekly_200_download"].assert_not_called()
+    env["_shared_adjusted_daily_download"].assert_called_once_with(("A.NS", "B.NS", "^CRSLDX"))
+    env["get_main_index_history"].assert_called_once()
+    assert env["get_history"].call_count == 2
+    scanner.assert_called_once()
+    raw, master, sector_zones, micro_zones = scanner.call_args.args
+    assert raw is env["micro_raw"]
+    assert master is env["FYERS_MASTER"]
+    assert sector_zones == {"Up": "Leading", "Down": "Lagging"}
+    assert micro_zones == {"Up subgroup": "Leading", "Down subgroup": "Lagging"}
+    assert "fyers_selection_buy" not in env["st"].session_state
+
+
+def test_default_overview_and_unrelated_page_do_not_load_scanner_dependencies():
+    for page in ("Main Dashboard", "News Intelligence", "1-Hour Strength Screener"):
+        env = _market_fixture(page)
+        exec(HANDLER, env)
+        env["get_main_index_history"].assert_not_called()
+        env["get_history"].assert_not_called()
+        env["_weekly_200_download"].assert_not_called()
+        env["_shared_adjusted_daily_download"].assert_not_called()
+
+
+def test_hourly_screener_is_imported_only_on_its_page():
+    assert not any(isinstance(n, ast.ImportFrom) and n.module == "hourly_strength_screener" for n in TREE.body)
+    handler, = [n for n in TREE.body if isinstance(n, ast.If)
+                and ast.unparse(n.test) == "active_page == '1-Hour Strength Screener'"]
+    assert any(isinstance(n, ast.ImportFrom) and n.module == "hourly_strength_screener" for n in handler.body)
