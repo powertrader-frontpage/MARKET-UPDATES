@@ -12,6 +12,7 @@ import streamlit as st
 import yfinance as yf
 
 from fyers_master import load_fyers_master
+from fyers_rs_provider_symbols import provider_symbol, provider_tickers
 
 
 STAGE_1 = "Stage 1 · Base"
@@ -61,10 +62,11 @@ def _daily_ohlc(tickers, fyers_app_id="", fyers_access_token=""):
     close_parts, high_parts, low_parts, volume_parts = [], [], [], []
     adjustment_factors = {}
     yahoo_adjusted_close = {}
+    provider_for = provider_tickers(tickers)
     for start in range(0, len(tickers), 80):
         batch = list(tickers[start:start + 80])
         raw = yf.download(
-            tickers=batch, period="2y", interval="1d", auto_adjust=False,
+            tickers=[provider_for[ticker] for ticker in batch], period="2y", interval="1d", auto_adjust=False,
             group_by="ticker", threads=False, progress=False, timeout=25,
         )
         if raw is None or raw.empty:
@@ -72,12 +74,13 @@ def _daily_ohlc(tickers, fyers_app_id="", fyers_access_token=""):
         level0 = set(map(str, raw.columns.get_level_values(0))) if isinstance(raw.columns, pd.MultiIndex) else set()
         level1 = set(map(str, raw.columns.get_level_values(1))) if isinstance(raw.columns, pd.MultiIndex) else set()
         for ticker in batch:
+            feed_ticker = provider_for[ticker]
             try:
                 if isinstance(raw.columns, pd.MultiIndex):
-                    if ticker in level0:
-                        part = raw[ticker]
-                    elif ticker in level1:
-                        part = raw.xs(ticker, axis=1, level=1)
+                    if feed_ticker in level0:
+                        part = raw[feed_ticker]
+                    elif feed_ticker in level1:
+                        part = raw.xs(feed_ticker, axis=1, level=1)
                     else:
                         continue
                 elif len(batch) == 1:
@@ -131,7 +134,7 @@ def _daily_ohlc(tickers, fyers_app_id="", fyers_access_token=""):
                   (today - timedelta(days=365), today)]
         for ticker in selected:
             attempted += 1
-            symbol = "NSE:" + str(ticker).removesuffix(".NS") + "-EQ"
+            symbol = "NSE:" + provider_for[ticker].removesuffix(".NS") + "-EQ"
             try:
                 chunks = []
                 for range_from, range_to in ranges:
@@ -183,7 +186,7 @@ def _daily_ohlc(tickers, fyers_app_id="", fyers_access_token=""):
                 adjusted = adjusted.apply(pd.to_numeric, errors="coerce").dropna(subset=["Close", "High", "Low", "Volume"])
                 if len(adjusted) < 180:
                     raise ValueError("FYERS returned insufficient daily history")
-                state["frames"][ticker] = adjusted
+                state["frames"][provider_for[ticker]] = adjusted
                 refreshed += 1
             except Exception as exc:
                 detail = str(exc).replace(chr(10), " ")[:180]
@@ -201,8 +204,9 @@ def _daily_ohlc(tickers, fyers_app_id="", fyers_access_token=""):
         state["last_success"] = int(state.get("last_success", 0)) + refreshed
 
     # Overlay only fully fetched and price-validated FYERS histories; otherwise Yahoo remains intact.
-    for ticker, frame in list(state.get("frames", {}).items()):
-        if ticker not in tickers or frame is None or frame.empty:
+    for ticker, feed_ticker in provider_for.items():
+        frame = state.get("frames", {}).get(feed_ticker)
+        if frame is None or frame.empty:
             continue
         # Overlay validated FYERS candles on their own dates, even when Yahoo has
         # a newer session. Yahoo-only dates remain untouched, so a newer fallback
@@ -536,7 +540,8 @@ def _calculate(fyers_app_id="", fyers_access_token=""):
         )
         day_change = (price / previous_daily_price - 1) * 100 if pd.notna(previous_daily_price) and previous_daily_price else np.nan
         records.append({
-            "Symbol": item["Symbol"], "Company": item["Company"], "Sector": item["Sector"],
+            "Symbol": item["Symbol"], "NSE Symbol": provider_symbol(item["Symbol"]),
+            "Company": item["Company"], "Sector": item["Sector"],
             "Microsector": item.get("Microsector", item["Sector"]),
             "Price": price, "Price Date": pd.Timestamp(ticker_price_date).strftime("%d %b %Y"),
             "RS Rank": int(rank), "Stage": stage, "Previous Stage": previous_stage,
@@ -734,6 +739,7 @@ def render_fyers_rs_screener():
             not isinstance(cached_session_results, pd.DataFrame)
             or "RS vs Sector 12W (pp)" not in cached_session_results.columns
             or "Microsector" not in cached_session_results.columns
+            or "NSE Symbol" not in cached_session_results.columns
             or "fyers_rs_stage_microsectors" not in st.session_state
             or session_data_expired
         )
@@ -815,10 +821,11 @@ def render_fyers_rs_screener():
                 filtered = filtered[(filtered["Stage"] == STAGE_2) & (filtered["Base Count"] == 2)]
             if sector_filter != "All sectors":
                 filtered = filtered[filtered["Sector"].astype(str) == sector_filter]
-            columns = ["Symbol", "Company", "Sector", "Price", "RS Rank", "Stage", "Previous Stage", "New Stage 2", "Reclaimed 10W", "Gap vs 10W %", "Base Count", "Fresh B2", "Breakout Quality", "Volume vs 10W Avg", "Gap vs 30W %", "Extension", "Daily Change %"]
-            _compact = ["Symbol", "Sector", "Price", "RS Rank", "Stage", "Previous Stage", "Daily Change %", "Volume vs 10W Avg"]
+            columns = ["Symbol", "NSE Symbol", "Company", "Sector", "Price", "RS Rank", "Stage", "Previous Stage", "New Stage 2", "Reclaimed 10W", "Gap vs 10W %", "Base Count", "Fresh B2", "Breakout Quality", "Volume vs 10W Avg", "Gap vs 30W %", "Extension", "Daily Change %"]
+            _compact = ["NSE Symbol", "Sector", "Price", "RS Rank", "Stage", "Previous Stage", "Daily Change %", "Volume vs 10W Avg"]
             _all_columns = st.checkbox("Show detailed columns", key="fyers450_full_columns")
             st.caption(f"{len(filtered)} of {len(results)} stocks · ranked by relative strength")
+            st.caption("NSE Symbol is used for current price requests. Symbol in the CSV remains the original master key.")
             st.dataframe(filtered.sort_values("RS Rank", ascending=False)[columns if _all_columns else _compact], use_container_width=True, hide_index=True, height=420)
             st.download_button(
                 "Download filtered FYERS screener (CSV)",
