@@ -502,7 +502,7 @@ MICRO_SECTORS = {
 # Central navigation: radio controls select one module, unlike eager Streamlit tabs.
 _navigation_groups = {
     "Overview": ["Main Dashboard", "News Intelligence"],
-    "Rotation": ["FYERS Universe – Relative Strength", "Sector Rotation", "Microsector Rotation", "Sector Leadership & Heatmap", "Stock Selection Engine"],
+    "Rotation": ["FYERS Universe – Relative Strength", "Sector Rotation", "Microsector Rotation", "Sector Leadership & Heatmap", "Historical Rotation", "Stock Selection Engine"],
     "Screeners": ["RSI + ADX Scanner", "SMI + PPV Screener", "1-Hour Strength Screener", "Breakout Scanners", "Weakness & Breakdown Radar"],
     "Volume": ["Institutional Volume Intelligence"],
     "Fundamentals": ["Stage 2 B1 Fundamentals"],
@@ -4987,6 +4987,31 @@ if active_page == "Sector Leadership & Heatmap":
                 heatmap_fig.update_layout(template="plotly_dark", height=520, margin=dict(l=4, r=4, t=8, b=4), coloraxis_colorbar_title="Daily %")
                 st.plotly_chart(heatmap_fig, use_container_width=True, config={"displaylogo": False}, key="nifty50_only_treemap")
         st.divider()
+
+if active_page == "Historical Rotation":
+    from rotation_archive_view import render_rotation_archive
+
+    if st.button("Load / refresh saved rotation history", key="load_historical_rotation"):
+        _archive_data, _, _archive_error = _rotation_history_read()
+        _archive_source = "Production archive (read-only)"
+        if _archive_data is None:
+            try:
+                _archive_path = Path(__file__).resolve().parent / ROTATION_HISTORY_PATH
+                _archive_data = json.loads(_archive_path.read_text(encoding="utf-8"))
+                _archive_source = "Preview branch’s bundled archive (may be older than production)"
+            except (OSError, ValueError):
+                _archive_source = ""
+        st.session_state["rotation_view_archive"] = (_archive_data, _archive_source, _archive_error)
+    if "rotation_view_archive" not in st.session_state:
+        st.info("Load the saved archive to view sector, microsector and stock zone timelines.")
+    else:
+        _archive_data, _archive_source, _archive_error = st.session_state["rotation_view_archive"]
+        if _archive_error:
+            st.warning(_archive_error)
+        if _archive_source:
+            st.caption(_archive_source)
+        render_rotation_archive(st, _archive_data, _rotation_zone_cell_css)
+
 
 if active_page == "Stock Selection Engine":
     st.title("Stock Selection Engine")
