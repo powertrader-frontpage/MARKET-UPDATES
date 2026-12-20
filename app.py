@@ -14,9 +14,6 @@ import requests
 import streamlit as st
 import streamlit.components.v1 as components
 import yfinance as yf
-import fyers_relative_strength_weinstein as fyers_rs_data
-from fyers_relative_strength_weinstein import render_fyers_rs_screener
-from ranking_snapshot import save_ranking_snapshot_to_github
 from pathlib import Path
 from fyers_master import build_fyers_classification
 
@@ -2700,6 +2697,8 @@ def _breadth_metrics_from_closes(close_map):
 
 
 if active_page == "FYERS Universe – Relative Strength":
+    from fyers_relative_strength_weinstein import render_fyers_rs_screener
+
     render_fyers_rs_screener()
 
 if active_page in ("Sector Rotation", "Microsector Rotation", "RSI + ADX Scanner") or (active_page == "Main Dashboard" and load_rotation_analytics):
@@ -2707,17 +2706,20 @@ if active_page in ("Sector Rotation", "Microsector Rotation", "RSI + ADX Scanner
         _rotation_base, _rotation_error = get_main_index_history(INDEXES["NIFTY 50"], period, "1d", "NSE:NIFTY50-INDEX")
         market_data = {"NIFTY 50": _rotation_base}
     if active_page == "Main Dashboard":
+        from fyers_relative_strength_weinstein import render_fyers_rs_screener
+
         render_fyers_rs_screener()
     # The standalone scanner needs the same daily zone inputs, not the rotation UI
     # or the separate five-year weekly EMA confirmations.
     _show_rotation_details = active_page != "RSI + ADX Scanner"
+    _show_sector_details = active_page in ("Main Dashboard", "Sector Rotation")
     _sector_context = (
         st.expander("Sector rotation details" if active_page != "Sector Rotation" else "Sector rotation",
                     expanded=active_page == "Sector Rotation")
-        if _show_rotation_details else nullcontext()
+        if _show_sector_details else nullcontext()
     )
     with _sector_context:
-        if _show_rotation_details:
+        if _show_sector_details:
             st.markdown("""<div style="font-size:clamp(24px,3vw,34px);font-weight:850;background:linear-gradient(90deg,#38bdf8,#818cf8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Sector rotation</div>""", unsafe_allow_html=True)
             st.caption("Only sectors that return usable source rows are plotted. Relative strength is computed against NIFTY 50 over the selected lookback; it is not institutional money-flow data. Weekly 200 EMA distance is a separate confirmation using the sector index; Micro Sector Rotation aggregates constituent stocks.")
         sector_rows = []
@@ -2815,7 +2817,7 @@ if active_page in ("Sector Rotation", "Microsector Rotation", "RSI + ADX Scanner
             [str(item.get("Last source bar", "")) for item in rotation_rows] or [""]
         )
 
-        if _show_rotation_details:
+        if _show_sector_details:
             if sector_rows:
                 sector_board = pd.DataFrame(sector_rows)
                 sector_period = st.segmented_control(
@@ -4177,6 +4179,7 @@ if active_page in ("Sector Rotation", "Microsector Rotation", "RSI + ADX Scanner
                             _snapshot_as_of = pd.to_datetime(_snapshot_frame["Date"], errors="coerce").max()
                             if pd.isna(_snapshot_as_of):
                                 raise ValueError("The downloaded price history has no valid as-of date.")
+                            from ranking_snapshot import save_ranking_snapshot_to_github
                             _snapshot_result = save_ranking_snapshot_to_github(
                                 _snapshot_frame,
                                 token=history_token,
@@ -4550,229 +4553,236 @@ if active_page == "Stage 2 B1 Fundamentals":
 
 
 if active_page == "Sector Leadership & Heatmap":
-    # Leading sectors: rank recent 1-week performance against NIFTY 50, independent of sidebar lookback.
-    st.markdown("""<div style="font-size:clamp(26px,3.5vw,38px);font-weight:850;letter-spacing:-1px;line-height:1.15;margin:10px 0 8px;background:linear-gradient(90deg,#19e6a0,#29c7d6,#4aa8ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Leading sectors</div>""", unsafe_allow_html=True)
-    # Explanatory caption removed to save vertical space.
-    # Representative liquid stocks by sector; rank only when source history is available.
-    SECTOR_LEADING_STOCKS = {
-        "Pharma": [("SUN Pharma", "SUNPHARMA.NS"), ("Dr Reddy's", "DRREDDY.NS"), ("Cipla", "CIPLA.NS"), ("Divi's Labs", "DIVISLAB.NS"), ("Lupin", "LUPIN.NS"), ("Torrent Pharma", "TORNTPHARM.NS")],
-        "IT": [("TCS", "TCS.NS"), ("Infosys", "INFY.NS"), ("HCLTech", "HCLTECH.NS"), ("Wipro", "WIPRO.NS"), ("Tech Mahindra", "TECHM.NS"), ("LTIMindtree", "LTIM.NS")],
-        "Infrastructure": [("Larsen & Toubro", "LT.NS"), ("Bharat Electronics", "BEL.NS"), ("Adani Ports", "ADANIPORTS.NS"), ("Siemens", "SIEMENS.NS"), ("Cummins India", "CUMMINSIND.NS"), ("ABB India", "ABB.NS")],
-        "Auto": [("M&M", "M&M.NS"), ("Maruti Suzuki", "MARUTI.NS"), ("Bajaj Auto", "BAJAJ-AUTO.NS"), ("Eicher Motors", "EICHERMOT.NS"), ("Hero MotoCorp", "HEROMOTOCO.NS"), ("TVS Motor", "TVSMOTOR.NS")],
-        "Metal": [("Tata Steel", "TATASTEEL.NS"), ("Hindalco", "HINDALCO.NS"), ("JSW Steel", "JSWSTEEL.NS"), ("Coal India", "COALINDIA.NS"), ("Vedanta", "VEDL.NS"), ("Jindal Steel", "JINDALSTEL.NS")],
-        "Energy": [("Reliance Industries", "RELIANCE.NS"), ("ONGC", "ONGC.NS"), ("NTPC", "NTPC.NS"), ("Power Grid", "POWERGRID.NS"), ("Coal India", "COALINDIA.NS"), ("Adani Green", "ADANIGREEN.NS")],
-        "FMCG": [("ITC", "ITC.NS"), ("Hindustan Unilever", "HINDUNILVR.NS"), ("Nestle India", "NESTLEIND.NS"), ("Britannia", "BRITANNIA.NS"), ("Tata Consumer", "TATACONSUM.NS"), ("Varun Beverages", "VBL.NS")],
-        "Realty": [("DLF", "DLF.NS"), ("Godrej Properties", "GODREJPROP.NS"), ("Prestige Estates", "PRESTIGE.NS"), ("Phoenix Mills", "PHOENIXLTD.NS"), ("Oberoi Realty", "OBEROIRLTY.NS"), ("Lodha", "LODHA.NS")],
-        "Financial Services": [("HDFC Bank", "HDFCBANK.NS"), ("ICICI Bank", "ICICIBANK.NS"), ("Bajaj Finance", "BAJFINANCE.NS"), ("Shriram Finance", "SHRIRAMFIN.NS"), ("Cholamandalam Finance", "CHOLAFIN.NS"), ("SBI", "SBIN.NS")],
-        "PSU Bank": [("SBI", "SBIN.NS"), ("Bank of Baroda", "BANKBARODA.NS"), ("Canara Bank", "CANBK.NS"), ("Punjab National Bank", "PNB.NS"), ("Union Bank", "UNIONBANK.NS"), ("Indian Bank", "INDIANB.NS")],
-        "Media": [("Sun TV", "SUNTV.NS"), ("Zee Entertainment", "ZEEL.NS"), ("PVR INOX", "PVRINOX.NS"), ("Network18", "NETWORK18.NS"), ("Nazara Technologies", "NAZARA.NS")],
-        "Consumption": [("Trent", "TRENT.NS"), ("Titan", "TITAN.NS"), ("Eternal", "ETERNAL.NS"), ("Avenue Supermarts", "DMART.NS"), ("Bajaj Consumer", "BAJAJCON.NS"), ("Indian Hotels", "INDHOTEL.NS")],
-    }
-    # Hard-coded display examples are intersected with the authoritative FYERS
-    # master before any stock price request or ranking is performed.
-    SECTOR_LEADING_STOCKS = {
-        sector: [(name, ticker) for name, ticker in picks
-                 if ticker.removesuffix(".NS") in FYERS_TICKER_TO_SECTOR]
-        for sector, picks in SECTOR_LEADING_STOCKS.items()
-    }
+    _leadership_view = st.segmented_control(
+        "Sector leadership view", ["Leader rankings", "Breadth intelligence", "NIFTY 50 heatmap"],
+        default="Leader rankings", key="sector_leadership_view",
+    ) or "Leader rankings"
+    if _leadership_view == "Leader rankings":
+        # Leading sectors: rank recent 1-week performance against NIFTY 50, independent of sidebar lookback.
+        st.markdown("""<div style="font-size:clamp(26px,3.5vw,38px);font-weight:850;letter-spacing:-1px;line-height:1.15;margin:10px 0 8px;background:linear-gradient(90deg,#19e6a0,#29c7d6,#4aa8ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Leading sectors</div>""", unsafe_allow_html=True)
+        # Explanatory caption removed to save vertical space.
+        # Representative liquid stocks by sector; rank only when source history is available.
+        SECTOR_LEADING_STOCKS = {
+            "Pharma": [("SUN Pharma", "SUNPHARMA.NS"), ("Dr Reddy's", "DRREDDY.NS"), ("Cipla", "CIPLA.NS"), ("Divi's Labs", "DIVISLAB.NS"), ("Lupin", "LUPIN.NS"), ("Torrent Pharma", "TORNTPHARM.NS")],
+            "IT": [("TCS", "TCS.NS"), ("Infosys", "INFY.NS"), ("HCLTech", "HCLTECH.NS"), ("Wipro", "WIPRO.NS"), ("Tech Mahindra", "TECHM.NS"), ("LTIMindtree", "LTIM.NS")],
+            "Infrastructure": [("Larsen & Toubro", "LT.NS"), ("Bharat Electronics", "BEL.NS"), ("Adani Ports", "ADANIPORTS.NS"), ("Siemens", "SIEMENS.NS"), ("Cummins India", "CUMMINSIND.NS"), ("ABB India", "ABB.NS")],
+            "Auto": [("M&M", "M&M.NS"), ("Maruti Suzuki", "MARUTI.NS"), ("Bajaj Auto", "BAJAJ-AUTO.NS"), ("Eicher Motors", "EICHERMOT.NS"), ("Hero MotoCorp", "HEROMOTOCO.NS"), ("TVS Motor", "TVSMOTOR.NS")],
+            "Metal": [("Tata Steel", "TATASTEEL.NS"), ("Hindalco", "HINDALCO.NS"), ("JSW Steel", "JSWSTEEL.NS"), ("Coal India", "COALINDIA.NS"), ("Vedanta", "VEDL.NS"), ("Jindal Steel", "JINDALSTEL.NS")],
+            "Energy": [("Reliance Industries", "RELIANCE.NS"), ("ONGC", "ONGC.NS"), ("NTPC", "NTPC.NS"), ("Power Grid", "POWERGRID.NS"), ("Coal India", "COALINDIA.NS"), ("Adani Green", "ADANIGREEN.NS")],
+            "FMCG": [("ITC", "ITC.NS"), ("Hindustan Unilever", "HINDUNILVR.NS"), ("Nestle India", "NESTLEIND.NS"), ("Britannia", "BRITANNIA.NS"), ("Tata Consumer", "TATACONSUM.NS"), ("Varun Beverages", "VBL.NS")],
+            "Realty": [("DLF", "DLF.NS"), ("Godrej Properties", "GODREJPROP.NS"), ("Prestige Estates", "PRESTIGE.NS"), ("Phoenix Mills", "PHOENIXLTD.NS"), ("Oberoi Realty", "OBEROIRLTY.NS"), ("Lodha", "LODHA.NS")],
+            "Financial Services": [("HDFC Bank", "HDFCBANK.NS"), ("ICICI Bank", "ICICIBANK.NS"), ("Bajaj Finance", "BAJFINANCE.NS"), ("Shriram Finance", "SHRIRAMFIN.NS"), ("Cholamandalam Finance", "CHOLAFIN.NS"), ("SBI", "SBIN.NS")],
+            "PSU Bank": [("SBI", "SBIN.NS"), ("Bank of Baroda", "BANKBARODA.NS"), ("Canara Bank", "CANBK.NS"), ("Punjab National Bank", "PNB.NS"), ("Union Bank", "UNIONBANK.NS"), ("Indian Bank", "INDIANB.NS")],
+            "Media": [("Sun TV", "SUNTV.NS"), ("Zee Entertainment", "ZEEL.NS"), ("PVR INOX", "PVRINOX.NS"), ("Network18", "NETWORK18.NS"), ("Nazara Technologies", "NAZARA.NS")],
+            "Consumption": [("Trent", "TRENT.NS"), ("Titan", "TITAN.NS"), ("Eternal", "ETERNAL.NS"), ("Avenue Supermarts", "DMART.NS"), ("Bajaj Consumer", "BAJAJCON.NS"), ("Indian Hotels", "INDHOTEL.NS")],
+        }
+        # Hard-coded display examples are intersected with the authoritative FYERS
+        # master before any stock price request or ranking is performed.
+        SECTOR_LEADING_STOCKS = {
+            sector: [(name, ticker) for name, ticker in picks
+                     if ticker.removesuffix(".NS") in FYERS_TICKER_TO_SECTOR]
+            for sector, picks in SECTOR_LEADING_STOCKS.items()
+        }
 
-    if st.button("Load / refresh leading-sector rankings", key="load_leading_sector_rankings"):
-        get_history.clear()
-        st.session_state["load_leading_sector_rankings_loaded"] = True
-    if st.session_state.get("load_leading_sector_rankings_loaded", False):
-            leading_sector_rows = []
-            rotation_zone_rows = []
-            with st.spinner("Checking multi-timeframe sector strength…"):
-                weekly_nifty_df, weekly_nifty_err = get_history("^NSEI", "3mo", "1d")
-                weekly_nifty_close = weekly_nifty_df["Close"].dropna() if not weekly_nifty_df.empty else pd.Series(dtype=float)
-                if len(weekly_nifty_close) >= 6:
-                    nifty_week_return = (float(weekly_nifty_close.iloc[-1]) / float(weekly_nifty_close.iloc[-6]) - 1) * 100
-                    nifty_month_return = (float(weekly_nifty_close.iloc[-1]) / float(weekly_nifty_close.iloc[-22]) - 1) * 100 if len(weekly_nifty_close) >= 22 else np.nan
-                    nifty_3m_return = (float(weekly_nifty_close.iloc[-1]) / float(weekly_nifty_close.iloc[-63]) - 1) * 100 if len(weekly_nifty_close) >= 63 else np.nan
-                    for sector, ticker in SECTOR_TICKERS.items():
-                        sector_df, sector_err = get_history(ticker, "3mo", "1d")
-                        if not sector_df.empty:
-                            sector_close = sector_df["Close"].dropna()
-                            if len(sector_close) >= 6 and len(weekly_nifty_close) >= 6:
-                                sector_week_return = (float(sector_close.iloc[-1]) / float(sector_close.iloc[-6]) - 1) * 100
-                                sector_month_return = (float(sector_close.iloc[-1]) / float(sector_close.iloc[-22]) - 1) * 100 if len(sector_close) >= 22 else np.nan
-                                sector_3m_return = (float(sector_close.iloc[-1]) / float(sector_close.iloc[-63]) - 1) * 100 if len(sector_close) >= 63 else np.nan
-                                relative_week = sector_week_return - nifty_week_return
-                                relative_month = sector_month_return - nifty_month_return if pd.notna(sector_month_return) and pd.notna(nifty_month_return) else np.nan
-                                relative_3m = sector_3m_return - nifty_3m_return if pd.notna(sector_3m_return) and pd.notna(nifty_3m_return) else np.nan
-                                # Match the authoritative Main Dashboard sector-index rotation engine:
-                                # relative ratio versus its 20-session mean + 5-session RS momentum.
-                                aligned_sector = pd.concat(
-                                    [sector_close.rename("sector"), weekly_nifty_close.rename("nifty")],
-                                    axis=1,
-                                ).dropna()
-                                relative_series = (aligned_sector["sector"] / aligned_sector["nifty"]) * 100
-                                relative_mean = relative_series.rolling(20, min_periods=8).mean()
-                                relative_momentum = relative_series.pct_change(5) * 100
+        if st.button("Load / refresh leading-sector rankings", key="load_leading_sector_rankings"):
+            get_history.clear()
+            st.session_state["load_leading_sector_rankings_loaded"] = True
+        if st.session_state.get("load_leading_sector_rankings_loaded", False):
+                leading_sector_rows = []
+                rotation_zone_rows = []
+                with st.spinner("Checking multi-timeframe sector strength…"):
+                    weekly_nifty_df, weekly_nifty_err = get_history("^NSEI", "3mo", "1d")
+                    weekly_nifty_close = weekly_nifty_df["Close"].dropna() if not weekly_nifty_df.empty else pd.Series(dtype=float)
+                    if len(weekly_nifty_close) >= 6:
+                        nifty_week_return = (float(weekly_nifty_close.iloc[-1]) / float(weekly_nifty_close.iloc[-6]) - 1) * 100
+                        nifty_month_return = (float(weekly_nifty_close.iloc[-1]) / float(weekly_nifty_close.iloc[-22]) - 1) * 100 if len(weekly_nifty_close) >= 22 else np.nan
+                        nifty_3m_return = (float(weekly_nifty_close.iloc[-1]) / float(weekly_nifty_close.iloc[-63]) - 1) * 100 if len(weekly_nifty_close) >= 63 else np.nan
+                        for sector, ticker in SECTOR_TICKERS.items():
+                            sector_df, sector_err = get_history(ticker, "3mo", "1d")
+                            if not sector_df.empty:
+                                sector_close = sector_df["Close"].dropna()
+                                if len(sector_close) >= 6 and len(weekly_nifty_close) >= 6:
+                                    sector_week_return = (float(sector_close.iloc[-1]) / float(sector_close.iloc[-6]) - 1) * 100
+                                    sector_month_return = (float(sector_close.iloc[-1]) / float(sector_close.iloc[-22]) - 1) * 100 if len(sector_close) >= 22 else np.nan
+                                    sector_3m_return = (float(sector_close.iloc[-1]) / float(sector_close.iloc[-63]) - 1) * 100 if len(sector_close) >= 63 else np.nan
+                                    relative_week = sector_week_return - nifty_week_return
+                                    relative_month = sector_month_return - nifty_month_return if pd.notna(sector_month_return) and pd.notna(nifty_month_return) else np.nan
+                                    relative_3m = sector_3m_return - nifty_3m_return if pd.notna(sector_3m_return) and pd.notna(nifty_3m_return) else np.nan
+                                    # Match the authoritative Main Dashboard sector-index rotation engine:
+                                    # relative ratio versus its 20-session mean + 5-session RS momentum.
+                                    aligned_sector = pd.concat(
+                                        [sector_close.rename("sector"), weekly_nifty_close.rename("nifty")],
+                                        axis=1,
+                                    ).dropna()
+                                    relative_series = (aligned_sector["sector"] / aligned_sector["nifty"]) * 100
+                                    relative_mean = relative_series.rolling(20, min_periods=8).mean()
+                                    relative_momentum = relative_series.pct_change(5) * 100
 
-                                def _rotation_zone_at(position):
-                                    if position < 0 or position >= len(relative_series):
-                                        return "Insufficient data"
-                                    if pd.isna(relative_mean.iloc[position]) or pd.isna(relative_momentum.iloc[position]):
-                                        return "Insufficient data"
-                                    strong = relative_series.iloc[position] >= relative_mean.iloc[position]
-                                    accelerating = relative_momentum.iloc[position] >= 0
-                                    if strong and accelerating:
-                                        return "Leading"
-                                    if strong:
-                                        return "Weakening"
-                                    if accelerating:
-                                        return "Improving"
-                                    return "Lagging"
+                                    def _rotation_zone_at(position):
+                                        if position < 0 or position >= len(relative_series):
+                                            return "Insufficient data"
+                                        if pd.isna(relative_mean.iloc[position]) or pd.isna(relative_momentum.iloc[position]):
+                                            return "Insufficient data"
+                                        strong = relative_series.iloc[position] >= relative_mean.iloc[position]
+                                        accelerating = relative_momentum.iloc[position] >= 0
+                                        if strong and accelerating:
+                                            return "Leading"
+                                        if strong:
+                                            return "Weakening"
+                                        if accelerating:
+                                            return "Improving"
+                                        return "Lagging"
 
-                                # Prefer the Main Dashboard's shared authoritative snapshot.
-                                # The local calculation is the same formula and is only a fallback
-                                # when this tab is opened before Main Dashboard has been loaded.
-                                _shared_sector_zones = st.session_state.get("master_sector_rotation_zones", {})
-                                current_zone = _shared_sector_zones.get(sector, _rotation_zone_at(len(relative_series) - 1))
-                                previous_zone = _rotation_zone_at(max(0, len(relative_series) - 6))
-                                rotation_zone_rows.append({"Sector": sector, "Previous zone": previous_zone, "Current zone": current_zone})
-                                score_parts = [(relative_week, 0.30), (relative_month, 0.40), (relative_3m, 0.30)]
-                                valid_parts = [(value, weight) for value, weight in score_parts if pd.notna(value)]
-                                leadership_score = sum(value * weight for value, weight in valid_parts) / sum(weight for _, weight in valid_parts) if valid_parts else np.nan
-                                if pd.notna(leadership_score):
-                                    leading_sector_rows.append({
-                                        "Sector": sector,
-                                        "Sector 1W (%)": sector_week_return,
-                                        "NIFTY 1W (%)": nifty_week_return,
-                                        "1W outperformance (pp)": relative_week,
-                                        "1M outperformance (pp)": relative_month,
-                                        "3M outperformance (pp)": relative_3m,
-                                        "Multi-timeframe score (pp)": leadership_score,
-                                    })
-            if leading_sector_rows:
-                leading_df = pd.DataFrame(leading_sector_rows)
-                ranked_sectors = leading_df.sort_values("Multi-timeframe score (pp)", ascending=False).copy()
-                # Always show the four strongest sectors, even if fewer than four have a positive composite score.
-                leaders = ranked_sectors.head(4).copy()
-                current_top_names = leaders["Sector"].tolist()
+                                    # Prefer the Main Dashboard's shared authoritative snapshot.
+                                    # The local calculation is the same formula and is only a fallback
+                                    # when this tab is opened before Main Dashboard has been loaded.
+                                    _shared_sector_zones = st.session_state.get("master_sector_rotation_zones", {})
+                                    current_zone = _shared_sector_zones.get(sector, _rotation_zone_at(len(relative_series) - 1))
+                                    previous_zone = _rotation_zone_at(max(0, len(relative_series) - 6))
+                                    rotation_zone_rows.append({"Sector": sector, "Previous zone": previous_zone, "Current zone": current_zone})
+                                    score_parts = [(relative_week, 0.30), (relative_month, 0.40), (relative_3m, 0.30)]
+                                    valid_parts = [(value, weight) for value, weight in score_parts if pd.notna(value)]
+                                    leadership_score = sum(value * weight for value, weight in valid_parts) / sum(weight for _, weight in valid_parts) if valid_parts else np.nan
+                                    if pd.notna(leadership_score):
+                                        leading_sector_rows.append({
+                                            "Sector": sector,
+                                            "Sector 1W (%)": sector_week_return,
+                                            "NIFTY 1W (%)": nifty_week_return,
+                                            "1W outperformance (pp)": relative_week,
+                                            "1M outperformance (pp)": relative_month,
+                                            "3M outperformance (pp)": relative_3m,
+                                            "Multi-timeframe score (pp)": leadership_score,
+                                        })
+                if leading_sector_rows:
+                    leading_df = pd.DataFrame(leading_sector_rows)
+                    ranked_sectors = leading_df.sort_values("Multi-timeframe score (pp)", ascending=False).copy()
+                    # Always show the four strongest sectors, even if fewer than four have a positive composite score.
+                    leaders = ranked_sectors.head(4).copy()
+                    current_top_names = leaders["Sector"].tolist()
             
-                st.markdown("### Rotation signals · zone changes this week")
-                st.caption("Zones use 1-month relative performance vs NIFTY 50 and short-term momentum (1-week relative performance minus 1-month relative performance). Weekly change compares with the close five sessions earlier.")
-                zone_colors = {"Leading": "#169b62", "Improving": "#316ac5", "Weakening": "#c58a18", "Lagging": "#cf4b55", "Insufficient data": "#64748b"}
-                zone_transition_rows = [row for row in rotation_zone_rows if row["Previous zone"] != row["Current zone"] and row["Previous zone"] != "Insufficient data" and row["Current zone"] != "Insufficient data"]
-                if zone_transition_rows:
-                    for row in zone_transition_rows:
-                        color = zone_colors.get(row["Current zone"], "#64748b")
-                        label = html.escape(row["Sector"])
-                        transition = html.escape(row["Previous zone"] + " → " + row["Current zone"])
-                        st.markdown(
-                            f'<div style="display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid {color}88;border-radius:40px;padding:8px 16px;margin:4px 6px 4px 0;background:rgba(100,116,139,.05);font-size:16px;"><span style="font-weight:750;color:#e5e7eb;">{label}</span><span style="font-weight:750;color:{color};">{transition}</span></div>',
-                            unsafe_allow_html=True,
-                        )
-                else:
-                    st.info("No verified sector-zone changes detected versus five sessions ago, or insufficient historical data.")
-                with st.expander("View all current sector zones", expanded=False):
-                    zone_table = pd.DataFrame(rotation_zone_rows)
-                    if not zone_table.empty:
-                        st.dataframe(zone_table.rename(columns={"Previous zone": "Zone 5 sessions ago"}), use_container_width=True, hide_index=True)
-            
-                # Detect a genuine transition from relative underperformance (<= 0 pp)
-                # to outperformance (> 0 pp), using the prior successful dashboard run.
-                current_relative = {
-                    str(row["Sector"]): float(row["1W outperformance (pp)"])
-                    for _, row in ranked_sectors.iterrows()
-                    if pd.notna(row["1W outperformance (pp)"])
-                }
-                previous_relative = st.session_state.get("previous_sector_relative_performance")
-                if previous_relative is not None:
-                    # Alert only for a genuinely fresh leader: it was underperforming,
-                    # has now crossed above NIFTY 50, and has entered the current top-three list.
-                    newly_outperforming = [
-                        name for name, value in current_relative.items()
-                        if value > 0
-                        and name in previous_relative
-                        and previous_relative[name] <= 0
-                        and name in current_top_names
-                    ]
-                    if newly_outperforming:
-                        alert_text = "🟨 SECTOR ROTATION ALERT · Now outperforming NIFTY 50: " + ", ".join(newly_outperforming)
-                        st.toast(alert_text, icon="🟨")
-                        st.markdown(
-                            f'<div style="background:#fef3c7;color:#78350f;border:1px solid #f59e0b;'
-                            f'border-left:6px solid #eab308;border-radius:10px;padding:12px 16px;'
-                            f'font-weight:750;margin:8px 0 12px;">{html.escape(alert_text)}</div>',
-                            unsafe_allow_html=True,
-                        )
-                st.session_state["previous_sector_relative_performance"] = current_relative
-            
-                # Newly entered sectors are highlighted yellow for this dashboard session.
-                newly_entered_sectors = []
-                previous_top_names = st.session_state.get("previous_top_4_sectors")
-                if previous_top_names is not None:
-                    newly_entered_sectors = [name for name in current_top_names if name not in previous_top_names]
-                    exited = [name for name in previous_top_names if name not in current_top_names]
-                    if newly_entered_sectors or exited:
-                        alert_parts = []
-                        if newly_entered_sectors:
-                            alert_parts.append("New sector(s) entering top 4: " + ", ".join(newly_entered_sectors))
-                        if exited:
-                            alert_parts.append("Sector(s) leaving top 4: " + ", ".join(exited))
-                        if newly_entered_sectors:
+                    st.markdown("### Rotation signals · zone changes this week")
+                    st.caption("Zones use 1-month relative performance vs NIFTY 50 and short-term momentum (1-week relative performance minus 1-month relative performance). Weekly change compares with the close five sessions earlier.")
+                    zone_colors = {"Leading": "#169b62", "Improving": "#316ac5", "Weakening": "#c58a18", "Lagging": "#cf4b55", "Insufficient data": "#64748b"}
+                    zone_transition_rows = [row for row in rotation_zone_rows if row["Previous zone"] != row["Current zone"] and row["Previous zone"] != "Insufficient data" and row["Current zone"] != "Insufficient data"]
+                    if zone_transition_rows:
+                        for row in zone_transition_rows:
+                            color = zone_colors.get(row["Current zone"], "#64748b")
+                            label = html.escape(row["Sector"])
+                            transition = html.escape(row["Previous zone"] + " → " + row["Current zone"])
                             st.markdown(
-                                '<div style="background:rgba(234,179,8,.12);color:#fde68a;border:1px solid #eab308;'
-                                'border-left:5px solid #eab308;border-radius:10px;padding:10px 14px;'
-                                'font-weight:750;margin:8px 0 12px;">🟨 SECTOR ROTATION · ' + html.escape(" · ".join(alert_parts)) + '</div>',
+                                f'<div style="display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid {color}88;border-radius:40px;padding:8px 16px;margin:4px 6px 4px 0;background:rgba(100,116,139,.05);font-size:16px;"><span style="font-weight:750;color:#e5e7eb;">{label}</span><span style="font-weight:750;color:{color};">{transition}</span></div>',
                                 unsafe_allow_html=True,
                             )
-                        else:
-                            st.warning("🔔 Sector leadership changed · " + " · ".join(alert_parts))
-                st.session_state["previous_top_4_sectors"] = current_top_names
-                if leaders.empty:
-                    st.info("Sector strength data is currently unavailable.")
-                else:
-                    leader_cols = st.columns(len(leaders))
-                    for leader_col, (_, leader) in zip(leader_cols, leaders.iterrows()):
-                        month_confirmation = f'{leader["1M outperformance (pp)"]:+.2f} pp' if pd.notna(leader["1M outperformance (pp)"]) else "N/A"
-                        three_month_confirmation = f'{leader["3M outperformance (pp)"]:+.2f} pp' if pd.notna(leader["3M outperformance (pp)"]) else "N/A"
-                        is_new_sector = leader["Sector"] in newly_entered_sectors
-                        card_border = "#eab308" if is_new_sector else "#166534"
-                        card_accent = "#eab308" if is_new_sector else "#22c55e"
-                        card_bg = "rgba(234,179,8,0.10)" if is_new_sector else "rgba(34,197,94,0.08)"
-                        card_title = "#fde68a" if is_new_sector else "#86efac"
-                        card_text = "#fef3c7" if is_new_sector else "#a7f3d0"
-                        leader_col.markdown(
-                            f'<div style="border:1px solid {card_border};border-left:4px solid {card_accent};border-radius:10px;padding:9px 10px;min-height:100px;background:{card_bg};">'
-                            f'<div style="font-size:12px;color:{card_title};margin-bottom:4px;">{"🟨 NEW · " if is_new_sector else ""}{leader["Sector"]}</div>'
-                            f'<div style="font-size:clamp(17px,2vw,22px);font-weight:700;color:{card_accent};">{leader["Multi-timeframe score (pp)"]:+.2f} pp</div>'
-                            f'<div style="font-size:10px;color:{card_text};">1W: {leader["Sector 1W (%)"]:+.2f}% · NIFTY {leader["NIFTY 1W (%)"]:+.2f}%</div>'
-                            f'<div style="font-size:10px;color:{card_text};">vs NIFTY: 1W {leader["1W outperformance (pp)"]:+.2f} · 1M {month_confirmation} · 3M {three_month_confirmation}</div>'
-                            f'</div>',
-                            unsafe_allow_html=True,
-                        )
-                        stock_universe = SECTOR_LEADING_STOCKS.get(leader["Sector"], [])
-                        stock_leaders = []
-                        with st.spinner(f'Ranking {leader["Sector"]} stocks…'):
-                            for stock_name, stock_ticker in stock_universe:
-                                stock_df, stock_err = get_history(stock_ticker, "3mo", "1d")
-                                if stock_df.empty:
-                                    continue
-                                stock_close = pd.to_numeric(stock_df["Close"], errors="coerce").dropna()
-                                if len(stock_close) >= 6 and stock_close.iloc[-6] != 0:
-                                    stock_return = (float(stock_close.iloc[-1]) / float(stock_close.iloc[-6]) - 1) * 100
-                                    stock_leaders.append({"Stock": stock_name, "Ticker": stock_ticker, "1W return (%)": stock_return})
-                        leader_col.markdown("**Top 5 stocks · latest 5 sessions**")
-                        if stock_leaders:
-                            stock_leaders = sorted(stock_leaders, key=lambda row: row["1W return (%)"], reverse=True)[:5]
-                            for rank, stock in enumerate(stock_leaders, start=1):
-                                stock_color = "#22c55e" if stock["1W return (%)"] >= 0 else "#ef4444"
-                                leader_col.markdown(
-                                    f'<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #343a46;">'
-                                    f'<span style="font-size:13px;color:#d1d5db;">{rank}. {stock["Stock"]}</span>'
-                                    f'<span style="font-size:13px;font-weight:700;color:{stock_color};">{stock["1W return (%)"]:+.2f}%</span></div>',
+                    else:
+                        st.info("No verified sector-zone changes detected versus five sessions ago, or insufficient historical data.")
+                    with st.expander("View all current sector zones", expanded=False):
+                        zone_table = pd.DataFrame(rotation_zone_rows)
+                        if not zone_table.empty:
+                            st.dataframe(zone_table.rename(columns={"Previous zone": "Zone 5 sessions ago"}), use_container_width=True, hide_index=True)
+            
+                    # Detect a genuine transition from relative underperformance (<= 0 pp)
+                    # to outperformance (> 0 pp), using the prior successful dashboard run.
+                    current_relative = {
+                        str(row["Sector"]): float(row["1W outperformance (pp)"])
+                        for _, row in ranked_sectors.iterrows()
+                        if pd.notna(row["1W outperformance (pp)"])
+                    }
+                    previous_relative = st.session_state.get("previous_sector_relative_performance")
+                    if previous_relative is not None:
+                        # Alert only for a genuinely fresh leader: it was underperforming,
+                        # has now crossed above NIFTY 50, and has entered the current top-three list.
+                        newly_outperforming = [
+                            name for name, value in current_relative.items()
+                            if value > 0
+                            and name in previous_relative
+                            and previous_relative[name] <= 0
+                            and name in current_top_names
+                        ]
+                        if newly_outperforming:
+                            alert_text = "🟨 SECTOR ROTATION ALERT · Now outperforming NIFTY 50: " + ", ".join(newly_outperforming)
+                            st.toast(alert_text, icon="🟨")
+                            st.markdown(
+                                f'<div style="background:#fef3c7;color:#78350f;border:1px solid #f59e0b;'
+                                f'border-left:6px solid #eab308;border-radius:10px;padding:12px 16px;'
+                                f'font-weight:750;margin:8px 0 12px;">{html.escape(alert_text)}</div>',
+                                unsafe_allow_html=True,
+                            )
+                    st.session_state["previous_sector_relative_performance"] = current_relative
+
+                    # Newly entered sectors are highlighted yellow for this dashboard session.
+                    newly_entered_sectors = []
+                    previous_top_names = st.session_state.get("previous_top_4_sectors")
+                    if previous_top_names is not None:
+                        newly_entered_sectors = [name for name in current_top_names if name not in previous_top_names]
+                        exited = [name for name in previous_top_names if name not in current_top_names]
+                        if newly_entered_sectors or exited:
+                            alert_parts = []
+                            if newly_entered_sectors:
+                                alert_parts.append("New sector(s) entering top 4: " + ", ".join(newly_entered_sectors))
+                            if exited:
+                                alert_parts.append("Sector(s) leaving top 4: " + ", ".join(exited))
+                            if newly_entered_sectors:
+                                st.markdown(
+                                    '<div style="background:rgba(234,179,8,.12);color:#fde68a;border:1px solid #eab308;'
+                                    'border-left:5px solid #eab308;border-radius:10px;padding:10px 14px;'
+                                    'font-weight:750;margin:8px 0 12px;">🟨 SECTOR ROTATION · ' + html.escape(" · ".join(alert_parts)) + '</div>',
                                     unsafe_allow_html=True,
                                 )
-                        else:
-                            leader_col.caption("Stock-level data unavailable; no ranking shown.")
-            else:
-                st.info("Weekly sector momentum is temporarily unavailable because usable 3-month daily history was not returned.")
+                            else:
+                                st.warning("🔔 Sector leadership changed · " + " · ".join(alert_parts))
+                    st.session_state["previous_top_4_sectors"] = current_top_names
+                    if leaders.empty:
+                        st.info("Sector strength data is currently unavailable.")
+                    else:
+                        leader_cols = st.columns(len(leaders))
+                        for leader_col, (_, leader) in zip(leader_cols, leaders.iterrows()):
+                            month_confirmation = f'{leader["1M outperformance (pp)"]:+.2f} pp' if pd.notna(leader["1M outperformance (pp)"]) else "N/A"
+                            three_month_confirmation = f'{leader["3M outperformance (pp)"]:+.2f} pp' if pd.notna(leader["3M outperformance (pp)"]) else "N/A"
+                            is_new_sector = leader["Sector"] in newly_entered_sectors
+                            card_border = "#eab308" if is_new_sector else "#166534"
+                            card_accent = "#eab308" if is_new_sector else "#22c55e"
+                            card_bg = "rgba(234,179,8,0.10)" if is_new_sector else "rgba(34,197,94,0.08)"
+                            card_title = "#fde68a" if is_new_sector else "#86efac"
+                            card_text = "#fef3c7" if is_new_sector else "#a7f3d0"
+                            leader_col.markdown(
+                                f'<div style="border:1px solid {card_border};border-left:4px solid {card_accent};border-radius:10px;padding:9px 10px;min-height:100px;background:{card_bg};">'
+                                f'<div style="font-size:12px;color:{card_title};margin-bottom:4px;">{"🟨 NEW · " if is_new_sector else ""}{leader["Sector"]}</div>'
+                                f'<div style="font-size:clamp(17px,2vw,22px);font-weight:700;color:{card_accent};">{leader["Multi-timeframe score (pp)"]:+.2f} pp</div>'
+                                f'<div style="font-size:10px;color:{card_text};">1W: {leader["Sector 1W (%)"]:+.2f}% · NIFTY {leader["NIFTY 1W (%)"]:+.2f}%</div>'
+                                f'<div style="font-size:10px;color:{card_text};">vs NIFTY: 1W {leader["1W outperformance (pp)"]:+.2f} · 1M {month_confirmation} · 3M {three_month_confirmation}</div>'
+                                f'</div>',
+                                unsafe_allow_html=True,
+                            )
+                            stock_universe = SECTOR_LEADING_STOCKS.get(leader["Sector"], [])
+                            stock_leaders = []
+                            with st.spinner(f'Ranking {leader["Sector"]} stocks…'):
+                                for stock_name, stock_ticker in stock_universe:
+                                    stock_df, stock_err = get_history(stock_ticker, "3mo", "1d")
+                                    if stock_df.empty:
+                                        continue
+                                    stock_close = pd.to_numeric(stock_df["Close"], errors="coerce").dropna()
+                                    if len(stock_close) >= 6 and stock_close.iloc[-6] != 0:
+                                        stock_return = (float(stock_close.iloc[-1]) / float(stock_close.iloc[-6]) - 1) * 100
+                                        stock_leaders.append({"Stock": stock_name, "Ticker": stock_ticker, "1W return (%)": stock_return})
+                            leader_col.markdown("**Top 5 stocks · latest 5 sessions**")
+                            if stock_leaders:
+                                stock_leaders = sorted(stock_leaders, key=lambda row: row["1W return (%)"], reverse=True)[:5]
+                                for rank, stock in enumerate(stock_leaders, start=1):
+                                    stock_color = "#22c55e" if stock["1W return (%)"] >= 0 else "#ef4444"
+                                    leader_col.markdown(
+                                        f'<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #343a46;">'
+                                        f'<span style="font-size:13px;color:#d1d5db;">{rank}. {stock["Stock"]}</span>'
+                                        f'<span style="font-size:13px;font-weight:700;color:{stock_color};">{stock["1W return (%)"]:+.2f}%</span></div>',
+                                        unsafe_allow_html=True,
+                                    )
+                            else:
+                                leader_col.caption("Stock-level data unavailable; no ranking shown.")
+                else:
+                    st.info("Weekly sector momentum is temporarily unavailable because usable 3-month daily history was not returned.")
             
-    with st.expander("Breadth Intelligence · FYERS 450, sectors & micro-sectors", expanded=False):
+    elif _leadership_view == "Breadth intelligence":
+        import fyers_relative_strength_weinstein as fyers_rs_data
+
         st.markdown("### Breadth Intelligence")
         st.caption("Measures participation separately from relative performance. Uses the authoritative FYERS 450 master universe and adjusted daily prices. Percentages are equal-weighted; missing histories are excluded rather than treated as weak.")
         @st.cache_data(ttl=900, show_spinner=False)
@@ -4915,67 +4925,68 @@ if active_page == "Sector Leadership & Heatmap":
                 st.dataframe(industry_stocks[["Symbol", "Company", "Latest close", "Above 20 EMA", "Above 50 EMA", "Above 100 EMA", "Above 200 EMA", "1M vs FYERS 450 (pp)", "Near 20D high"]], use_container_width=True, hide_index=True)
             st.download_button("Download FYERS 450 breadth CSV", breadth_universe.to_csv(index=False).encode("utf-8-sig"), file_name="fyers450_breadth_intelligence.csv", mime="text/csv", key="download_fyers450_breadth_intelligence")
 
-    st.markdown("""<div style="font-size:clamp(26px,3.5vw,38px);font-weight:850;letter-spacing:-1px;line-height:1.15;margin:10px 0 8px;background:linear-gradient(90deg,#60a5fa,#a78bfa,#f472b6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">NIFTY 50 stock heatmap</div>""", unsafe_allow_html=True)
-    st.caption("NIFTY 50 constituents only · Tile size is equal-weighted in this view · Green = positive daily change, red = negative daily change")
-    NIFTY50_HEATMAP_SYMBOLS = [
-        "ADANIENT.NS", "ADANIPORTS.NS", "APOLLOHOSP.NS", "ASIANPAINT.NS", "AXISBANK.NS",
-        "BAJAJ-AUTO.NS", "BAJFINANCE.NS", "BAJAJFINSV.NS", "BEL.NS", "BHARTIARTL.NS",
-        "CIPLA.NS", "COALINDIA.NS", "DRREDDY.NS", "EICHERMOT.NS", "ETERNAL.NS",
-        "GRASIM.NS", "HCLTECH.NS", "HDFCBANK.NS", "HDFCLIFE.NS", "HINDALCO.NS",
-        "HINDUNILVR.NS", "ICICIBANK.NS", "INDUSINDBK.NS", "INFY.NS", "ITC.NS",
-        "JIOFIN.NS", "JSWSTEEL.NS", "KOTAKBANK.NS", "LT.NS", "M&M.NS",
-        "MARUTI.NS", "NESTLEIND.NS", "NTPC.NS", "ONGC.NS", "POWERGRID.NS",
-        "RELIANCE.NS", "SBILIFE.NS", "SBIN.NS", "SHRIRAMFIN.NS", "SUNPHARMA.NS",
-        "TATACONSUM.NS", "TATAMOTORS.NS", "TATASTEEL.NS", "TCS.NS", "TECHM.NS",
-        "TITAN.NS", "TRENT.NS", "ULTRACEMCO.NS", "WIPRO.NS", "TMPV.NS"
-    ]
-    @st.cache_data(ttl=300, show_spinner=False)
-    def _nifty50_heatmap_data(symbols: tuple[str, ...]):
-        raw = yf.download(list(symbols), period="5d", interval="1d", group_by="ticker", auto_adjust=False, progress=False, threads=False)
-        rows = []
-        for symbol in symbols:
-            try:
-                frame = raw[symbol].dropna(subset=["Close"])
-                closes = frame["Close"].dropna()
-                if len(closes) >= 2 and float(closes.iloc[-2]) != 0:
-                    last_close = float(closes.iloc[-1])
-                    change_pct = (last_close / float(closes.iloc[-2]) - 1) * 100
-                    rows.append({"Symbol": symbol.removesuffix(".NS"), "Close": last_close, "Change (%)": change_pct})
-            except (KeyError, TypeError, ValueError, IndexError):
-                continue
-        return pd.DataFrame(rows)
-    if st.button("Load / refresh NIFTY 50 heatmap", key="load_nifty50_heatmap"):
-        _nifty50_heatmap_data.clear()
-        st.session_state["nifty50_heatmap_loaded"] = True
-    if st.session_state.get("nifty50_heatmap_loaded", False):
-        with st.spinner("Loading NIFTY 50 constituent performance…"):
-            heatmap_df = _nifty50_heatmap_data(tuple(NIFTY50_HEATMAP_SYMBOLS))
-        if heatmap_df.empty:
-            st.warning("NIFTY 50 heatmap data is temporarily unavailable from the public data source.")
-        else:
-            # Drop invalid percentage rows before plotting; NaN labels usually indicate an invalid
-            # text-template field or a source row without a valid close.
-            heatmap_df["Change (%)"] = pd.to_numeric(heatmap_df["Change (%)"], errors="coerce")
-            heatmap_df = heatmap_df.replace([np.inf, -np.inf], np.nan).dropna(subset=["Change (%)", "Close"])
-            heatmap_df["Direction"] = np.where(heatmap_df["Change (%)"] >= 0, "Positive", "Negative")
-            heatmap_df["Display change"] = heatmap_df["Change (%)"].map(lambda value: f"{value:+.2f}%")
-            heatmap_fig = px.treemap(
-                heatmap_df, path=["Direction", "Symbol"], values=np.ones(len(heatmap_df)),
-                color="Change (%)", color_continuous_scale=["#ef4444", "#252a34", "#16a34a"],
-                color_continuous_midpoint=0,
-                custom_data=["Display change", "Close"],
-                hover_data={"Close": ":,.2f", "Change (%)": ":.2f", "Direction": False, "Display change": False}
-            )
-            # Use explicit customdata for the percentage text; %{color} is not a reliable
-            # numeric placeholder in Plotly treemap text templates.
-            heatmap_fig.update_traces(
-                texttemplate="%{label}<br>%{customdata[0]}",
-                textfont_size=12,
-                hovertemplate="<b>%{label}</b><br>Daily change: %{customdata[0]}<br>Close: ₹%{customdata[1]:,.2f}<extra></extra>",
-            )
-            heatmap_fig.update_layout(template="plotly_dark", height=520, margin=dict(l=4, r=4, t=8, b=4), coloraxis_colorbar_title="Daily %")
-            st.plotly_chart(heatmap_fig, use_container_width=True, config={"displaylogo": False}, key="nifty50_only_treemap")
-    st.divider()
+    elif _leadership_view == "NIFTY 50 heatmap":
+        st.markdown("""<div style="font-size:clamp(26px,3.5vw,38px);font-weight:850;letter-spacing:-1px;line-height:1.15;margin:10px 0 8px;background:linear-gradient(90deg,#60a5fa,#a78bfa,#f472b6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">NIFTY 50 stock heatmap</div>""", unsafe_allow_html=True)
+        st.caption("NIFTY 50 constituents only · Tile size is equal-weighted in this view · Green = positive daily change, red = negative daily change")
+        NIFTY50_HEATMAP_SYMBOLS = [
+            "ADANIENT.NS", "ADANIPORTS.NS", "APOLLOHOSP.NS", "ASIANPAINT.NS", "AXISBANK.NS",
+            "BAJAJ-AUTO.NS", "BAJFINANCE.NS", "BAJAJFINSV.NS", "BEL.NS", "BHARTIARTL.NS",
+            "CIPLA.NS", "COALINDIA.NS", "DRREDDY.NS", "EICHERMOT.NS", "ETERNAL.NS",
+            "GRASIM.NS", "HCLTECH.NS", "HDFCBANK.NS", "HDFCLIFE.NS", "HINDALCO.NS",
+            "HINDUNILVR.NS", "ICICIBANK.NS", "INDUSINDBK.NS", "INFY.NS", "ITC.NS",
+            "JIOFIN.NS", "JSWSTEEL.NS", "KOTAKBANK.NS", "LT.NS", "M&M.NS",
+            "MARUTI.NS", "NESTLEIND.NS", "NTPC.NS", "ONGC.NS", "POWERGRID.NS",
+            "RELIANCE.NS", "SBILIFE.NS", "SBIN.NS", "SHRIRAMFIN.NS", "SUNPHARMA.NS",
+            "TATACONSUM.NS", "TATAMOTORS.NS", "TATASTEEL.NS", "TCS.NS", "TECHM.NS",
+            "TITAN.NS", "TRENT.NS", "ULTRACEMCO.NS", "WIPRO.NS", "TMPV.NS"
+        ]
+        @st.cache_data(ttl=300, show_spinner=False)
+        def _nifty50_heatmap_data(symbols: tuple[str, ...]):
+            raw = yf.download(list(symbols), period="5d", interval="1d", group_by="ticker", auto_adjust=False, progress=False, threads=False)
+            rows = []
+            for symbol in symbols:
+                try:
+                    frame = raw[symbol].dropna(subset=["Close"])
+                    closes = frame["Close"].dropna()
+                    if len(closes) >= 2 and float(closes.iloc[-2]) != 0:
+                        last_close = float(closes.iloc[-1])
+                        change_pct = (last_close / float(closes.iloc[-2]) - 1) * 100
+                        rows.append({"Symbol": symbol.removesuffix(".NS"), "Close": last_close, "Change (%)": change_pct})
+                except (KeyError, TypeError, ValueError, IndexError):
+                    continue
+            return pd.DataFrame(rows)
+        if st.button("Load / refresh NIFTY 50 heatmap", key="load_nifty50_heatmap"):
+            _nifty50_heatmap_data.clear()
+            st.session_state["nifty50_heatmap_loaded"] = True
+        if st.session_state.get("nifty50_heatmap_loaded", False):
+            with st.spinner("Loading NIFTY 50 constituent performance…"):
+                heatmap_df = _nifty50_heatmap_data(tuple(NIFTY50_HEATMAP_SYMBOLS))
+            if heatmap_df.empty:
+                st.warning("NIFTY 50 heatmap data is temporarily unavailable from the public data source.")
+            else:
+                # Drop invalid percentage rows before plotting; NaN labels usually indicate an invalid
+                # text-template field or a source row without a valid close.
+                heatmap_df["Change (%)"] = pd.to_numeric(heatmap_df["Change (%)"], errors="coerce")
+                heatmap_df = heatmap_df.replace([np.inf, -np.inf], np.nan).dropna(subset=["Change (%)", "Close"])
+                heatmap_df["Direction"] = np.where(heatmap_df["Change (%)"] >= 0, "Positive", "Negative")
+                heatmap_df["Display change"] = heatmap_df["Change (%)"].map(lambda value: f"{value:+.2f}%")
+                heatmap_fig = px.treemap(
+                    heatmap_df, path=["Direction", "Symbol"], values=np.ones(len(heatmap_df)),
+                    color="Change (%)", color_continuous_scale=["#ef4444", "#252a34", "#16a34a"],
+                    color_continuous_midpoint=0,
+                    custom_data=["Display change", "Close"],
+                    hover_data={"Close": ":,.2f", "Change (%)": ":.2f", "Direction": False, "Display change": False}
+                )
+                # Use explicit customdata for the percentage text; %{color} is not a reliable
+                # numeric placeholder in Plotly treemap text templates.
+                heatmap_fig.update_traces(
+                    texttemplate="%{label}<br>%{customdata[0]}",
+                    textfont_size=12,
+                    hovertemplate="<b>%{label}</b><br>Daily change: %{customdata[0]}<br>Close: ₹%{customdata[1]:,.2f}<extra></extra>",
+                )
+                heatmap_fig.update_layout(template="plotly_dark", height=520, margin=dict(l=4, r=4, t=8, b=4), coloraxis_colorbar_title="Daily %")
+                st.plotly_chart(heatmap_fig, use_container_width=True, config={"displaylogo": False}, key="nifty50_only_treemap")
+        st.divider()
 
 if active_page == "Stock Selection Engine":
     st.title("Stock Selection Engine")
@@ -5237,12 +5248,15 @@ if active_page == "Historical Returns":
 
 if active_page == "Research Tools":
     # Expanded research modules (13–22). Calculations use public-source data; personal journal data remains user-controlled.
-    extra_tabs = [st.expander("13 Regime & trend strength", expanded=False), st.expander("14 Options analytics", expanded=False)]
+    _research_view = st.segmented_control(
+        "Research module", ["Regime & trend strength", "Options analytics", "Liquidity sweeps", "Turnaround stocks"],
+        default="Regime & trend strength", key="research_tool_view",
+    ) or "Regime & trend strength"
 
-    with extra_tabs[0]:
-        st.caption("Market regime and trend strength are displayed in the main dashboard above.")
+    if _research_view == "Regime & trend strength":
+        st.caption("Open Main Dashboard to view market regime and trend strength.")
 
-    with extra_tabs[1]:
+    elif _research_view == "Options analytics":
         st.markdown("""<div style="font-size:clamp(24px,3vw,34px);font-weight:850;background:linear-gradient(90deg,#22c55e,#14b8a6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Options analytics</div>""", unsafe_allow_html=True)
         st.write("Option-chain data for NIFTY-family indices and a broad list of F&O stocks is fetched from the authenticated FYERS Market Data API. Choose an underlying and expiry; availability depends on FYERS contract coverage.")
         # FYERS accepts the underlying equity symbol for stock-option chains.
@@ -5573,329 +5587,331 @@ if active_page == "Research Tools":
                     st.caption(f"Source: FYERS Option Chain API · selected {option_underlying} ({option_underlying_labels[option_underlying]}) · returned strikes: {len(strikes)} · retrieved {datetime.now(ZoneInfo('Asia/Kolkata')):%d %b %Y %H:%M:%S IST}. Max pain is calculated only across the returned strikes, not the entire market chain.")
         st.markdown("[FYERS Option Chain API documentation](https://fyers.in/api-docs/v3/api/market-data/option-chain) · [Official NSE option chain](https://www.nseindia.com/option-chain)")
 
-    st.markdown("""<div style="font-size:clamp(28px,4vw,42px);font-weight:850;letter-spacing:-1.2px;line-height:1.15;margin:8px 0 6px;background:linear-gradient(90deg,#19e6a0,#29c7d6,#4aa8ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Liquidity Board</div>""", unsafe_allow_html=True)
-    st.caption("Ranked daily-candle setups · green = bullish, red = bearish. Public data may be delayed.")
-    with st.expander("Scan bullish/bearish setups and liquidity sweeps", expanded=False):
-        ob_lookback = st.selectbox("Structure lookback", ["20 sessions", "40 sessions", "60 sessions"], index=0, key="ob_lookback")
-        ob_volume_mode = st.selectbox(
-            "Volume confirmation",
-            ["Off", "On — require at least 1.2× 20-day average"],
-            index=0,
-            key="ob_volume_mode_select",
-            help="When On, liquidity-sweep signals are confirmed only when the latest volume is at least 1.2 times the previous 20-session average."
-        )
-        ob_volume_filter = ob_volume_mode.startswith("On")
-        ob_scan = st.button("Scan NIFTY 50 liquid stocks", key="ob_scan_button", type="primary")
-        if ob_scan:
-            get_history.clear()
-            ob_days = int(ob_lookback.split()[0])
-            ob_symbols = [
-                "SBIN.NS", "AXISBANK.NS", "TITAN.NS", "INFY.NS", "WIPRO.NS",
-                "HCLTECH.NS", "HDFCBANK.NS", "ICICIBANK.NS", "RELIANCE.NS", "TCS.NS",
-                "LT.NS", "BHARTIARTL.NS", "BAJFINANCE.NS", "TRENT.NS", "BEL.NS",
-                "SUNPHARMA.NS", "MARUTI.NS", "TATAMOTORS.NS", "NTPC.NS", "ADANIPORTS.NS"
-            ]
-            ob_rows = []
-            with st.spinner("Scanning daily candles and volume…"):
-                for ob_symbol in ob_symbols:
-                    ob_df, ob_error = get_history(ob_symbol, "6mo", "1d")
-                    if ob_df.empty or len(ob_df) < max(ob_days + 2, 25) or not {"Open","High","Low","Close","Volume"}.issubset(ob_df.columns):
-                        continue
-                    ob_df = ob_df.dropna(subset=["Open","High","Low","Close"]).copy()
-                    last = ob_df.iloc[-1]
-                    prior = ob_df.iloc[-ob_days-1:-1]
-                    if prior.empty:
-                        continue
-                    prev_high = float(prior["High"].max())
-                    prev_low = float(prior["Low"].min())
-                    close = float(last["Close"])
-                    open_ = float(last["Open"])
-                    high = float(last["High"])
-                    low = float(last["Low"])
-                    prev_close = float(ob_df["Close"].iloc[-2])
-                    day_change = (close / prev_close - 1) * 100 if prev_close else np.nan
-                    avg_vol = pd.to_numeric(ob_df["Volume"].iloc[-21:-1], errors="coerce").mean()
-                    last_vol = pd.to_numeric(last.get("Volume"), errors="coerce")
-                    volume_ratio = float(last_vol / avg_vol) if pd.notna(last_vol) and pd.notna(avg_vol) and avg_vol > 0 else np.nan
-                    sweep_low = low < prev_low and close > prev_low
-                    sweep_high = high > prev_high and close < prev_high
-                    volume_ok = (pd.notna(volume_ratio) and volume_ratio >= 1.2) if ob_volume_filter else True
-                    # Heuristic demand/supply zones: last opposing candle before a 3-candle displacement.
-                    recent = ob_df.tail(8).reset_index(drop=True)
-                    demand_zone = None
-                    supply_zone = None
-                    for j in range(len(recent)-2, 0, -1):
-                        candle = recent.iloc[j]
-                        next_candle = recent.iloc[j+1]
-                        if float(candle["Close"]) < float(candle["Open"]) and float(next_candle["Close"]) > float(candle["High"]):
-                            demand_zone = (float(candle["Low"]), float(max(candle["Open"], candle["Close"])))
-                            break
-                    for j in range(len(recent)-2, 0, -1):
-                        candle = recent.iloc[j]
-                        next_candle = recent.iloc[j+1]
-                        if float(candle["Close"]) > float(candle["Open"]) and float(next_candle["Close"]) < float(candle["Low"]):
-                            supply_zone = (float(min(candle["Open"], candle["Close"])), float(candle["High"]))
-                            break
-                    if sweep_low and volume_ok:
-                        bias, reason = "Bullish", "Sell-side liquidity sweep"
-                    elif sweep_high and volume_ok:
-                        bias, reason = "Bearish", "Buy-side liquidity sweep"
-                    elif close > prev_high and day_change > 0:
-                        bias, reason = "Bullish", f"Breakout above {ob_days}-session high"
-                    elif close < prev_low and day_change < 0:
-                        bias, reason = "Bearish", f"Breakdown below {ob_days}-session low"
-                    elif close > open_ and day_change > 0:
-                        bias, reason = "Bullish", "Positive daily candle"
-                    elif close < open_ and day_change < 0:
-                        bias, reason = "Bearish", "Negative daily candle"
+    elif _research_view == "Liquidity sweeps":
+        st.markdown("""<div style="font-size:clamp(28px,4vw,42px);font-weight:850;letter-spacing:-1.2px;line-height:1.15;margin:8px 0 6px;background:linear-gradient(90deg,#19e6a0,#29c7d6,#4aa8ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Liquidity Board</div>""", unsafe_allow_html=True)
+        st.caption("Ranked daily-candle setups · green = bullish, red = bearish. Public data may be delayed.")
+        with st.expander("Scan bullish/bearish setups and liquidity sweeps", expanded=False):
+            ob_lookback = st.selectbox("Structure lookback", ["20 sessions", "40 sessions", "60 sessions"], index=0, key="ob_lookback")
+            ob_volume_mode = st.selectbox(
+                "Volume confirmation",
+                ["Off", "On — require at least 1.2× 20-day average"],
+                index=0,
+                key="ob_volume_mode_select",
+                help="When On, liquidity-sweep signals are confirmed only when the latest volume is at least 1.2 times the previous 20-session average."
+            )
+            ob_volume_filter = ob_volume_mode.startswith("On")
+            ob_scan = st.button("Scan NIFTY 50 liquid stocks", key="ob_scan_button", type="primary")
+            if ob_scan:
+                get_history.clear()
+                ob_days = int(ob_lookback.split()[0])
+                ob_symbols = [
+                    "SBIN.NS", "AXISBANK.NS", "TITAN.NS", "INFY.NS", "WIPRO.NS",
+                    "HCLTECH.NS", "HDFCBANK.NS", "ICICIBANK.NS", "RELIANCE.NS", "TCS.NS",
+                    "LT.NS", "BHARTIARTL.NS", "BAJFINANCE.NS", "TRENT.NS", "BEL.NS",
+                    "SUNPHARMA.NS", "MARUTI.NS", "TATAMOTORS.NS", "NTPC.NS", "ADANIPORTS.NS"
+                ]
+                ob_rows = []
+                with st.spinner("Scanning daily candles and volume…"):
+                    for ob_symbol in ob_symbols:
+                        ob_df, ob_error = get_history(ob_symbol, "6mo", "1d")
+                        if ob_df.empty or len(ob_df) < max(ob_days + 2, 25) or not {"Open","High","Low","Close","Volume"}.issubset(ob_df.columns):
+                            continue
+                        ob_df = ob_df.dropna(subset=["Open","High","Low","Close"]).copy()
+                        last = ob_df.iloc[-1]
+                        prior = ob_df.iloc[-ob_days-1:-1]
+                        if prior.empty:
+                            continue
+                        prev_high = float(prior["High"].max())
+                        prev_low = float(prior["Low"].min())
+                        close = float(last["Close"])
+                        open_ = float(last["Open"])
+                        high = float(last["High"])
+                        low = float(last["Low"])
+                        prev_close = float(ob_df["Close"].iloc[-2])
+                        day_change = (close / prev_close - 1) * 100 if prev_close else np.nan
+                        avg_vol = pd.to_numeric(ob_df["Volume"].iloc[-21:-1], errors="coerce").mean()
+                        last_vol = pd.to_numeric(last.get("Volume"), errors="coerce")
+                        volume_ratio = float(last_vol / avg_vol) if pd.notna(last_vol) and pd.notna(avg_vol) and avg_vol > 0 else np.nan
+                        sweep_low = low < prev_low and close > prev_low
+                        sweep_high = high > prev_high and close < prev_high
+                        volume_ok = (pd.notna(volume_ratio) and volume_ratio >= 1.2) if ob_volume_filter else True
+                        # Heuristic demand/supply zones: last opposing candle before a 3-candle displacement.
+                        recent = ob_df.tail(8).reset_index(drop=True)
+                        demand_zone = None
+                        supply_zone = None
+                        for j in range(len(recent)-2, 0, -1):
+                            candle = recent.iloc[j]
+                            next_candle = recent.iloc[j+1]
+                            if float(candle["Close"]) < float(candle["Open"]) and float(next_candle["Close"]) > float(candle["High"]):
+                                demand_zone = (float(candle["Low"]), float(max(candle["Open"], candle["Close"])))
+                                break
+                        for j in range(len(recent)-2, 0, -1):
+                            candle = recent.iloc[j]
+                            next_candle = recent.iloc[j+1]
+                            if float(candle["Close"]) > float(candle["Open"]) and float(next_candle["Close"]) < float(candle["Low"]):
+                                supply_zone = (float(min(candle["Open"], candle["Close"])), float(candle["High"]))
+                                break
+                        if sweep_low and volume_ok:
+                            bias, reason = "Bullish", "Sell-side liquidity sweep"
+                        elif sweep_high and volume_ok:
+                            bias, reason = "Bearish", "Buy-side liquidity sweep"
+                        elif close > prev_high and day_change > 0:
+                            bias, reason = "Bullish", f"Breakout above {ob_days}-session high"
+                        elif close < prev_low and day_change < 0:
+                            bias, reason = "Bearish", f"Breakdown below {ob_days}-session low"
+                        elif close > open_ and day_change > 0:
+                            bias, reason = "Bullish", "Positive daily candle"
+                        elif close < open_ and day_change < 0:
+                            bias, reason = "Bearish", "Negative daily candle"
+                        else:
+                            bias, reason = "Mixed", "No clear daily direction"
+                        ob_rows.append({
+                            "Symbol": ob_symbol.removesuffix(".NS"),
+                            "Bias": bias,
+                            "Daily change (%)": day_change,
+                            "Volume / 20D avg": volume_ratio,
+                            "Liquidity event": "Sweep low · bullish reversal proxy" if sweep_low else "Sweep high · bearish reversal proxy" if sweep_high else "None detected",
+                            "Setup": reason,
+                            "Demand zone (approx.)": f"{demand_zone[0]:.2f}–{demand_zone[1]:.2f}" if demand_zone else "Not detected",
+                            "Supply zone (approx.)": f"{supply_zone[0]:.2f}–{supply_zone[1]:.2f}" if supply_zone else "Not detected",
+                            "Latest candle": last["Date"].strftime("%d %b %Y"),
+                        })
+                ob_results = pd.DataFrame(ob_rows)
+                if ob_results.empty:
+                    st.warning("No usable OHLCV data returned. Try again later; no sample values are substituted.")
+                else:
+                    ob_results = ob_results.sort_values("Daily change (%)", ascending=False, na_position="last")
+                    st.session_state["ob_scan_results"] = ob_results
+            if "ob_scan_results" in st.session_state:
+                ob_results = st.session_state["ob_scan_results"]
+                bull, bear = st.columns(2)
+                bullish = ob_results[ob_results["Bias"] == "Bullish"].sort_values("Daily change (%)", ascending=False).head(3)
+                bearish = ob_results[ob_results["Bias"] == "Bearish"].sort_values("Daily change (%)", ascending=True).head(3)
+                with bull:
+                    st.markdown("""<div style="font-size:20px;font-weight:750;color:#20dda0;margin:8px 0 12px;">↗ Strongest bullish setups</div>""", unsafe_allow_html=True)
+                    if bullish.empty:
+                        st.info("No bullish setups detected.")
                     else:
-                        bias, reason = "Mixed", "No clear daily direction"
-                    ob_rows.append({
-                        "Symbol": ob_symbol.removesuffix(".NS"),
-                        "Bias": bias,
-                        "Daily change (%)": day_change,
-                        "Volume / 20D avg": volume_ratio,
-                        "Liquidity event": "Sweep low · bullish reversal proxy" if sweep_low else "Sweep high · bearish reversal proxy" if sweep_high else "None detected",
-                        "Setup": reason,
-                        "Demand zone (approx.)": f"{demand_zone[0]:.2f}–{demand_zone[1]:.2f}" if demand_zone else "Not detected",
-                        "Supply zone (approx.)": f"{supply_zone[0]:.2f}–{supply_zone[1]:.2f}" if supply_zone else "Not detected",
-                        "Latest candle": last["Date"].strftime("%d %b %Y"),
-                    })
-            ob_results = pd.DataFrame(ob_rows)
-            if ob_results.empty:
-                st.warning("No usable OHLCV data returned. Try again later; no sample values are substituted.")
-            else:
-                ob_results = ob_results.sort_values("Daily change (%)", ascending=False, na_position="last")
-                st.session_state["ob_scan_results"] = ob_results
-        if "ob_scan_results" in st.session_state:
-            ob_results = st.session_state["ob_scan_results"]
-            bull, bear = st.columns(2)
-            bullish = ob_results[ob_results["Bias"] == "Bullish"].sort_values("Daily change (%)", ascending=False).head(3)
-            bearish = ob_results[ob_results["Bias"] == "Bearish"].sort_values("Daily change (%)", ascending=True).head(3)
-            with bull:
-                st.markdown("""<div style="font-size:20px;font-weight:750;color:#20dda0;margin:8px 0 12px;">↗ Strongest bullish setups</div>""", unsafe_allow_html=True)
-                if bullish.empty:
-                    st.info("No bullish setups detected.")
+                        for rank, (_, item) in enumerate(bullish.iterrows(), 1):
+                            vol_label = f"{item['Volume / 20D avg']:.2f}× 20D avg volume" if pd.notna(item["Volume / 20D avg"]) else "Volume unavailable"
+                            st.markdown(
+                                f'<div style="background:#0d1219;border:1px solid #24313d;border-left:4px solid #20dda0;border-radius:18px;padding:14px 16px;margin:0 0 10px 0;">'
+                                f'<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;">'
+                                f'<span style="font-size:17px;font-weight:750;color:#f3f6fa;">{rank}. {item["Symbol"]}</span>'
+                                f'<span style="font-size:17px;font-weight:750;color:#20dda0;">{item["Daily change (%)"]:+.2f}%</span></div>'
+                                f'<div style="color:#c5d0dc;font-size:13px;margin-top:8px;">{item["Setup"]}</div>'
+                                f'<div style="color:#7eeac1;font-size:12px;margin-top:5px;">✓ {vol_label}</div></div>',
+                                unsafe_allow_html=True,
+                            )
+                with bear:
+                    st.markdown("""<div style="font-size:20px;font-weight:750;color:#ff647c;margin:8px 0 12px;">↘ Strongest bearish setups</div>""", unsafe_allow_html=True)
+                    if bearish.empty:
+                        st.info("No bearish setups detected.")
+                    else:
+                        for rank, (_, item) in enumerate(bearish.iterrows(), 1):
+                            vol_label = f"{item['Volume / 20D avg']:.2f}× 20D avg volume" if pd.notna(item["Volume / 20D avg"]) else "Volume unavailable"
+                            st.markdown(
+                                f'<div style="background:#0d1219;border:1px solid #24313d;border-left:4px solid #ff647c;border-radius:18px;padding:14px 16px;margin:0 0 10px 0;">'
+                                f'<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;">'
+                                f'<span style="font-size:17px;font-weight:750;color:#f3f6fa;">{rank}. {item["Symbol"]}</span>'
+                                f'<span style="font-size:17px;font-weight:750;color:#ff647c;">{item["Daily change (%)"]:+.2f}%</span></div>'
+                                f'<div style="color:#c5d0dc;font-size:13px;margin-top:8px;">{item["Setup"]}</div>'
+                                f'<div style="color:#ff9aaa;font-size:12px;margin-top:5px;">✓ {vol_label}</div></div>',
+                                unsafe_allow_html=True,
+                            )
+                st.markdown("""<div style="font-size:clamp(26px,3.5vw,36px);font-weight:850;letter-spacing:-1px;margin:20px 0 10px;background:linear-gradient(90deg,#19e6a0,#29c7d6,#4aa8ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Order Block Charts</div>""", unsafe_allow_html=True)
+                zone_cols = st.columns(2)
+                with zone_cols[0]:
+                    st.markdown("""<div style="background:#0d1219;border:1px solid #24313d;border-radius:16px;padding:13px 15px;margin-bottom:8px;"><span style="color:#20dda0;font-weight:750;">✓ Demand zones</span><div style="color:#c5d0dc;font-size:13px;margin-top:5px;">Potential support areas from bullish displacement candles</div></div>""", unsafe_allow_html=True)
+                with zone_cols[1]:
+                    st.markdown("""<div style="background:#0d1219;border:1px solid #24313d;border-radius:16px;padding:13px 15px;margin-bottom:8px;"><span style="color:#ff647c;font-weight:750;">✓ Supply zones</span><div style="color:#c5d0dc;font-size:13px;margin-top:5px;">Potential resistance areas from bearish displacement candles</div></div>""", unsafe_allow_html=True)
+                st.dataframe(ob_results, use_container_width=True, hide_index=True)
+                st.download_button("Download liquidity scan (CSV)", ob_results.to_csv(index=False).encode("utf-8"), "liquidity_order_block_watchlist.csv", "text/csv", key="ob_scan_download")
+                st.warning("Order blocks and liquidity sweeps here are simplified OHLCV heuristics, not confirmed institutional orders, market depth or guaranteed reversal signals. Data may be delayed. Use a stop-loss and verify prices with your broker.")
+
+
+    elif _research_view == "Turnaround stocks":
+        @st.cache_data(ttl=3600, show_spinner=False)
+        def get_turnaround_constituents():
+            """Use only the authoritative FYERS 450-stock master for turnaround scans."""
+            from fyers_master import load_fyers_master
+            master = load_fyers_master()
+            rows = []
+            for row in master.itertuples(index=False):
+                for raw_symbol in row.Stock_Tickers.split(","):
+                    symbol = raw_symbol.strip().upper().removesuffix(".NS")
+                    if symbol:
+                        rows.append({
+                            "Symbol": symbol,
+                            "Company": symbol,
+                            "Segment": "FYERS 450",
+                            "Sector": row.Official_Sector,
+                            "Microsector": row.Microsector,
+                            "Ticker": symbol + ".NS",
+                        })
+            frame = pd.DataFrame(rows).drop_duplicates(subset=["Ticker"]).reset_index(drop=True)
+            if len(frame) != 450 or frame["Ticker"].nunique() != 450:
+                raise ValueError(f"FYERS master must provide exactly 450 unique stocks; found {frame['Ticker'].nunique()}.")
+            return frame, None
+
+        @st.cache_data(ttl=21600, show_spinner=False)
+        def get_one_turnaround_fundamentals(ticker: str, segment: str, company: str):
+            """Read quarterly income-statement data only; return no row when the source lacks enough data."""
+            try:
+                q = yf.Ticker(ticker).quarterly_income_stmt
+                if q is None or q.empty or q.shape[1] < 2:
+                    return None
+                q = q.copy()
+                q.columns = pd.to_datetime(q.columns, errors="coerce")
+                q = q.loc[:, ~q.columns.isna()].sort_index(axis=1, ascending=False)
+                if q.shape[1] < 2:
+                    return None
+                def metric(names, col):
+                    for name in names:
+                        if name in q.index:
+                            try:
+                                value = pd.to_numeric(q.loc[name, col], errors="coerce")
+                                if pd.notna(value):
+                                    return float(value)
+                            except Exception:
+                                pass
+                    return np.nan
+                rev_names = ["Total Revenue", "Operating Revenue", "Revenue"]
+                profit_names = ["Net Income", "Net Income Common Stockholders", "Net Income From Continuing Operation Net Minority Interest"]
+                op_names = ["Operating Income", "EBIT"]
+                dates = list(q.columns)
+                rev_now, rev_prev = metric(rev_names, dates[0]), metric(rev_names, dates[1])
+                profit_now, profit_prev = metric(profit_names, dates[0]), metric(profit_names, dates[1])
+                op_now = metric(op_names, dates[0])
+                # Prefer year-on-year comparisons when a matching quarter four periods back exists.
+                rev_base = metric(rev_names, dates[4]) if len(dates) >= 5 else np.nan
+                profit_base = metric(profit_names, dates[4]) if len(dates) >= 5 else np.nan
+                op_base = metric(op_names, dates[4]) if len(dates) >= 5 else np.nan
+                if not np.isfinite(rev_now) or rev_now <= 0 or not np.isfinite(profit_now):
+                    return None
+                rev_yoy = (rev_now / rev_base - 1) * 100 if np.isfinite(rev_base) and rev_base > 0 else np.nan
+                if np.isfinite(profit_base) and profit_base != 0:
+                    profit_yoy = (profit_now / abs(profit_base) - 1) * 100 if profit_base > 0 else np.nan
                 else:
-                    for rank, (_, item) in enumerate(bullish.iterrows(), 1):
-                        vol_label = f"{item['Volume / 20D avg']:.2f}× 20D avg volume" if pd.notna(item["Volume / 20D avg"]) else "Volume unavailable"
-                        st.markdown(
-                            f'<div style="background:#0d1219;border:1px solid #24313d;border-left:4px solid #20dda0;border-radius:18px;padding:14px 16px;margin:0 0 10px 0;">'
-                            f'<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;">'
-                            f'<span style="font-size:17px;font-weight:750;color:#f3f6fa;">{rank}. {item["Symbol"]}</span>'
-                            f'<span style="font-size:17px;font-weight:750;color:#20dda0;">{item["Daily change (%)"]:+.2f}%</span></div>'
-                            f'<div style="color:#c5d0dc;font-size:13px;margin-top:8px;">{item["Setup"]}</div>'
-                            f'<div style="color:#7eeac1;font-size:12px;margin-top:5px;">✓ {vol_label}</div></div>',
-                            unsafe_allow_html=True,
+                    profit_yoy = np.nan
+                margin_now = op_now / rev_now * 100 if np.isfinite(op_now) else np.nan
+                margin_prev = metric(op_names, dates[1]) / rev_prev * 100 if np.isfinite(metric(op_names, dates[1])) and np.isfinite(rev_prev) and rev_prev > 0 else np.nan
+                # A recovery from a loss to profit is explicitly flagged; growth rates across negative bases are not fabricated.
+                loss_to_profit = np.isfinite(profit_base) and profit_base < 0 and profit_now > 0
+                improving_profit = np.isfinite(profit_yoy) and profit_yoy >= 15
+                improving_sales = np.isfinite(rev_yoy) and rev_yoy >= 10
+                margin_improving = np.isfinite(margin_now) and np.isfinite(margin_prev) and margin_now > margin_prev
+                signals = sum([improving_sales, improving_profit, margin_improving, loss_to_profit])
+                if signals < 2:
+                    return None
+                latest_date = dates[0].strftime("%Y-%m-%d") if hasattr(dates[0], "strftime") else str(dates[0])
+                return {
+                    "Company": company, "Symbol": ticker.replace(".NS", ""), "Segment": segment,
+                    "Latest quarter": latest_date, "Sales growth YoY %": round(rev_yoy, 1) if np.isfinite(rev_yoy) else np.nan,
+                    "Profit growth YoY %": round(profit_yoy, 1) if np.isfinite(profit_yoy) else ("Loss → profit" if loss_to_profit else np.nan),
+                    "Operating margin %": round(margin_now, 1) if np.isfinite(margin_now) else np.nan,
+                    "Margin improved QoQ": bool(margin_improving) if np.isfinite(margin_now) and np.isfinite(margin_prev) else "Insufficient data",
+                    "Turnaround signals": int(signals),
+                    "Reason flagged": ", ".join([label for label, ok in [
+                        ("Sales growth ≥10% YoY", improving_sales),
+                        ("Profit growth ≥15% YoY", improving_profit),
+                        ("Loss-to-profit recovery", loss_to_profit),
+                        ("Operating margin improved QoQ", margin_improving),
+                    ] if ok]),
+                    "Source": "Yahoo Finance quarterly income statement",
+                }
+            except Exception:
+                return None
+
+        def run_turnaround_scan(segments: tuple[str, ...]):
+            universe, universe_error = get_turnaround_constituents()
+            if universe.empty:
+                return pd.DataFrame(), universe_error or "Index constituent data unavailable."
+            universe = universe[universe["Segment"].isin(segments)]
+            # A modest worker pool keeps the screen practical while covering the selected index constituents.
+            from concurrent.futures import ThreadPoolExecutor, as_completed
+            found = []
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                futures = [pool.submit(get_one_turnaround_fundamentals, row["Ticker"], row["Segment"], row["Company"]) for _, row in universe.iterrows()]
+                for future in as_completed(futures):
+                    try:
+                        item = future.result()
+                        if item:
+                            found.append(item)
+                    except Exception:
+                        continue
+            result = pd.DataFrame(found)
+            if not result.empty:
+                # Rank candidates using transparent, capped fundamentals signals so extreme
+                # one-quarter growth does not dominate the entire watchlist.
+                sales = pd.to_numeric(result["Sales growth YoY %"], errors="coerce").clip(lower=0, upper=50).fillna(0)
+                profit = pd.to_numeric(result["Profit growth YoY %"], errors="coerce").clip(lower=0, upper=50).fillna(0)
+                signals = pd.to_numeric(result["Turnaround signals"], errors="coerce").fillna(0).clip(0, 4)
+                margin_improved = result["Margin improved QoQ"].map(lambda value: value is True or str(value).strip().lower() == "true").astype(int)
+                loss_to_profit = result["Profit growth YoY %"].astype(str).str.contains("Loss", case=False, na=False).astype(int)
+                result["Turnaround Score"] = (
+                    signals / 4 * 40
+                    + sales / 50 * 25
+                    + profit / 50 * 25
+                    + margin_improved * 10
+                    + loss_to_profit * 5
+                ).clip(upper=100).round(1)
+                result = result.sort_values(
+                    ["Turnaround Score", "Turnaround signals", "Sales growth YoY %"],
+                    ascending=[False, False, False], na_position="last"
+                ).reset_index(drop=True)
+            return result, universe_error
+
+        st.markdown("""<div style="font-size:clamp(28px,4vw,42px);font-weight:850;letter-spacing:-1.2px;line-height:1.15;margin:8px 0 6px;background:linear-gradient(90deg,#19e6a0,#29c7d6,#4aa8ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Turnaround Board</div>""", unsafe_allow_html=True)
+        st.caption("Small-cap + mid-cap candidates · improving sales, profit recovery and operating margins. Public data may be delayed or incomplete.")
+        with st.expander("Scan small-cap / mid-cap turnaround stocks", expanded=False):
+            st.write("Scans only the 450 stocks in the FYERS master, with sector and microsector classifications from that file. Research watchlist only, not a buy signal.")
+            segment_choice = st.multiselect("Segments to scan", ["Mid-cap", "Small-cap"], default=["Mid-cap", "Small-cap"], key="turnaround_segments")
+            st.caption("Fundamentals: Yahoo Finance quarterly income statements · Universe: authoritative FYERS 450 master · Cached for up to 6 hours. Initial scans may take a few minutes.")
+            auto_turnaround_scan = st.checkbox(
+                "Automatically refresh turnaround scan when dashboard refreshes",
+                value=False,
+                key="auto_turnaround_scan_enabled",
+                help="Opt-in because a first scan can take several minutes. Fundamental source data is cached for up to 6 hours."
+            )
+            turnaround_scan_clicked = st.button("Scan / refresh turnaround stocks", type="primary", key="run_auto_turnaround_scan", disabled=not segment_choice)
+            if turnaround_scan_clicked:
+                get_turnaround_constituents.clear()
+                get_one_turnaround_fundamentals.clear()
+            if (turnaround_scan_clicked or auto_turnaround_scan) and segment_choice:
+                with st.spinner("Scanning index constituents for improving fundamentals. This can take a few minutes…"):
+                    scan_df, scan_warning = run_turnaround_scan(tuple(sorted(segment_choice)))
+                previous_scan = st.session_state.get("auto_turnaround_scan_results", pd.DataFrame())
+                if not scan_df.empty:
+                    current_symbols = set(scan_df["Symbol"].astype(str))
+                    if isinstance(previous_scan, pd.DataFrame) and not previous_scan.empty and "Symbol" in previous_scan.columns:
+                        previous_symbols = set(previous_scan["Symbol"].astype(str))
+                        scan_df["Status"] = scan_df["Symbol"].astype(str).map(
+                            lambda symbol: "🆕 NEW" if symbol not in previous_symbols else "Existing"
                         )
-            with bear:
-                st.markdown("""<div style="font-size:20px;font-weight:750;color:#ff647c;margin:8px 0 12px;">↘ Strongest bearish setups</div>""", unsafe_allow_html=True)
-                if bearish.empty:
-                    st.info("No bearish setups detected.")
-                else:
-                    for rank, (_, item) in enumerate(bearish.iterrows(), 1):
-                        vol_label = f"{item['Volume / 20D avg']:.2f}× 20D avg volume" if pd.notna(item["Volume / 20D avg"]) else "Volume unavailable"
-                        st.markdown(
-                            f'<div style="background:#0d1219;border:1px solid #24313d;border-left:4px solid #ff647c;border-radius:18px;padding:14px 16px;margin:0 0 10px 0;">'
-                            f'<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;">'
-                            f'<span style="font-size:17px;font-weight:750;color:#f3f6fa;">{rank}. {item["Symbol"]}</span>'
-                            f'<span style="font-size:17px;font-weight:750;color:#ff647c;">{item["Daily change (%)"]:+.2f}%</span></div>'
-                            f'<div style="color:#c5d0dc;font-size:13px;margin-top:8px;">{item["Setup"]}</div>'
-                            f'<div style="color:#ff9aaa;font-size:12px;margin-top:5px;">✓ {vol_label}</div></div>',
-                            unsafe_allow_html=True,
-                        )
-            st.markdown("""<div style="font-size:clamp(26px,3.5vw,36px);font-weight:850;letter-spacing:-1px;margin:20px 0 10px;background:linear-gradient(90deg,#19e6a0,#29c7d6,#4aa8ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Order Block Charts</div>""", unsafe_allow_html=True)
-            zone_cols = st.columns(2)
-            with zone_cols[0]:
-                st.markdown("""<div style="background:#0d1219;border:1px solid #24313d;border-radius:16px;padding:13px 15px;margin-bottom:8px;"><span style="color:#20dda0;font-weight:750;">✓ Demand zones</span><div style="color:#c5d0dc;font-size:13px;margin-top:5px;">Potential support areas from bullish displacement candles</div></div>""", unsafe_allow_html=True)
-            with zone_cols[1]:
-                st.markdown("""<div style="background:#0d1219;border:1px solid #24313d;border-radius:16px;padding:13px 15px;margin-bottom:8px;"><span style="color:#ff647c;font-weight:750;">✓ Supply zones</span><div style="color:#c5d0dc;font-size:13px;margin-top:5px;">Potential resistance areas from bearish displacement candles</div></div>""", unsafe_allow_html=True)
-            st.dataframe(ob_results, use_container_width=True, hide_index=True)
-            st.download_button("Download liquidity scan (CSV)", ob_results.to_csv(index=False).encode("utf-8"), "liquidity_order_block_watchlist.csv", "text/csv", key="ob_scan_download")
-            st.warning("Order blocks and liquidity sweeps here are simplified OHLCV heuristics, not confirmed institutional orders, market depth or guaranteed reversal signals. Data may be delayed. Use a stop-loss and verify prices with your broker.")
-
-
-    @st.cache_data(ttl=3600, show_spinner=False)
-    def get_turnaround_constituents():
-        """Use only the authoritative FYERS 450-stock master for turnaround scans."""
-        from fyers_master import load_fyers_master
-        master = load_fyers_master()
-        rows = []
-        for row in master.itertuples(index=False):
-            for raw_symbol in row.Stock_Tickers.split(","):
-                symbol = raw_symbol.strip().upper().removesuffix(".NS")
-                if symbol:
-                    rows.append({
-                        "Symbol": symbol,
-                        "Company": symbol,
-                        "Segment": "FYERS 450",
-                        "Sector": row.Official_Sector,
-                        "Microsector": row.Microsector,
-                        "Ticker": symbol + ".NS",
-                    })
-        frame = pd.DataFrame(rows).drop_duplicates(subset=["Ticker"]).reset_index(drop=True)
-        if len(frame) != 450 or frame["Ticker"].nunique() != 450:
-            raise ValueError(f"FYERS master must provide exactly 450 unique stocks; found {frame['Ticker'].nunique()}.")
-        return frame, None
-
-    @st.cache_data(ttl=21600, show_spinner=False)
-    def get_one_turnaround_fundamentals(ticker: str, segment: str, company: str):
-        """Read quarterly income-statement data only; return no row when the source lacks enough data."""
-        try:
-            q = yf.Ticker(ticker).quarterly_income_stmt
-            if q is None or q.empty or q.shape[1] < 2:
-                return None
-            q = q.copy()
-            q.columns = pd.to_datetime(q.columns, errors="coerce")
-            q = q.loc[:, ~q.columns.isna()].sort_index(axis=1, ascending=False)
-            if q.shape[1] < 2:
-                return None
-            def metric(names, col):
-                for name in names:
-                    if name in q.index:
-                        try:
-                            value = pd.to_numeric(q.loc[name, col], errors="coerce")
-                            if pd.notna(value):
-                                return float(value)
-                        except Exception:
-                            pass
-                return np.nan
-            rev_names = ["Total Revenue", "Operating Revenue", "Revenue"]
-            profit_names = ["Net Income", "Net Income Common Stockholders", "Net Income From Continuing Operation Net Minority Interest"]
-            op_names = ["Operating Income", "EBIT"]
-            dates = list(q.columns)
-            rev_now, rev_prev = metric(rev_names, dates[0]), metric(rev_names, dates[1])
-            profit_now, profit_prev = metric(profit_names, dates[0]), metric(profit_names, dates[1])
-            op_now = metric(op_names, dates[0])
-            # Prefer year-on-year comparisons when a matching quarter four periods back exists.
-            rev_base = metric(rev_names, dates[4]) if len(dates) >= 5 else np.nan
-            profit_base = metric(profit_names, dates[4]) if len(dates) >= 5 else np.nan
-            op_base = metric(op_names, dates[4]) if len(dates) >= 5 else np.nan
-            if not np.isfinite(rev_now) or rev_now <= 0 or not np.isfinite(profit_now):
-                return None
-            rev_yoy = (rev_now / rev_base - 1) * 100 if np.isfinite(rev_base) and rev_base > 0 else np.nan
-            if np.isfinite(profit_base) and profit_base != 0:
-                profit_yoy = (profit_now / abs(profit_base) - 1) * 100 if profit_base > 0 else np.nan
+                    else:
+                        # First scan is the baseline; later scans can identify newly qualifying names.
+                        scan_df["Status"] = "Baseline"
+                st.session_state["auto_turnaround_scan_results"] = scan_df
+                st.session_state["auto_turnaround_scan_time"] = datetime.now(ZoneInfo("Asia/Kolkata")).strftime("%Y-%m-%d %H:%M:%S IST")
+                st.session_state["auto_turnaround_scan_segments"] = ", ".join(segment_choice)
+                st.session_state["auto_turnaround_scan_warning"] = scan_warning
+            scan_df = st.session_state.get("auto_turnaround_scan_results", pd.DataFrame())
+            if st.session_state.get("auto_turnaround_scan_time"):
+                st.caption("Last scan: " + st.session_state["auto_turnaround_scan_time"] + " · Segments: " + st.session_state.get("auto_turnaround_scan_segments", ""))
+            if st.session_state.get("auto_turnaround_scan_warning"):
+                st.warning(st.session_state["auto_turnaround_scan_warning"])
+            if isinstance(scan_df, pd.DataFrame) and not scan_df.empty:
+                new_count = int(scan_df["Status"].eq("🆕 NEW").sum()) if "Status" in scan_df.columns else 0
+                st.success(f"{len(scan_df)} potential turnaround candidate(s) matched the current rules · {new_count} newly qualifying since the previous scan.")
+                display_cols = ["Status", "Turnaround Score"] + [col for col in scan_df.columns if col not in ("Status", "Turnaround Score")]
+                st.dataframe(scan_df[display_cols], use_container_width=True, hide_index=True, height=520)
+                st.download_button("Download turnaround watchlist CSV", scan_df.to_csv(index=False).encode("utf-8"), file_name="small_midcap_turnaround_watchlist.csv", mime="text/csv", key="download_auto_turnaround_csv")
+                st.caption("Missing metrics remain blank. Profit growth across a negative comparison base is not calculated; loss-to-profit is flagged separately. Debt, cash flow and valuation are not screened in this first version because quarterly statement coverage is inconsistent.")
+            elif "auto_turnaround_scan_time" in st.session_state:
+                st.info("No candidates met the current rules, or the data provider returned insufficient quarterly data. This is not proof that no turnaround stocks exist.")
             else:
-                profit_yoy = np.nan
-            margin_now = op_now / rev_now * 100 if np.isfinite(op_now) else np.nan
-            margin_prev = metric(op_names, dates[1]) / rev_prev * 100 if np.isfinite(metric(op_names, dates[1])) and np.isfinite(rev_prev) and rev_prev > 0 else np.nan
-            # A recovery from a loss to profit is explicitly flagged; growth rates across negative bases are not fabricated.
-            loss_to_profit = np.isfinite(profit_base) and profit_base < 0 and profit_now > 0
-            improving_profit = np.isfinite(profit_yoy) and profit_yoy >= 15
-            improving_sales = np.isfinite(rev_yoy) and rev_yoy >= 10
-            margin_improving = np.isfinite(margin_now) and np.isfinite(margin_prev) and margin_now > margin_prev
-            signals = sum([improving_sales, improving_profit, margin_improving, loss_to_profit])
-            if signals < 2:
-                return None
-            latest_date = dates[0].strftime("%Y-%m-%d") if hasattr(dates[0], "strftime") else str(dates[0])
-            return {
-                "Company": company, "Symbol": ticker.replace(".NS", ""), "Segment": segment,
-                "Latest quarter": latest_date, "Sales growth YoY %": round(rev_yoy, 1) if np.isfinite(rev_yoy) else np.nan,
-                "Profit growth YoY %": round(profit_yoy, 1) if np.isfinite(profit_yoy) else ("Loss → profit" if loss_to_profit else np.nan),
-                "Operating margin %": round(margin_now, 1) if np.isfinite(margin_now) else np.nan,
-                "Margin improved QoQ": bool(margin_improving) if np.isfinite(margin_now) and np.isfinite(margin_prev) else "Insufficient data",
-                "Turnaround signals": int(signals),
-                "Reason flagged": ", ".join([label for label, ok in [
-                    ("Sales growth ≥10% YoY", improving_sales),
-                    ("Profit growth ≥15% YoY", improving_profit),
-                    ("Loss-to-profit recovery", loss_to_profit),
-                    ("Operating margin improved QoQ", margin_improving),
-                ] if ok]),
-                "Source": "Yahoo Finance quarterly income statement",
-            }
-        except Exception:
-            return None
-
-    def run_turnaround_scan(segments: tuple[str, ...]):
-        universe, universe_error = get_turnaround_constituents()
-        if universe.empty:
-            return pd.DataFrame(), universe_error or "Index constituent data unavailable."
-        universe = universe[universe["Segment"].isin(segments)]
-        # A modest worker pool keeps the screen practical while covering the selected index constituents.
-        from concurrent.futures import ThreadPoolExecutor, as_completed
-        found = []
-        with ThreadPoolExecutor(max_workers=2) as pool:
-            futures = [pool.submit(get_one_turnaround_fundamentals, row["Ticker"], row["Segment"], row["Company"]) for _, row in universe.iterrows()]
-            for future in as_completed(futures):
-                try:
-                    item = future.result()
-                    if item:
-                        found.append(item)
-                except Exception:
-                    continue
-        result = pd.DataFrame(found)
-        if not result.empty:
-            # Rank candidates using transparent, capped fundamentals signals so extreme
-            # one-quarter growth does not dominate the entire watchlist.
-            sales = pd.to_numeric(result["Sales growth YoY %"], errors="coerce").clip(lower=0, upper=50).fillna(0)
-            profit = pd.to_numeric(result["Profit growth YoY %"], errors="coerce").clip(lower=0, upper=50).fillna(0)
-            signals = pd.to_numeric(result["Turnaround signals"], errors="coerce").fillna(0).clip(0, 4)
-            margin_improved = result["Margin improved QoQ"].map(lambda value: value is True or str(value).strip().lower() == "true").astype(int)
-            loss_to_profit = result["Profit growth YoY %"].astype(str).str.contains("Loss", case=False, na=False).astype(int)
-            result["Turnaround Score"] = (
-                signals / 4 * 40
-                + sales / 50 * 25
-                + profit / 50 * 25
-                + margin_improved * 10
-                + loss_to_profit * 5
-            ).clip(upper=100).round(1)
-            result = result.sort_values(
-                ["Turnaround Score", "Turnaround signals", "Sales growth YoY %"],
-                ascending=[False, False, False], na_position="last"
-            ).reset_index(drop=True)
-        return result, universe_error
-
-    st.markdown("""<div style="font-size:clamp(28px,4vw,42px);font-weight:850;letter-spacing:-1.2px;line-height:1.15;margin:8px 0 6px;background:linear-gradient(90deg,#19e6a0,#29c7d6,#4aa8ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Turnaround Board</div>""", unsafe_allow_html=True)
-    st.caption("Small-cap + mid-cap candidates · improving sales, profit recovery and operating margins. Public data may be delayed or incomplete.")
-    with st.expander("Scan small-cap / mid-cap turnaround stocks", expanded=False):
-        st.write("Scans only the 450 stocks in the FYERS master, with sector and microsector classifications from that file. Research watchlist only, not a buy signal.")
-        segment_choice = st.multiselect("Segments to scan", ["Mid-cap", "Small-cap"], default=["Mid-cap", "Small-cap"], key="turnaround_segments")
-        st.caption("Fundamentals: Yahoo Finance quarterly income statements · Universe: authoritative FYERS 450 master · Cached for up to 6 hours. Initial scans may take a few minutes.")
-        auto_turnaround_scan = st.checkbox(
-            "Automatically refresh turnaround scan when dashboard refreshes",
-            value=False,
-            key="auto_turnaround_scan_enabled",
-            help="Opt-in because a first scan can take several minutes. Fundamental source data is cached for up to 6 hours."
-        )
-        turnaround_scan_clicked = st.button("Scan / refresh turnaround stocks", type="primary", key="run_auto_turnaround_scan", disabled=not segment_choice)
-        if turnaround_scan_clicked:
-            get_turnaround_constituents.clear()
-            get_one_turnaround_fundamentals.clear()
-        if (turnaround_scan_clicked or auto_turnaround_scan) and segment_choice:
-            with st.spinner("Scanning index constituents for improving fundamentals. This can take a few minutes…"):
-                scan_df, scan_warning = run_turnaround_scan(tuple(sorted(segment_choice)))
-            previous_scan = st.session_state.get("auto_turnaround_scan_results", pd.DataFrame())
-            if not scan_df.empty:
-                current_symbols = set(scan_df["Symbol"].astype(str))
-                if isinstance(previous_scan, pd.DataFrame) and not previous_scan.empty and "Symbol" in previous_scan.columns:
-                    previous_symbols = set(previous_scan["Symbol"].astype(str))
-                    scan_df["Status"] = scan_df["Symbol"].astype(str).map(
-                        lambda symbol: "🆕 NEW" if symbol not in previous_symbols else "Existing"
-                    )
-                else:
-                    # First scan is the baseline; later scans can identify newly qualifying names.
-                    scan_df["Status"] = "Baseline"
-            st.session_state["auto_turnaround_scan_results"] = scan_df
-            st.session_state["auto_turnaround_scan_time"] = datetime.now(ZoneInfo("Asia/Kolkata")).strftime("%Y-%m-%d %H:%M:%S IST")
-            st.session_state["auto_turnaround_scan_segments"] = ", ".join(segment_choice)
-            st.session_state["auto_turnaround_scan_warning"] = scan_warning
-        scan_df = st.session_state.get("auto_turnaround_scan_results", pd.DataFrame())
-        if st.session_state.get("auto_turnaround_scan_time"):
-            st.caption("Last scan: " + st.session_state["auto_turnaround_scan_time"] + " · Segments: " + st.session_state.get("auto_turnaround_scan_segments", ""))
-        if st.session_state.get("auto_turnaround_scan_warning"):
-            st.warning(st.session_state["auto_turnaround_scan_warning"])
-        if isinstance(scan_df, pd.DataFrame) and not scan_df.empty:
-            new_count = int(scan_df["Status"].eq("🆕 NEW").sum()) if "Status" in scan_df.columns else 0
-            st.success(f"{len(scan_df)} potential turnaround candidate(s) matched the current rules · {new_count} newly qualifying since the previous scan.")
-            display_cols = ["Status", "Turnaround Score"] + [col for col in scan_df.columns if col not in ("Status", "Turnaround Score")]
-            st.dataframe(scan_df[display_cols], use_container_width=True, hide_index=True, height=520)
-            st.download_button("Download turnaround watchlist CSV", scan_df.to_csv(index=False).encode("utf-8"), file_name="small_midcap_turnaround_watchlist.csv", mime="text/csv", key="download_auto_turnaround_csv")
-            st.caption("Missing metrics remain blank. Profit growth across a negative comparison base is not calculated; loss-to-profit is flagged separately. Debt, cash flow and valuation are not screened in this first version because quarterly statement coverage is inconsistent.")
-        elif "auto_turnaround_scan_time" in st.session_state:
-            st.info("No candidates met the current rules, or the data provider returned insufficient quarterly data. This is not proof that no turnaround stocks exist.")
-        else:
-            st.info("Select segments and press Scan / refresh to generate the first watchlist. Re-run after market-data refresh to catch new qualifying stocks.")
+                st.info("Select segments and press Scan / refresh to generate the first watchlist. Re-run after market-data refresh to catch new qualifying stocks.")
 
 if active_page == "Institutional Volume Intelligence":
     try:

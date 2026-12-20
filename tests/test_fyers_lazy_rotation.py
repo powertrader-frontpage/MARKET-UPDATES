@@ -97,3 +97,42 @@ def test_hourly_screener_is_imported_only_on_its_page():
     handler, = [n for n in TREE.body if isinstance(n, ast.If)
                 and ast.unparse(n.test) == "active_page == '1-Hour Strength Screener'"]
     assert any(isinstance(n, ast.ImportFrom) and n.module == "hourly_strength_screener" for n in handler.body)
+
+
+def test_leadership_and_research_render_only_selected_submodule():
+    from copy import deepcopy
+
+    cases = [
+        ("Sector Leadership & Heatmap", "_leadership_view",
+         ["Leader rankings", "Breadth intelligence", "NIFTY 50 heatmap"]),
+        ("Research Tools", "_research_view",
+         ["Regime & trend strength", "Options analytics", "Liquidity sweeps", "Turnaround stocks"]),
+    ]
+    for page, choice, labels in cases:
+        node, = [n for n in TREE.body if isinstance(n, ast.If)
+                 and ast.unparse(n.test) == f"active_page == {page!r}"]
+        routed = deepcopy(node)
+        branch, = [n for n in routed.body if isinstance(n, ast.If)
+                   and ast.unparse(n.test).startswith(choice + " == ")]
+        seen = []
+        for label in labels:
+            assert ast.unparse(branch.test) == f"{choice} == {label!r}"
+            # Keep the real selection and conditions; substitute each heavyweight body.
+            branch.body = ast.parse(f"seen.append({label!r})").body
+            branch = branch.orelse[0] if branch.orelse else None
+        assert branch is None
+        handler = compile(ast.fix_missing_locations(ast.Module(body=[routed], type_ignores=[])), str(APP), "exec")
+        for candidate in [None, *labels]:
+            seen.clear()
+            st = SimpleNamespace(segmented_control=Mock(return_value=candidate))
+            exec(handler, dict(active_page=page, st=st, seen=seen))
+            assert seen == [candidate or labels[0]]
+
+
+def test_fyers_screener_and_snapshot_imports_are_not_global():
+    root_imports = {
+        n.module for n in TREE.body if isinstance(n, ast.ImportFrom)
+    } | {
+        alias.name for n in TREE.body if isinstance(n, ast.Import) for alias in n.names
+    }
+    assert not {"fyers_relative_strength_weinstein", "ranking_snapshot"} & root_imports
