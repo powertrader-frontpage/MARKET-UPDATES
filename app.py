@@ -506,7 +506,7 @@ MICRO_SECTORS = {
 _navigation_groups = {
     "Overview": ["Main Dashboard", "News Intelligence"],
     "Rotation": ["FYERS Universe – Relative Strength", "Sector Rotation", "Microsector Rotation", "Sector Leadership & Heatmap", "Historical Rotation", "Stock Selection Engine"],
-    "Screeners": ["RSI + ADX Scanner", "SMI + PPV Screener", "1-Hour Strength Screener", "Breakout Scanners", "Weakness & Breakdown Radar"],
+    "Screeners": ["RSI + ADX Scanner", "ADX–DMI Scanner", "SMI + PPV Screener", "1-Hour Strength Screener", "Breakout Scanners", "Weakness & Breakdown Radar"],
     "Volume": ["Institutional Volume Intelligence"],
     "Fundamentals": ["Stage 2 B1 Fundamentals"],
     "Research": ["Historical Returns", "Research Tools"],
@@ -2717,7 +2717,7 @@ if active_page == "FYERS Universe – Relative Strength":
 
     render_fyers_rs_screener()
 
-if active_page in ("Sector Rotation", "Microsector Rotation", "RSI + ADX Scanner") or (active_page == "Main Dashboard" and load_rotation_analytics):
+if active_page in ("Sector Rotation", "Microsector Rotation", "RSI + ADX Scanner", "ADX–DMI Scanner") or (active_page == "Main Dashboard" and load_rotation_analytics):
     if active_page != "Main Dashboard":
         _rotation_base, _rotation_error = get_main_index_history(INDEXES["NIFTY 50"], period, "1d", "NSE:NIFTY50-INDEX")
         market_data = {"NIFTY 50": _rotation_base}
@@ -2727,7 +2727,7 @@ if active_page in ("Sector Rotation", "Microsector Rotation", "RSI + ADX Scanner
         render_fyers_rs_screener()
     # The standalone scanner needs the same daily zone inputs, not the rotation UI
     # or the separate five-year weekly EMA confirmations.
-    _show_rotation_details = active_page != "RSI + ADX Scanner"
+    _show_rotation_details = active_page not in ("RSI + ADX Scanner", "ADX–DMI Scanner")
     _show_sector_details = active_page in ("Main Dashboard", "Sector Rotation")
     _sector_context = (
         st.expander("Sector rotation details" if active_page != "Sector Rotation" else "Sector rotation",
@@ -4535,6 +4535,17 @@ if active_page == "RSI + ADX Scanner" or (active_page == "Main Dashboard" and lo
             f"RSI + ADX Strength & Weakness Scanner could not load: "
             f"{type(_rsi_adx_scanner_error).__name__}: {_rsi_adx_scanner_error}"
         )
+
+if active_page == "ADX–DMI Scanner":
+    from fyers_adx_dmi_scanner import render_adx_dmi_scanner
+
+    render_adx_dmi_scanner(
+        FYERS_MASTER, locals().get("rotation_rows", []),
+        locals().get("micro_df", pd.DataFrame()),
+        locals().get("micro_raw", pd.DataFrame()),
+        fyers_config[0] if fyers_config else "",
+        st.session_state.get("fyers_access_token", ""),
+    )
 
 if active_page == "1-Hour Strength Screener":
     from hourly_strength_screener import render_hourly_strength_screener
