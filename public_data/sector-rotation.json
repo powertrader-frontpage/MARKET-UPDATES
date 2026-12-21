@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
   "dataset": "sector-rotation",
-  "generated_at": "2026-12-18T21:57:58.658737+05:30",
+  "generated_at": "2026-12-22T01:25:02.716977+05:30",
   "timezone": "Asia/Kolkata",
   "source": "Canonical Market Intelligence Terminal",
   "record_count": 11,
-  "content_sha256": "cfb33da7a049166c2dd5cb20f43ebf95ac00734ed9e3869a791f55f2a950c1c0",
+  "content_sha256": "b091d5e310285156fb22a59ee1bc610425f7c896c2fb4fad14aa1a34f4dd2e05",
   "metadata": {
     "universe": "221 canonical F&O stocks",
     "stocks": 221,
@@ -18,57 +18,57 @@
     {
       "Sector": "Auto",
       "Zone": "Leading",
-      "Weekly relative strength (pp)": 0.9177562124
+      "Weekly relative strength (pp)": 0.8886378301
     },
     {
       "Sector": "Consumption",
       "Zone": "Leading",
-      "Weekly relative strength (pp)": 0.4728731356
+      "Weekly relative strength (pp)": 0.4543492744
     },
     {
       "Sector": "Energy",
       "Zone": "Lagging",
-      "Weekly relative strength (pp)": -0.3757956782
+      "Weekly relative strength (pp)": -0.3728463187
     },
     {
       "Sector": "FMCG",
       "Zone": "Lagging",
-      "Weekly relative strength (pp)": -0.1188236168
+      "Weekly relative strength (pp)": -0.1158661157
     },
     {
       "Sector": "Financial Services",
       "Zone": "Leading",
-      "Weekly relative strength (pp)": 1.336091681
+      "Weekly relative strength (pp)": 1.0025987719
     },
     {
       "Sector": "IT",
       "Zone": "Leading",
-      "Weekly relative strength (pp)": -1.4653125409
+      "Weekly relative strength (pp)": -1.462013796
     },
     {
       "Sector": "Infrastructure",
       "Zone": "Lagging",
-      "Weekly relative strength (pp)": 1.4382468212
+      "Weekly relative strength (pp)": 1.4554383129
     },
     {
       "Sector": "Metal",
       "Zone": "Lagging",
-      "Weekly relative strength (pp)": 1.0561697411
+      "Weekly relative strength (pp)": 1.0516155219
     },
     {
       "Sector": "PSU Bank",
       "Zone": "Lagging",
-      "Weekly relative strength (pp)": -3.3385439259
+      "Weekly relative strength (pp)": -3.3245652223
     },
     {
       "Sector": "Pharma",
       "Zone": "Leading",
-      "Weekly relative strength (pp)": 4.1250205176
+      "Weekly relative strength (pp)": 4.1456037175
     },
     {
       "Sector": "Realty",
       "Zone": "Lagging",
-      "Weekly relative strength (pp)": -1.4226072007
+      "Weekly relative strength (pp)": -1.4286049831
     }
   ]
 }
