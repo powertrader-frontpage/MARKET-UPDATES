@@ -160,7 +160,7 @@ def expected_intraday(now):
     return start+pd.Timedelta(minutes=int(minutes//30)*30)
 
 
-def classify_universe(master,sectors,micros,fo,segment):
+def classify_universe(master,sectors,micros,fo,segment,sector_filter=True,micro_filter=True):
     eligible=[]
     counts={"Master":0,"Segment total":0,"Zone excluded":0,"Zone unavailable":0,
             "Master F&O":0,"Master Non-F&O":0,"Membership unknown":0}
@@ -177,10 +177,12 @@ def classify_universe(master,sectors,micros,fo,segment):
             if segment!="All stocks" and segment!=member:
                 continue
             counts["Segment total"]+=1
-            if sz not in BULL_ZONES|BEAR_ZONES or mz not in BULL_ZONES|BEAR_ZONES:
+            if ((sector_filter and sz not in BULL_ZONES|BEAR_ZONES)
+                    or (micro_filter and mz not in BULL_ZONES|BEAR_ZONES)):
                 counts["Zone unavailable"]+=1
                 continue
-            if not ((sz in BULL_ZONES and mz in BULL_ZONES) or (sz in BEAR_ZONES and mz in BEAR_ZONES)):
+            if not (((not sector_filter or sz in BULL_ZONES) and (not micro_filter or mz in BULL_ZONES))
+                    or ((not sector_filter or sz in BEAR_ZONES) and (not micro_filter or mz in BEAR_ZONES))):
                 counts["Zone excluded"]+=1
                 continue
             eligible.append((ticker,resolved,row.Official_Sector,sz,row.Microsector,mz,member))
@@ -191,7 +193,8 @@ def market_closed(now):
     return now.weekday()>=5 or now.hour*60+now.minute>=15*60+30 or now.hour*60+now.minute<9*60+15
 
 
-def run_scan(master,sector_rows,micro_df,raw,app_id,token,tf,n,ema,segment,resume=None):
+def run_scan(master,sector_rows,micro_df,raw,app_id,token,tf,n,ema,segment,resume=None,
+             sector_filter=True,micro_filter=True):
     now=pd.Timestamp.now(tz=IST)
     daily=history_with_retry(app_id,token,"NSE:NIFTY50-INDEX","D")
     completed=aggregate_bars(daily,"Daily",now)
@@ -202,8 +205,8 @@ def run_scan(master,sector_rows,micro_df,raw,app_id,token,tf,n,ema,segment,resum
     if now.weekday()<5 and now.hour*60+now.minute>=15*60+45 and required_date!=now.date():
         raise ValueError("Current completed benchmark session unavailable (or exchange holiday)")
     sectors,micros=fresh_zones(master,sector_rows,micro_df,raw,required_date)
-    if not sectors or not micros:
-        raise ValueError("Fresh sector and microsector context is unavailable")
+    if (sector_filter and not sectors) or (micro_filter and not micros):
+        raise ValueError("Fresh context for an enabled rotation filter is unavailable")
     fo=None
     try:
         fo=fno_symbols()
@@ -219,12 +222,12 @@ def run_scan(master,sector_rows,micro_df,raw,app_id,token,tf,n,ema,segment,resum
     bench=aggregate_bars(benchmark,tf,now)
     if bench.empty:
         raise ValueError("No benchmark bars")
-    eligible,universe=classify_universe(master,sectors,micros,fo,segment)
+    eligible,universe=classify_universe(master,sectors,micros,fo,segment,sector_filter,micro_filter)
     from collections import Counter
     counts=Counter(item[1] for item in eligible)
     # Resume only a closed-market scan of the exact same universe and benchmark.
     # Developing bars can change; do not combine old developing signals with new ones.
-    checkpoint_key=(str(required_date),bench.index[-1].isoformat(),tuple(eligible),tf,n,ema,segment)
+    checkpoint_key=(str(required_date),bench.index[-1].isoformat(),tuple(eligible),tf,n,ema,segment,sector_filter,micro_filter)
     rows,failed=[],[]
     processed,valid=0,0
     if (resume and market_closed(now) and resume.get("key")==checkpoint_key
@@ -250,7 +253,7 @@ def run_scan(master,sector_rows,micro_df,raw,app_id,token,tf,n,ema,segment,resum
             if bars.empty or bars.index[-1]!=bench.index[-1] or len(bars)<35 or (ema and len(bars)<50):
                 raise ValueError("Insufficient or misaligned history")
             valid+=1
-            for item in latest_signals(bars,now,n,ema,sz,mz):
+            for item in latest_signals(bars,now,n,ema,sz,mz,sector_filter,micro_filter):
                 rows.append({"Stock":ticker,"Provider symbol":resolved,"Segment":member,
                              "Sector":sector,"Sector Zone":sz,"Microsector":micro,
                              "Microsector Zone":mz,**item})
@@ -278,17 +281,21 @@ def run_scan(master,sector_rows,micro_df,raw,app_id,token,tf,n,ema,segment,resum
 
 def render_adx_dmi_scanner(master,sector_rows,micro_df,raw,app_id,token):
     st.header("ADX–DMI Scanner")
-    st.caption("FYERS historical candle snapshots · ADX/DMI 14 · independent sector and microsector confirmation · no minimum ADX threshold.")
+    st.caption("FYERS historical candle snapshots · ADX/DMI 14 · optional independent rotation filters · no minimum ADX threshold.")
     a,b,c=st.columns(3)
     tf=a.selectbox("Timeframe",list(FRAMES),index=2,key="fyers_dmi_tf")
     n=b.selectbox("Consecutive prior candles",[3,4,5],index=2,key="fyers_dmi_n")
     segment=c.selectbox("Stock universe",["All stocks","F&O","Non-F&O"],key="fyers_dmi_segment")
     ema=st.checkbox("Enable EMA 50 filter",value=False,key="fyers_dmi_ema")
+    zone_a,zone_b=st.columns(2)
+    sector_filter=zone_a.checkbox("Enable sector zone filter",value=False,key="fyers_dmi_sector_filter")
+    micro_filter=zone_b.checkbox("Enable microsector zone filter",value=False,key="fyers_dmi_micro_filter")
+    st.caption("Enabled filters require Leading/Improving for bullish and Weakening/Lagging for bearish. Disabled filters do not exclude stocks; available zones remain visible.")
     st.caption("Rising ADX compares the previous candle. Confirmed and developing signals are separate. Developing values may change before close.")
     if not app_id or not token:
         st.warning("Connect FYERS before running the scanner.")
         return
-    signature=(tf,n,ema,segment)
+    signature=(tf,n,ema,segment,sector_filter,micro_filter)
     previous=st.session_state.get("fyers_dmi_result")
     prior_meta=previous[1][2] if previous and previous[0]==signature else {}
     can_resume=bool(prior_meta.get("Pending") and prior_meta.get("Checkpoint",{}).get("closed"))
@@ -297,7 +304,7 @@ def render_adx_dmi_scanner(master,sector_rows,micro_df,raw,app_id,token):
     if scan or resume:
         st.session_state.pop("fyers_dmi_result",None)
         try:
-            st.session_state["fyers_dmi_result"]=(signature,run_scan(master,sector_rows,micro_df,raw,app_id,token,tf,n,ema,segment,prior_meta.get("Checkpoint") if resume else None))
+            st.session_state["fyers_dmi_result"]=(signature,run_scan(master,sector_rows,micro_df,raw,app_id,token,tf,n,ema,segment,prior_meta.get("Checkpoint") if resume else None,sector_filter,micro_filter))
         except Exception as exc:
             if resume:
                 st.session_state["fyers_dmi_result"]=previous

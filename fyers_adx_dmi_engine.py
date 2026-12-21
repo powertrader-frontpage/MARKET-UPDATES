@@ -24,7 +24,8 @@ def indicators(bars, period=14):
                          "EMA 50": close.ewm(span=50, adjust=False, min_periods=50).mean()})
 
 
-def signals(values, lookback=5, ema=False, sector_zone="", micro_zone=""):
+def signals(values, lookback=5, ema=False, sector_zone="", micro_zone="",
+            sector_filter=True, micro_filter=True):
     if lookback not in (3,4,5):
         raise ValueError("lookback must be 3, 4 or 5")
     a, p, m = (values[c] for c in ("ADX","+DI","-DI"))
@@ -34,7 +35,7 @@ def signals(values, lookback=5, ema=False, sector_zone="", micro_zone=""):
         prior = (valid & (a < opposite)).shift(1, fill_value=False)
         prior = prior.rolling(lookback, min_periods=lookback).sum().eq(lookback)
         result = valid & prior & rising & (a > opposite) & (dominant > a) & (dominant > opposite)
-        if sector_zone not in zones or micro_zone not in zones:
+        if (sector_filter and sector_zone not in zones) or (micro_filter and micro_zone not in zones):
             result &= False
         if ema:
             result &= (values["Close"] > values["EMA 50"] if bullish else values["Close"] < values["EMA 50"])
@@ -82,12 +83,13 @@ def aggregate_bars(raw, timeframe, now):
     return out
 
 
-def latest_signals(bars, now, lookback, ema, sector, micro):
+def latest_signals(bars, now, lookback, ema, sector, micro,
+                   sector_filter=True, micro_filter=True):
     """Latest completed and latest developing bar only, never historical repeats."""
     if len(bars) < 35:
         return []
     vals = indicators(bars)
-    flags = signals(vals, lookback, ema, sector, micro)
+    flags = signals(vals, lookback, ema, sector, micro, sector_filter, micro_filter)
     closed = bars["End"] <= now
     indexes = []
     if closed.any():
