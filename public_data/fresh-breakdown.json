@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
   "dataset": "fresh-breakdown",
-  "generated_at": "2026-12-18T21:59:03.535892+05:30",
+  "generated_at": "2026-12-22T01:26:09.251537+05:30",
   "timezone": "Asia/Kolkata",
   "source": "Canonical Market Intelligence Terminal",
   "record_count": 5,
-  "content_sha256": "7148ecf8ae5f8e23d2acaf67f672c5c9d9e257966e303115c2308fd6f477e4cd",
+  "content_sha256": "ada6a865e6e2f540da91acd622ffb856b4c65efb09516ba12c0ee1697c24c3d5",
   "metadata": {
     "universe": "221 canonical F&O stocks",
     "qualifying_stocks": 5,
@@ -27,13 +27,13 @@
       "Microsector zone": "Lagging",
       "Price": 730.0,
       "EMA 20": 810.2366102113,
-      "Volume ratio": 21.372906921,
+      "Volume ratio": 21.0322851269,
       "Relative strength vs NIFTY 500 (pp)": -14.3935462445,
       "Prior 20D low": 772.1500244141,
       "Breakdown depth %": 5.4587869043,
       "Fresh breakdown date": "18 Dec 2026",
       "Confirmation status": "Confirmed · all 6 checks",
-      "Breakdown strength score": 75.2537070172
+      "Breakdown strength score": 74.572463429
     },
     {
       "Rank": 2,
@@ -44,13 +44,13 @@
       "Microsector zone": "Lagging",
       "Price": 2119.0,
       "EMA 20": 2349.3680473265,
-      "Volume ratio": 13.3046285935,
+      "Volume ratio": 13.2267162797,
       "Relative strength vs NIFTY 500 (pp)": -13.4942774104,
       "Prior 20D low": 2301.0,
       "Breakdown depth %": 7.9096045198,
       "Fresh breakdown date": "18 Dec 2026",
       "Confirmation status": "Confirmed · all 6 checks",
-      "Breakdown strength score": 62.6698823421
+      "Breakdown strength score": 62.5140577146
     },
     {
       "Rank": 3,
@@ -61,13 +61,13 @@
       "Microsector zone": "Lagging",
       "Price": 341.0,
       "EMA 20": 366.1606147594,
-      "Volume ratio": 1.8489505518,
+      "Volume ratio": 1.6840930487,
       "Relative strength vs NIFTY 500 (pp)": -13.4637675035,
       "Prior 20D low": 343.0,
       "Breakdown depth %": 0.583090379,
       "Fresh breakdown date": "18 Dec 2026",
       "Confirmation status": "Confirmed · all 6 checks",
-      "Breakdown strength score": 25.0597331167
+      "Breakdown strength score": 24.7300181106
     },
     {
       "Rank": 4,
@@ -78,13 +78,13 @@
       "Microsector zone": "Lagging",
       "Price": 502.1499938965,
       "EMA 20": 537.4008306095,
-      "Volume ratio": 1.8379907614,
+      "Volume ratio": 1.5578787441,
       "Relative strength vs NIFTY 500 (pp)": -11.1120321393,
       "Prior 20D low": 506.25,
       "Breakdown depth %": 0.8098777488,
       "Fresh breakdown date": "18 Dec 2026",
       "Confirmation status": "Confirmed · all 6 checks",
-      "Breakdown strength score": 21.9637852294
+      "Breakdown strength score": 21.4035611948
     },
     {
       "Rank": 5,
@@ -95,13 +95,13 @@
       "Microsector zone": "Lagging",
       "Price": 368.700012207,
       "EMA 20": 378.6002237348,
-      "Volume ratio": 1.7269932349,
+      "Volume ratio": 1.4783667542,
       "Relative strength vs NIFTY 500 (pp)": -7.9290361639,
       "Prior 20D low": 370.6499938965,
       "Breakdown depth %": 0.5260978609,
       "Fresh breakdown date": "18 Dec 2026",
       "Confirmation status": "Confirmed · all 6 checks",
-      "Breakdown strength score": 16.3997364375
+      "Breakdown strength score": 15.902483476
     }
   ]
 }
