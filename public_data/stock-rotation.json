@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
   "dataset": "stock-rotation",
-  "generated_at": "2026-12-18T21:58:04.389558+05:30",
+  "generated_at": "2026-12-22T23:09:31.711716+05:30",
   "timezone": "Asia/Kolkata",
   "source": "Canonical Market Intelligence Terminal",
   "record_count": 221,
-  "content_sha256": "8463c100f414ee7a8f87e7749b127247db053b1b6e3f2e9aa2c6dceadcf39085",
+  "content_sha256": "f858b2b1922b9ce52976470ffdab12aa75b94d94b3ffec89ac5b667de60e272c",
   "metadata": {
     "universe": "221 canonical F&O stocks",
     "stocks": 221,
@@ -21,7 +21,7 @@
       "Sector": "Auto",
       "Microsector": "Auto Component Makers",
       "Sector zone": "Leading",
-      "Microsector zone": "Leading"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Bosch",
@@ -29,7 +29,7 @@
       "Sector": "Auto",
       "Microsector": "Auto Component Makers",
       "Sector zone": "Leading",
-      "Microsector zone": "Leading"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Samvardhana Motherson International",
@@ -37,7 +37,7 @@
       "Sector": "Auto",
       "Microsector": "Auto Component Makers",
       "Sector zone": "Leading",
-      "Microsector zone": "Leading"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Sansera Engineering",
@@ -45,7 +45,7 @@
       "Sector": "Auto",
       "Microsector": "Auto Component Makers",
       "Sector zone": "Leading",
-      "Microsector zone": "Leading"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Sona BLW Precision Forgings",
@@ -53,7 +53,7 @@
       "Sector": "Auto",
       "Microsector": "Auto Component Makers",
       "Sector zone": "Leading",
-      "Microsector zone": "Leading"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Tube Investments of India",
@@ -61,7 +61,7 @@
       "Sector": "Auto",
       "Microsector": "Auto Component Makers",
       "Sector zone": "Leading",
-      "Microsector zone": "Leading"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "UNO Minda",
@@ -69,7 +69,7 @@
       "Sector": "Auto",
       "Microsector": "Auto Component Makers",
       "Sector zone": "Leading",
-      "Microsector zone": "Leading"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Bajaj Auto",
@@ -229,7 +229,7 @@
       "Sector": "Consumption",
       "Microsector": "Hotels, Restaurants & Travel",
       "Sector zone": "Leading",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "Jubilant Foodworks",
@@ -237,7 +237,7 @@
       "Sector": "Consumption",
       "Microsector": "Hotels, Restaurants & Travel",
       "Sector zone": "Leading",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "Kalyan Jewellers",
@@ -245,7 +245,7 @@
       "Sector": "Consumption",
       "Microsector": "Jewellery & Lifestyle",
       "Sector zone": "Leading",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Leading"
     },
     {
       "Company": "Titan Company",
@@ -253,7 +253,7 @@
       "Sector": "Consumption",
       "Microsector": "Jewellery & Lifestyle",
       "Sector zone": "Leading",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Leading"
     },
     {
       "Company": "Page Industries",
@@ -413,7 +413,7 @@
       "Sector": "FMCG",
       "Microsector": "Diversified FMCG & Personal Care",
       "Sector zone": "Lagging",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "Dabur India",
@@ -421,7 +421,7 @@
       "Sector": "FMCG",
       "Microsector": "Diversified FMCG & Personal Care",
       "Sector zone": "Lagging",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "Godfrey Phillips India",
@@ -429,7 +429,7 @@
       "Sector": "FMCG",
       "Microsector": "Diversified FMCG & Personal Care",
       "Sector zone": "Lagging",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "Godrej Consumer Products",
@@ -437,7 +437,7 @@
       "Sector": "FMCG",
       "Microsector": "Diversified FMCG & Personal Care",
       "Sector zone": "Lagging",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "Hindustan Unilever",
@@ -445,7 +445,7 @@
       "Sector": "FMCG",
       "Microsector": "Diversified FMCG & Personal Care",
       "Sector zone": "Lagging",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "ITC",
@@ -453,7 +453,7 @@
       "Sector": "FMCG",
       "Microsector": "Diversified FMCG & Personal Care",
       "Sector zone": "Lagging",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "Marico",
@@ -461,7 +461,7 @@
       "Sector": "FMCG",
       "Microsector": "Diversified FMCG & Personal Care",
       "Sector zone": "Lagging",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "Coromandel International",
@@ -532,7 +532,7 @@
       "Symbol": "HDFCAMC",
       "Sector": "Financial Services",
       "Microsector": "AMCs",
-      "Sector zone": "Leading",
+      "Sector zone": "Lagging",
       "Microsector zone": "Lagging"
     },
     {
@@ -540,7 +540,7 @@
       "Symbol": "NAM-INDIA",
       "Sector": "Financial Services",
       "Microsector": "AMCs",
-      "Sector zone": "Leading",
+      "Sector zone": "Lagging",
       "Microsector zone": "Lagging"
     },
     {
@@ -548,7 +548,7 @@
       "Symbol": "ANGELONE",
       "Sector": "Financial Services",
       "Microsector": "Capital Market Intermediaries & Exchanges",
-      "Sector zone": "Leading",
+      "Sector zone": "Lagging",
       "Microsector zone": "Leading"
     },
     {
@@ -556,7 +556,7 @@
       "Symbol": "BSE",
       "Sector": "Financial Services",
       "Microsector": "Capital Market Intermediaries & Exchanges",
-      "Sector zone": "Leading",
+      "Sector zone": "Lagging",
       "Microsector zone": "Leading"
     },
     {
@@ -564,7 +564,7 @@
       "Symbol": "CDSL",
       "Sector": "Financial Services",
       "Microsector": "Capital Market Intermediaries & Exchanges",
-      "Sector zone": "Leading",
+      "Sector zone": "Lagging",
       "Microsector zone": "Leading"
     },
     {
@@ -572,7 +572,7 @@
       "Symbol": "CAMS",
       "Sector": "Financial Services",
       "Microsector": "Capital Market Intermediaries & Exchanges",
-      "Sector zone": "Leading",
+      "Sector zone": "Lagging",
       "Microsector zone": "Leading"
     },
     {
@@ -580,7 +580,7 @@
       "Symbol": "KFINTECH",
       "Sector": "Financial Services",
       "Microsector": "Capital Market Intermediaries & Exchanges",
-      "Sector zone": "Leading",
+      "Sector zone": "Lagging",
       "Microsector zone": "Leading"
     },
     {
@@ -588,7 +588,7 @@
       "Symbol": "MOTILALOFS",
       "Sector": "Financial Services",
       "Microsector": "Capital Market Intermediaries & Exchanges",
-      "Sector zone": "Leading",
+      "Sector zone": "Lagging",
       "Microsector zone": "Leading"
     },
     {
@@ -596,7 +596,7 @@
       "Symbol": "MCX",
       "Sector": "Financial Services",
       "Microsector": "Capital Market Intermediaries & Exchanges",
-      "Sector zone": "Leading",
+      "Sector zone": "Lagging",
       "Microsector zone": "Leading"
     },
     {
@@ -604,7 +604,7 @@
       "Symbol": "PAYTM",
       "Sector": "Financial Services",
       "Microsector": "Fintech",
-      "Sector zone": "Leading",
+      "Sector zone": "Lagging",
       "Microsector zone": "Improving"
     },
     {
@@ -612,7 +612,7 @@
       "Symbol": "POLICYBZR",
       "Sector": "Financial Services",
       "Microsector": "Fintech",
-      "Sector zone": "Leading",
+      "Sector zone": "Lagging",
       "Microsector zone": "Improving"
     },
     {
@@ -620,7 +620,7 @@
       "Symbol": "LICHSGFIN",
       "Sector": "Financial Services",
       "Microsector": "Housing Finance",
-      "Sector zone": "Leading",
+      "Sector zone": "Lagging",
       "Microsector zone": "Lagging"
     },
     {
@@ -628,7 +628,7 @@
       "Symbol": "PNBHOUSING",
       "Sector": "Financial Services",
       "Microsector": "Housing Finance",
-      "Sector zone": "Leading",
+      "Sector zone": "Lagging",
       "Microsector zone": "Lagging"
     },
     {
@@ -636,7 +636,7 @@
       "Symbol": "HDFCLIFE",
       "Sector": "Financial Services",
       "Microsector": "Insurance",
-      "Sector zone": "Leading",
+      "Sector zone": "Lagging",
       "Microsector zone": "Lagging"
     },
     {
@@ -644,7 +644,7 @@
       "Symbol": "ICICIGI",
       "Sector": "Financial Services",
       "Microsector": "Insurance",
-      "Sector zone": "Leading",
+      "Sector zone": "Lagging",
       "Microsector zone": "Lagging"
     },
     {
@@ -652,7 +652,7 @@
       "Symbol": "ICICIPRULI",
       "Sector": "Financial Services",
       "Microsector": "Insurance",
-      "Sector zone": "Leading",
+      "Sector zone": "Lagging",
       "Microsector zone": "Lagging"
     },
     {
@@ -660,7 +660,7 @@
       "Symbol": "LICI",
       "Sector": "Financial Services",
       "Microsector": "Insurance",
-      "Sector zone": "Leading",
+      "Sector zone": "Lagging",
       "Microsector zone": "Lagging"
     },
     {
@@ -668,7 +668,7 @@
       "Symbol": "MFSL",
       "Sector": "Financial Services",
       "Microsector": "Insurance",
-      "Sector zone": "Leading",
+      "Sector zone": "Lagging",
       "Microsector zone": "Lagging"
     },
     {
@@ -676,7 +676,7 @@
       "Symbol": "SBILIFE",
       "Sector": "Financial Services",
       "Microsector": "Insurance",
-      "Sector zone": "Leading",
+      "Sector zone": "Lagging",
       "Microsector zone": "Lagging"
     },
     {
@@ -684,7 +684,7 @@
       "Symbol": "BAJAJFINSV",
       "Sector": "Financial Services",
       "Microsector": "Investment & Holding Companies",
-      "Sector zone": "Leading",
+      "Sector zone": "Lagging",
       "Microsector zone": "Lagging"
     },
     {
@@ -692,7 +692,7 @@
       "Symbol": "JIOFIN",
       "Sector": "Financial Services",
       "Microsector": "Investment & Holding Companies",
-      "Sector zone": "Leading",
+      "Sector zone": "Lagging",
       "Microsector zone": "Lagging"
     },
     {
@@ -700,7 +700,7 @@
       "Symbol": "IRFC",
       "Sector": "Financial Services",
       "Microsector": "PSU Financial Institutions",
-      "Sector zone": "Leading",
+      "Sector zone": "Lagging",
       "Microsector zone": "Lagging"
     },
     {
@@ -708,7 +708,7 @@
       "Symbol": "PFC",
       "Sector": "Financial Services",
       "Microsector": "PSU Financial Institutions",
-      "Sector zone": "Leading",
+      "Sector zone": "Lagging",
       "Microsector zone": "Lagging"
     },
     {
@@ -716,7 +716,7 @@
       "Symbol": "RECLTD",
       "Sector": "Financial Services",
       "Microsector": "PSU Financial Institutions",
-      "Sector zone": "Leading",
+      "Sector zone": "Lagging",
       "Microsector zone": "Lagging"
     },
     {
@@ -724,7 +724,7 @@
       "Symbol": "AUBANK",
       "Sector": "Financial Services",
       "Microsector": "Private Banks",
-      "Sector zone": "Leading",
+      "Sector zone": "Lagging",
       "Microsector zone": "Lagging"
     },
     {
@@ -732,7 +732,7 @@
       "Symbol": "AXISBANK",
       "Sector": "Financial Services",
       "Microsector": "Private Banks",
-      "Sector zone": "Leading",
+      "Sector zone": "Lagging",
       "Microsector zone": "Lagging"
     },
     {
@@ -740,7 +740,7 @@
       "Symbol": "BANDHANBNK",
       "Sector": "Financial Services",
       "Microsector": "Private Banks",
-      "Sector zone": "Leading",
+      "Sector zone": "Lagging",
       "Microsector zone": "Lagging"
     },
     {
@@ -748,7 +748,7 @@
       "Symbol": "CUB",
       "Sector": "Financial Services",
       "Microsector": "Private Banks",
-      "Sector zone": "Leading",
+      "Sector zone": "Lagging",
       "Microsector zone": "Lagging"
     },
     {
@@ -756,7 +756,7 @@
       "Symbol": "FEDERALBNK",
       "Sector": "Financial Services",
       "Microsector": "Private Banks",
-      "Sector zone": "Leading",
+      "Sector zone": "Lagging",
       "Microsector zone": "Lagging"
     },
     {
@@ -764,7 +764,7 @@
       "Symbol": "HDFCBANK",
       "Sector": "Financial Services",
       "Microsector": "Private Banks",
-      "Sector zone": "Leading",
+      "Sector zone": "Lagging",
       "Microsector zone": "Lagging"
     },
     {
@@ -772,7 +772,7 @@
       "Symbol": "ICICIBANK",
       "Sector": "Financial Services",
       "Microsector": "Private Banks",
-      "Sector zone": "Leading",
+      "Sector zone": "Lagging",
       "Microsector zone": "Lagging"
     },
     {
@@ -780,7 +780,7 @@
       "Symbol": "IDFCFIRSTB",
       "Sector": "Financial Services",
       "Microsector": "Private Banks",
-      "Sector zone": "Leading",
+      "Sector zone": "Lagging",
       "Microsector zone": "Lagging"
     },
     {
@@ -788,7 +788,7 @@
       "Symbol": "INDUSINDBK",
       "Sector": "Financial Services",
       "Microsector": "Private Banks",
-      "Sector zone": "Leading",
+      "Sector zone": "Lagging",
       "Microsector zone": "Lagging"
     },
     {
@@ -796,7 +796,7 @@
       "Symbol": "KARURVYSYA",
       "Sector": "Financial Services",
       "Microsector": "Private Banks",
-      "Sector zone": "Leading",
+      "Sector zone": "Lagging",
       "Microsector zone": "Lagging"
     },
     {
@@ -804,7 +804,7 @@
       "Symbol": "KOTAKBANK",
       "Sector": "Financial Services",
       "Microsector": "Private Banks",
-      "Sector zone": "Leading",
+      "Sector zone": "Lagging",
       "Microsector zone": "Lagging"
     },
     {
@@ -812,7 +812,7 @@
       "Symbol": "RBLBANK",
       "Sector": "Financial Services",
       "Microsector": "Private Banks",
-      "Sector zone": "Leading",
+      "Sector zone": "Lagging",
       "Microsector zone": "Lagging"
     },
     {
@@ -820,7 +820,7 @@
       "Symbol": "UJJIVANSFB",
       "Sector": "Financial Services",
       "Microsector": "Private Banks",
-      "Sector zone": "Leading",
+      "Sector zone": "Lagging",
       "Microsector zone": "Lagging"
     },
     {
@@ -828,7 +828,7 @@
       "Symbol": "YESBANK",
       "Sector": "Financial Services",
       "Microsector": "Private Banks",
-      "Sector zone": "Leading",
+      "Sector zone": "Lagging",
       "Microsector zone": "Lagging"
     },
     {
@@ -836,7 +836,7 @@
       "Symbol": "ABCAPITAL",
       "Sector": "Financial Services",
       "Microsector": "Retail & Commercial NBFCs",
-      "Sector zone": "Leading",
+      "Sector zone": "Lagging",
       "Microsector zone": "Lagging"
     },
     {
@@ -844,7 +844,7 @@
       "Symbol": "BAJFINANCE",
       "Sector": "Financial Services",
       "Microsector": "Retail & Commercial NBFCs",
-      "Sector zone": "Leading",
+      "Sector zone": "Lagging",
       "Microsector zone": "Lagging"
     },
     {
@@ -852,7 +852,7 @@
       "Symbol": "CHOLAFIN",
       "Sector": "Financial Services",
       "Microsector": "Retail & Commercial NBFCs",
-      "Sector zone": "Leading",
+      "Sector zone": "Lagging",
       "Microsector zone": "Lagging"
     },
     {
@@ -860,7 +860,7 @@
       "Symbol": "LTF",
       "Sector": "Financial Services",
       "Microsector": "Retail & Commercial NBFCs",
-      "Sector zone": "Leading",
+      "Sector zone": "Lagging",
       "Microsector zone": "Lagging"
     },
     {
@@ -868,7 +868,7 @@
       "Symbol": "MANAPPURAM",
       "Sector": "Financial Services",
       "Microsector": "Retail & Commercial NBFCs",
-      "Sector zone": "Leading",
+      "Sector zone": "Lagging",
       "Microsector zone": "Lagging"
     },
     {
@@ -876,7 +876,7 @@
       "Symbol": "MUTHOOTFIN",
       "Sector": "Financial Services",
       "Microsector": "Retail & Commercial NBFCs",
-      "Sector zone": "Leading",
+      "Sector zone": "Lagging",
       "Microsector zone": "Lagging"
     },
     {
@@ -884,7 +884,7 @@
       "Symbol": "SBICARD",
       "Sector": "Financial Services",
       "Microsector": "Retail & Commercial NBFCs",
-      "Sector zone": "Leading",
+      "Sector zone": "Lagging",
       "Microsector zone": "Lagging"
     },
     {
@@ -892,7 +892,7 @@
       "Symbol": "SHRIRAMFIN",
       "Sector": "Financial Services",
       "Microsector": "Retail & Commercial NBFCs",
-      "Sector zone": "Leading",
+      "Sector zone": "Lagging",
       "Microsector zone": "Lagging"
     },
     {
@@ -900,7 +900,7 @@
       "Symbol": "360ONE",
       "Sector": "Financial Services",
       "Microsector": "Wealth Management",
-      "Sector zone": "Leading",
+      "Sector zone": "Lagging",
       "Microsector zone": "Leading"
     },
     {
@@ -908,7 +908,7 @@
       "Symbol": "ANANDRATHI",
       "Sector": "Financial Services",
       "Microsector": "Wealth Management",
-      "Sector zone": "Leading",
+      "Sector zone": "Lagging",
       "Microsector zone": "Leading"
     },
     {
@@ -916,7 +916,7 @@
       "Symbol": "NUVAMA",
       "Sector": "Financial Services",
       "Microsector": "Wealth Management",
-      "Sector zone": "Leading",
+      "Sector zone": "Lagging",
       "Microsector zone": "Leading"
     },
     {
@@ -924,7 +924,7 @@
       "Symbol": "KPITTECH",
       "Sector": "IT",
       "Microsector": "ER&D & Product Engineering",
-      "Sector zone": "Leading",
+      "Sector zone": "Weakening",
       "Microsector zone": "Improving"
     },
     {
@@ -932,7 +932,7 @@
       "Symbol": "OFSS",
       "Sector": "IT",
       "Microsector": "ER&D & Product Engineering",
-      "Sector zone": "Leading",
+      "Sector zone": "Weakening",
       "Microsector zone": "Improving"
     },
     {
@@ -940,7 +940,7 @@
       "Symbol": "TATAELXSI",
       "Sector": "IT",
       "Microsector": "ER&D & Product Engineering",
-      "Sector zone": "Leading",
+      "Sector zone": "Weakening",
       "Microsector zone": "Improving"
     },
     {
@@ -948,7 +948,7 @@
       "Symbol": "SAGILITY",
       "Sector": "IT",
       "Microsector": "IT Services, Products & Hardware",
-      "Sector zone": "Leading",
+      "Sector zone": "Weakening",
       "Microsector zone": "Lagging"
     },
     {
@@ -956,7 +956,7 @@
       "Symbol": "COFORGE",
       "Sector": "IT",
       "Microsector": "IT Software & Consulting",
-      "Sector zone": "Leading",
+      "Sector zone": "Weakening",
       "Microsector zone": "Leading"
     },
     {
@@ -964,7 +964,7 @@
       "Symbol": "HCLTECH",
       "Sector": "IT",
       "Microsector": "IT Software & Consulting",
-      "Sector zone": "Leading",
+      "Sector zone": "Weakening",
       "Microsector zone": "Leading"
     },
     {
@@ -972,7 +972,7 @@
       "Symbol": "INFY",
       "Sector": "IT",
       "Microsector": "IT Software & Consulting",
-      "Sector zone": "Leading",
+      "Sector zone": "Weakening",
       "Microsector zone": "Leading"
     },
     {
@@ -980,7 +980,7 @@
       "Symbol": "LTM",
       "Sector": "IT",
       "Microsector": "IT Software & Consulting",
-      "Sector zone": "Leading",
+      "Sector zone": "Weakening",
       "Microsector zone": "Leading"
     },
     {
@@ -988,7 +988,7 @@
       "Symbol": "MPHASIS",
       "Sector": "IT",
       "Microsector": "IT Software & Consulting",
-      "Sector zone": "Leading",
+      "Sector zone": "Weakening",
       "Microsector zone": "Leading"
     },
     {
@@ -996,7 +996,7 @@
       "Symbol": "PERSISTENT",
       "Sector": "IT",
       "Microsector": "IT Software & Consulting",
-      "Sector zone": "Leading",
+      "Sector zone": "Weakening",
       "Microsector zone": "Leading"
     },
     {
@@ -1004,7 +1004,7 @@
       "Symbol": "TCS",
       "Sector": "IT",
       "Microsector": "IT Software & Consulting",
-      "Sector zone": "Leading",
+      "Sector zone": "Weakening",
       "Microsector zone": "Leading"
     },
     {
@@ -1012,7 +1012,7 @@
       "Symbol": "TECHM",
       "Sector": "IT",
       "Microsector": "IT Software & Consulting",
-      "Sector zone": "Leading",
+      "Sector zone": "Weakening",
       "Microsector zone": "Leading"
     },
     {
@@ -1020,7 +1020,7 @@
       "Symbol": "WIPRO",
       "Sector": "IT",
       "Microsector": "IT Software & Consulting",
-      "Sector zone": "Leading",
+      "Sector zone": "Weakening",
       "Microsector zone": "Leading"
     },
     {
@@ -1028,95 +1028,95 @@
       "Symbol": "BDL",
       "Sector": "Infrastructure",
       "Microsector": "Aerospace & Defense",
-      "Sector zone": "Lagging",
-      "Microsector zone": "Improving"
+      "Sector zone": "Leading",
+      "Microsector zone": "Leading"
     },
     {
       "Company": "Bharat Electronics",
       "Symbol": "BEL",
       "Sector": "Infrastructure",
       "Microsector": "Aerospace & Defense",
-      "Sector zone": "Lagging",
-      "Microsector zone": "Improving"
+      "Sector zone": "Leading",
+      "Microsector zone": "Leading"
     },
     {
       "Company": "Data Patterns",
       "Symbol": "DATAPATTNS",
       "Sector": "Infrastructure",
       "Microsector": "Aerospace & Defense",
-      "Sector zone": "Lagging",
-      "Microsector zone": "Improving"
+      "Sector zone": "Leading",
+      "Microsector zone": "Leading"
     },
     {
       "Company": "Hindustan Aeronautics",
       "Symbol": "HAL",
       "Sector": "Infrastructure",
       "Microsector": "Aerospace & Defense",
-      "Sector zone": "Lagging",
-      "Microsector zone": "Improving"
+      "Sector zone": "Leading",
+      "Microsector zone": "Leading"
     },
     {
       "Company": "Amber Enterprises India",
       "Symbol": "AMBER",
       "Sector": "Infrastructure",
       "Microsector": "Appliances & Consumer Electronics",
-      "Sector zone": "Lagging",
-      "Microsector zone": "Improving"
+      "Sector zone": "Leading",
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "Blue Star",
       "Symbol": "BLUESTARCO",
       "Sector": "Infrastructure",
       "Microsector": "Appliances & Consumer Electronics",
-      "Sector zone": "Lagging",
-      "Microsector zone": "Improving"
+      "Sector zone": "Leading",
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "Crompton Greaves Consumer Electricals",
       "Symbol": "CROMPTON",
       "Sector": "Infrastructure",
       "Microsector": "Appliances & Consumer Electronics",
-      "Sector zone": "Lagging",
-      "Microsector zone": "Improving"
+      "Sector zone": "Leading",
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "Dixon Technologies",
       "Symbol": "DIXON",
       "Sector": "Infrastructure",
       "Microsector": "Appliances & Consumer Electronics",
-      "Sector zone": "Lagging",
-      "Microsector zone": "Improving"
+      "Sector zone": "Leading",
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "Havells India",
       "Symbol": "HAVELLS",
       "Sector": "Infrastructure",
       "Microsector": "Appliances & Consumer Electronics",
-      "Sector zone": "Lagging",
-      "Microsector zone": "Improving"
+      "Sector zone": "Leading",
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "PG Electroplast",
       "Symbol": "PGEL",
       "Sector": "Infrastructure",
       "Microsector": "Appliances & Consumer Electronics",
-      "Sector zone": "Lagging",
-      "Microsector zone": "Improving"
+      "Sector zone": "Leading",
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "Voltas",
       "Symbol": "VOLTAS",
       "Sector": "Infrastructure",
       "Microsector": "Appliances & Consumer Electronics",
-      "Sector zone": "Lagging",
-      "Microsector zone": "Improving"
+      "Sector zone": "Leading",
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "APL Apollo Tubes",
       "Symbol": "APLAPOLLO",
       "Sector": "Infrastructure",
       "Microsector": "Cables, Pipes & Steel Products",
-      "Sector zone": "Lagging",
+      "Sector zone": "Leading",
       "Microsector zone": "Lagging"
     },
     {
@@ -1124,7 +1124,7 @@
       "Symbol": "ASTRAL",
       "Sector": "Infrastructure",
       "Microsector": "Cables, Pipes & Steel Products",
-      "Sector zone": "Lagging",
+      "Sector zone": "Leading",
       "Microsector zone": "Lagging"
     },
     {
@@ -1132,7 +1132,7 @@
       "Symbol": "KEI",
       "Sector": "Infrastructure",
       "Microsector": "Cables, Pipes & Steel Products",
-      "Sector zone": "Lagging",
+      "Sector zone": "Leading",
       "Microsector zone": "Lagging"
     },
     {
@@ -1140,7 +1140,7 @@
       "Symbol": "POLYCAB",
       "Sector": "Infrastructure",
       "Microsector": "Cables, Pipes & Steel Products",
-      "Sector zone": "Lagging",
+      "Sector zone": "Leading",
       "Microsector zone": "Lagging"
     },
     {
@@ -1148,7 +1148,7 @@
       "Symbol": "SUPREMEIND",
       "Sector": "Infrastructure",
       "Microsector": "Cables, Pipes & Steel Products",
-      "Sector zone": "Lagging",
+      "Sector zone": "Leading",
       "Microsector zone": "Lagging"
     },
     {
@@ -1156,7 +1156,7 @@
       "Symbol": "LT",
       "Sector": "Infrastructure",
       "Microsector": "Civil & Infra Construction",
-      "Sector zone": "Lagging",
+      "Sector zone": "Leading",
       "Microsector zone": "Lagging"
     },
     {
@@ -1164,7 +1164,7 @@
       "Symbol": "NBCC",
       "Sector": "Infrastructure",
       "Microsector": "Civil & Infra Construction",
-      "Sector zone": "Lagging",
+      "Sector zone": "Leading",
       "Microsector zone": "Lagging"
     },
     {
@@ -1172,7 +1172,7 @@
       "Symbol": "RVNL",
       "Sector": "Infrastructure",
       "Microsector": "Civil & Infra Construction",
-      "Sector zone": "Lagging",
+      "Sector zone": "Leading",
       "Microsector zone": "Lagging"
     },
     {
@@ -1180,7 +1180,7 @@
       "Symbol": "KAYNES",
       "Sector": "Infrastructure",
       "Microsector": "EMS & Industrial Electronics",
-      "Sector zone": "Lagging",
+      "Sector zone": "Leading",
       "Microsector zone": "Improving"
     },
     {
@@ -1188,7 +1188,7 @@
       "Symbol": "SYRMA",
       "Sector": "Infrastructure",
       "Microsector": "EMS & Industrial Electronics",
-      "Sector zone": "Lagging",
+      "Sector zone": "Leading",
       "Microsector zone": "Improving"
     },
     {
@@ -1196,7 +1196,7 @@
       "Symbol": "CUMMINSIND",
       "Sector": "Infrastructure",
       "Microsector": "Industrial Machinery & Consumables",
-      "Sector zone": "Lagging",
+      "Sector zone": "Leading",
       "Microsector zone": "Improving"
     },
     {
@@ -1204,7 +1204,7 @@
       "Symbol": "ADANIPORTS",
       "Sector": "Infrastructure",
       "Microsector": "Ports, Airports & Logistics",
-      "Sector zone": "Lagging",
+      "Sector zone": "Leading",
       "Microsector zone": "Lagging"
     },
     {
@@ -1212,7 +1212,7 @@
       "Symbol": "CONCOR",
       "Sector": "Infrastructure",
       "Microsector": "Ports, Airports & Logistics",
-      "Sector zone": "Lagging",
+      "Sector zone": "Leading",
       "Microsector zone": "Lagging"
     },
     {
@@ -1220,7 +1220,7 @@
       "Symbol": "DELHIVERY",
       "Sector": "Infrastructure",
       "Microsector": "Ports, Airports & Logistics",
-      "Sector zone": "Lagging",
+      "Sector zone": "Leading",
       "Microsector zone": "Lagging"
     },
     {
@@ -1228,7 +1228,7 @@
       "Symbol": "GMRAIRPORT",
       "Sector": "Infrastructure",
       "Microsector": "Ports, Airports & Logistics",
-      "Sector zone": "Lagging",
+      "Sector zone": "Leading",
       "Microsector zone": "Lagging"
     },
     {
@@ -1236,31 +1236,31 @@
       "Symbol": "COCHINSHIP",
       "Sector": "Infrastructure",
       "Microsector": "Shipbuilding & Railways",
-      "Sector zone": "Lagging",
-      "Microsector zone": "Lagging"
+      "Sector zone": "Leading",
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Mazagon Dock Shipbuilders",
       "Symbol": "MAZDOCK",
       "Sector": "Infrastructure",
       "Microsector": "Shipbuilding & Railways",
-      "Sector zone": "Lagging",
-      "Microsector zone": "Lagging"
+      "Sector zone": "Leading",
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Titagarh Rail Systems",
       "Symbol": "TITAGARH",
       "Sector": "Infrastructure",
       "Microsector": "Shipbuilding & Railways",
-      "Sector zone": "Lagging",
-      "Microsector zone": "Lagging"
+      "Sector zone": "Leading",
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Inox Wind",
       "Symbol": "INOXWIND",
       "Sector": "Infrastructure",
       "Microsector": "Solar & Wind Equipment",
-      "Sector zone": "Lagging",
+      "Sector zone": "Leading",
       "Microsector zone": "Lagging"
     },
     {
@@ -1268,7 +1268,7 @@
       "Symbol": "PREMIERENE",
       "Sector": "Infrastructure",
       "Microsector": "Solar & Wind Equipment",
-      "Sector zone": "Lagging",
+      "Sector zone": "Leading",
       "Microsector zone": "Lagging"
     },
     {
@@ -1276,7 +1276,7 @@
       "Symbol": "SUZLON",
       "Sector": "Infrastructure",
       "Microsector": "Solar & Wind Equipment",
-      "Sector zone": "Lagging",
+      "Sector zone": "Leading",
       "Microsector zone": "Lagging"
     },
     {
@@ -1284,7 +1284,7 @@
       "Symbol": "WAAREEENER",
       "Sector": "Infrastructure",
       "Microsector": "Solar & Wind Equipment",
-      "Sector zone": "Lagging",
+      "Sector zone": "Leading",
       "Microsector zone": "Lagging"
     },
     {
@@ -1292,7 +1292,7 @@
       "Symbol": "ABB",
       "Sector": "Infrastructure",
       "Microsector": "T&D & Heavy Electricals",
-      "Sector zone": "Lagging",
+      "Sector zone": "Leading",
       "Microsector zone": "Improving"
     },
     {
@@ -1300,7 +1300,7 @@
       "Symbol": "APARINDS",
       "Sector": "Infrastructure",
       "Microsector": "T&D & Heavy Electricals",
-      "Sector zone": "Lagging",
+      "Sector zone": "Leading",
       "Microsector zone": "Improving"
     },
     {
@@ -1308,7 +1308,7 @@
       "Symbol": "BHEL",
       "Sector": "Infrastructure",
       "Microsector": "T&D & Heavy Electricals",
-      "Sector zone": "Lagging",
+      "Sector zone": "Leading",
       "Microsector zone": "Improving"
     },
     {
@@ -1316,7 +1316,7 @@
       "Symbol": "CGPOWER",
       "Sector": "Infrastructure",
       "Microsector": "T&D & Heavy Electricals",
-      "Sector zone": "Lagging",
+      "Sector zone": "Leading",
       "Microsector zone": "Improving"
     },
     {
@@ -1324,7 +1324,7 @@
       "Symbol": "GVT&D",
       "Sector": "Infrastructure",
       "Microsector": "T&D & Heavy Electricals",
-      "Sector zone": "Lagging",
+      "Sector zone": "Leading",
       "Microsector zone": "Improving"
     },
     {
@@ -1332,7 +1332,7 @@
       "Symbol": "POWERINDIA",
       "Sector": "Infrastructure",
       "Microsector": "T&D & Heavy Electricals",
-      "Sector zone": "Lagging",
+      "Sector zone": "Leading",
       "Microsector zone": "Improving"
     },
     {
@@ -1340,7 +1340,7 @@
       "Symbol": "SIEMENS",
       "Sector": "Infrastructure",
       "Microsector": "T&D & Heavy Electricals",
-      "Sector zone": "Lagging",
+      "Sector zone": "Leading",
       "Microsector zone": "Improving"
     },
     {
@@ -1348,7 +1348,7 @@
       "Symbol": "ENRIN",
       "Sector": "Infrastructure",
       "Microsector": "T&D & Heavy Electricals",
-      "Sector zone": "Lagging",
+      "Sector zone": "Leading",
       "Microsector zone": "Improving"
     },
     {
@@ -1356,7 +1356,7 @@
       "Symbol": "BHARTIARTL",
       "Sector": "Infrastructure",
       "Microsector": "Telecom Services & Infra",
-      "Sector zone": "Lagging",
+      "Sector zone": "Leading",
       "Microsector zone": "Lagging"
     },
     {
@@ -1364,7 +1364,7 @@
       "Symbol": "INDUSTOWER",
       "Sector": "Infrastructure",
       "Microsector": "Telecom Services & Infra",
-      "Sector zone": "Lagging",
+      "Sector zone": "Leading",
       "Microsector zone": "Lagging"
     },
     {
@@ -1372,7 +1372,7 @@
       "Symbol": "IDEA",
       "Sector": "Infrastructure",
       "Microsector": "Telecom Services & Infra",
-      "Sector zone": "Lagging",
+      "Sector zone": "Leading",
       "Microsector zone": "Lagging"
     },
     {
@@ -1381,7 +1381,7 @@
       "Sector": "Metal",
       "Microsector": "Coal",
       "Sector zone": "Lagging",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "JSW Steel",
@@ -1445,7 +1445,7 @@
       "Sector": "Metal",
       "Microsector": "Non-Ferrous Metals",
       "Sector zone": "Lagging",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Hindustan Zinc",
@@ -1453,7 +1453,7 @@
       "Sector": "Metal",
       "Microsector": "Non-Ferrous Metals",
       "Sector zone": "Lagging",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "National Aluminium",
@@ -1461,7 +1461,7 @@
       "Sector": "Metal",
       "Microsector": "Non-Ferrous Metals",
       "Sector zone": "Lagging",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Bank of Baroda",
