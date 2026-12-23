@@ -16,6 +16,7 @@ import streamlit.components.v1 as components
 import yfinance as yf
 from pathlib import Path
 from fyers_master import build_fyers_classification
+from fyers_trend_regime import classify_di_regime, DI_REGIME_COLORS
 
 import hashlib
 import hmac
@@ -2281,6 +2282,23 @@ if active_page == "Main Dashboard":
                     overview_regime = "Range / weak trend"
                 else:
                     overview_regime = "Transition / mixed"
+            # Net DI slope over three daily candles; preserve the existing ADX/EMA
+            # regime as independent context. This is not a scanner entry signal.
+            overview_di_lookback = 3
+            overview_di_plus = overview_pdi.iloc[-1]
+            overview_di_minus = overview_mdi.iloc[-1]
+            overview_di_prev_plus = overview_pdi.iloc[-1 - overview_di_lookback]
+            overview_di_prev_minus = overview_mdi.iloc[-1 - overview_di_lookback]
+            overview_di_regime = classify_di_regime(
+                overview_di_plus, overview_di_minus,
+                overview_di_prev_plus, overview_di_prev_minus,
+            )
+            overview_di_gap = overview_di_plus - overview_di_minus
+            overview_di_plus_delta = overview_di_plus - overview_di_prev_plus
+            overview_di_minus_delta = overview_di_minus - overview_di_prev_minus
+            def _di_signed(value):
+                return f"{value:+.2f}" if np.isfinite(value) else "—"
+            overview_di_note = "Reversal warning · not confirmed" if overview_di_regime.endswith("weakening") else "Daily DMI (14,14) · 3-bar slope"
             # Return % is in percentage points; convert to decimal before annualizing.
             overview_vol = overview_rc["Return %"].rolling(20).std().iloc[-1] / 100 * np.sqrt(252)
             # Weekly EMA 200 distance is always measured for NIFTY 50, regardless of the selected regime instrument.
@@ -2366,11 +2384,16 @@ if active_page == "Main Dashboard":
                 weekly_ema_color = "#94a3b8"
                 weekly_ema_status = "Insufficient weekly history"
             regime_cols = st.columns([1.1, 0.8, 0.8, 1.15, 1.15])
-            regime_color = "#22c55e" if overview_regime == "Trending bullish" else "#ef4444" if overview_regime == "Trending bearish" else "#f59e0b"
+            regime_color = DI_REGIME_COLORS[overview_di_regime]
             regime_cols[0].markdown(
                 f'<div style="border:1px solid #343a46;border-radius:12px;padding:12px 14px;min-height:92px;">'
                 f'<div style="font-size:13px;color:#aeb6c2;margin-bottom:8px;">Market regime</div>'
-                f'<div style="font-size:clamp(16px,2.8vw,25px);line-height:1.25;font-weight:650;color:{regime_color};overflow-wrap:anywhere;">{overview_regime}</div>'
+                f'<div style="font-size:clamp(16px,2.8vw,25px);line-height:1.25;font-weight:650;color:{regime_color};overflow-wrap:anywhere;">{overview_di_regime}</div>'
+                f'<div style="font-size:11px;color:{regime_color};margin-top:4px;">{overview_di_note}</div>'
+                f'<div style="font-size:11px;color:#aeb6c2;margin-top:4px;"><span style="color:#22c55e;">+DI {fmt(overview_di_plus)} ({_di_signed(overview_di_plus_delta)})</span> · <span style="color:#ef4444;">−DI {fmt(overview_di_minus)} ({_di_signed(overview_di_minus_delta)})</span></div>'
+                f'<div style="font-size:11px;color:#aeb6c2;">DI gap {_di_signed(overview_di_gap)} · 3 daily bars</div>'
+                f'<div style="font-size:11px;color:#aeb6c2;margin-top:4px;">ADX/EMA context: {overview_regime}</div>'
+                f'<div style="font-size:10px;color:#94a3b8;">Latest daily source candle may be developing.</div>'
                 f'</div>',
                 unsafe_allow_html=True,
             )
