@@ -2293,6 +2293,13 @@ if active_page == "Main Dashboard":
                 overview_di_plus, overview_di_minus,
                 overview_di_prev_plus, overview_di_prev_minus,
             )
+            overview_adx_delta = overview_adx_value - overview_adx.iloc[-2]
+            overview_adx_slope = (
+                "unavailable" if not np.isfinite(overview_adx_delta)
+                else "rising" if overview_adx_delta > 0
+                else "falling" if overview_adx_delta < 0
+                else "flat"
+            )
             overview_di_gap = overview_di_plus - overview_di_minus
             overview_di_plus_delta = overview_di_plus - overview_di_prev_plus
             overview_di_minus_delta = overview_di_minus - overview_di_prev_minus
@@ -2384,22 +2391,17 @@ if active_page == "Main Dashboard":
                 weekly_ema_color = "#94a3b8"
                 weekly_ema_status = "Insufficient weekly history"
             regime_cols = st.columns([1.1, 0.8, 0.8, 1.15, 1.15])
-            regime_color = DI_REGIME_COLORS[overview_di_regime]
+            regime_color = "#22c55e" if overview_regime == "Trending bullish" else "#ef4444" if overview_regime == "Trending bearish" else "#f59e0b"
             regime_cols[0].markdown(
                 f'<div style="border:1px solid #343a46;border-radius:12px;padding:12px 14px;min-height:92px;">'
                 f'<div style="font-size:13px;color:#aeb6c2;margin-bottom:8px;">Market regime</div>'
-                f'<div style="font-size:clamp(16px,2.8vw,25px);line-height:1.25;font-weight:650;color:{regime_color};overflow-wrap:anywhere;">{overview_di_regime}</div>'
-                f'<div style="font-size:11px;color:{regime_color};margin-top:4px;">{overview_di_note}</div>'
-                f'<div style="font-size:11px;color:#aeb6c2;margin-top:4px;"><span style="color:#22c55e;">+DI {fmt(overview_di_plus)} ({_di_signed(overview_di_plus_delta)})</span> · <span style="color:#ef4444;">−DI {fmt(overview_di_minus)} ({_di_signed(overview_di_minus_delta)})</span></div>'
-                f'<div style="font-size:11px;color:#aeb6c2;">DI gap {_di_signed(overview_di_gap)} · 3 daily bars</div>'
-                f'<div style="font-size:11px;color:#aeb6c2;margin-top:4px;">ADX/EMA context: {overview_regime}</div>'
-                f'<div style="font-size:10px;color:#94a3b8;">Latest daily source candle may be developing.</div>'
+                f'<div style="font-size:clamp(16px,2.8vw,25px);line-height:1.25;font-weight:650;color:{regime_color};overflow-wrap:anywhere;">{overview_regime}</div>'
                 f'</div>',
                 unsafe_allow_html=True,
             )
             adx_color = "#22c55e" if pd.notna(overview_adx_value) and overview_adx_value >= 25 else "#f59e0b" if pd.notna(overview_adx_value) and overview_adx_value >= 20 else "#94a3b8"
             rsi_color = overview_rsi_color
-            regime_cols[1].markdown(f'<div style="border:1px solid #343a46;border-left:4px solid {adx_color};border-radius:12px;padding:12px 14px;min-height:92px;"><div style="font-size:13px;color:#aeb6c2;margin-bottom:8px;">ADX 14 · trend strength</div><div style="font-size:clamp(20px,2.8vw,27px);font-weight:700;color:{adx_color};">{fmt(overview_adx_value)}</div><div style="font-size:12px;color:#aeb6c2;">{ "Strong trend" if pd.notna(overview_adx_value) and overview_adx_value >= 25 else "Trend building" if pd.notna(overview_adx_value) and overview_adx_value >= 20 else "Weak trend" }</div></div>', unsafe_allow_html=True)
+            regime_cols[1].markdown(f'<div style="border:1px solid #343a46;border-left:4px solid {adx_color};border-radius:12px;padding:12px 14px;min-height:92px;"><div style="font-size:13px;color:#aeb6c2;margin-bottom:8px;">ADX 14 · trend strength</div><div style="font-size:clamp(20px,2.8vw,27px);font-weight:700;color:{adx_color};">{fmt(overview_adx_value)}</div><div style="font-size:12px;color:#aeb6c2;">{ "Strong trend" if pd.notna(overview_adx_value) and overview_adx_value >= 25 else "Trend building" if pd.notna(overview_adx_value) and overview_adx_value >= 20 else "Weak trend" }</div><div style="font-size:12px;font-weight:700;color:{DI_REGIME_COLORS[overview_di_regime]};margin-top:6px;">{overview_di_regime}</div><div style="font-size:11px;color:#aeb6c2;">ADX {overview_adx_slope} · {_di_signed(overview_adx_delta)} vs prior daily bar</div><div style="font-size:11px;color:#aeb6c2;"><span style="color:#22c55e;">+DI {fmt(overview_di_plus)} ({_di_signed(overview_di_plus_delta)})</span> · <span style="color:#ef4444;">−DI {fmt(overview_di_minus)} ({_di_signed(overview_di_minus_delta)})</span></div><div style="font-size:11px;color:#aeb6c2;">DI gap {_di_signed(overview_di_gap)} · 3 daily bars</div><div style="font-size:10px;color:{DI_REGIME_COLORS[overview_di_regime]};">{overview_di_note}</div><div style="font-size:10px;color:#94a3b8;">Latest daily source candle may be developing.</div></div>', unsafe_allow_html=True)
             regime_cols[2].markdown(f'<div style="border:1px solid #343a46;border-left:4px solid {rsi_color};border-radius:12px;padding:12px 14px;min-height:92px;"><div style="font-size:13px;color:#aeb6c2;margin-bottom:8px;">RSI 14 · momentum</div><div style="font-size:clamp(20px,2.8vw,27px);font-weight:700;color:{rsi_color};">{fmt(overview_rsi_value)}</div><div style="font-size:12px;color:{rsi_color};margin-top:3px;">{overview_rsi_zone}</div></div>', unsafe_allow_html=True)
             weekly_close_text = f"{weekly_nifty_close:,.2f}" if pd.notna(weekly_nifty_close) else "—"
             weekly_ema_text = f"{weekly_ema200:,.2f}" if pd.notna(weekly_ema200) else "—"
