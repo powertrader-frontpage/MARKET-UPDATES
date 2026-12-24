@@ -8,13 +8,13 @@ from fyers_adx_dmi_scanner import classify_universe
 @pytest.mark.parametrize("bull", [True, False])
 @pytest.mark.parametrize("sector_filter,micro_filter", [(False,False),(True,False),(False,True),(True,True)])
 def test_independent_optional_rotation_filters(bull,sector_filter,micro_filter):
-    n=5
+    n=3
     direction="Bullish" if bull else "Bearish"
     good="Leading" if bull else "Lagging"
     bad="Lagging" if bull else "Leading"
     values=pd.DataFrame({"ADX":[10.]*n+[22.],"+DI":[35. if bull else 20.]*(n+1),
                          "-DI":[20. if bull else 35.]*(n+1),"Close":[100.]*(n+1),
-                         "EMA 50":[90. if bull else 110.]*(n+1)})
+                         "EMA 20":[105. if bull else 95.]*(n+1),"EMA 50":[90. if bull else 110.]*(n+1)})
     for sz in (good,bad,None):
         for mz in (good,bad,None):
             expected=(not sector_filter or sz==good) and (not micro_filter or mz==good)

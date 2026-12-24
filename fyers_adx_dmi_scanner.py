@@ -250,7 +250,7 @@ def run_scan(master,sector_rows,micro_df,raw,app_id,token,tf,n,ema,segment,resum
             if candles.index[-1]!=reference[-1] or not reference.isin(candles.index).all():
                 raise ValueError("Stale or incomplete recent provider history")
             bars=aggregate_bars(candles,tf,now)
-            if bars.empty or bars.index[-1]!=bench.index[-1] or len(bars)<35 or (ema and len(bars)<50):
+            if bars.empty or bars.index[-1]!=bench.index[-1] or len(bars)<50:
                 raise ValueError("Insufficient or misaligned history")
             valid+=1
             for item in latest_signals(bars,now,n,ema,sz,mz,sector_filter,micro_filter):
@@ -281,12 +281,13 @@ def run_scan(master,sector_rows,micro_df,raw,app_id,token,tf,n,ema,segment,resum
 
 def render_adx_dmi_scanner(master,sector_rows,micro_df,raw,app_id,token):
     st.header("ADX–DMI Scanner")
-    st.caption("FYERS historical candle snapshots · ADX/DMI 14 · optional independent rotation filters · no minimum ADX threshold.")
+    st.caption("FYERS historical candle snapshots · DI length 21 · ADX smoothing 14 · ADX > 20 on crossover candle · mandatory EMA 20/50 alignment · optional independent rotation filters.")
     a,b,c=st.columns(3)
     tf=a.selectbox("Timeframe",list(FRAMES),index=2,key="fyers_dmi_tf")
-    n=b.selectbox("Consecutive prior candles",[3,4,5],index=2,key="fyers_dmi_n")
+    n=3
+    b.metric("Consecutive prior candles", n)
     segment=c.selectbox("Stock universe",["All stocks","F&O","Non-F&O"],key="fyers_dmi_segment")
-    ema=st.checkbox("Enable EMA 50 filter",value=False,key="fyers_dmi_ema")
+    ema=st.checkbox("Enable price vs EMA 50 filter",value=False,key="fyers_dmi_ema")
     zone_a,zone_b=st.columns(2)
     sector_filter=zone_a.checkbox("Enable sector zone filter",value=False,key="fyers_dmi_sector_filter")
     micro_filter=zone_b.checkbox("Enable microsector zone filter",value=False,key="fyers_dmi_micro_filter")
@@ -295,7 +296,7 @@ def render_adx_dmi_scanner(master,sector_rows,micro_df,raw,app_id,token):
     if not app_id or not token:
         st.warning("Connect FYERS before running the scanner.")
         return
-    signature=(tf,n,ema,segment,sector_filter,micro_filter)
+    signature=("di21-adx14-ema20-50-v1",tf,n,ema,segment,sector_filter,micro_filter)
     previous=st.session_state.get("fyers_dmi_result")
     prior_meta=previous[1][2] if previous and previous[0]==signature else {}
     can_resume=bool(prior_meta.get("Pending") and prior_meta.get("Checkpoint",{}).get("closed"))
@@ -341,7 +342,7 @@ def render_adx_dmi_scanner(master,sector_rows,micro_df,raw,app_id,token):
             css=data[name+" Zone"].map(lambda z: "background-color:"+palette[z]+";color:white" if z in palette else "")
             colors[name]=css
             colors[name+" Zone"]=css
-        return data.style.apply(lambda _: colors,axis=None).format({col:"{:.2f}" for col in ("ADX","+DI","-DI","Close","EMA 50")},na_rep="—")
+        return data.style.apply(lambda _: colors,axis=None).format({col:"{:.2f}" for col in ("ADX","+DI","-DI","Close","EMA 20","EMA 50")},na_rep="—")
     for state in ("Confirmed","Developing"):
         st.subheader(state)
         for direction in ("Bullish","Bearish"):
