@@ -9,32 +9,35 @@ FRAMES = {"30 min": 30, "1 hour": 60, "2 hours": 120, "4 hours": 240,
           "Daily": None, "Weekly": None}
 
 
-def indicators(bars, period=14):
-    """Use FYERS dashboard's existing EWM DMI/ADX convention (period 14)."""
+def indicators(bars, period=21, smoothing=14):
+    """DI length 21 and ADX smoothing 14, using the existing FYERS EWM convention."""
     high, low, close = (bars[c].astype(float) for c in ("High", "Low", "Close"))
     up, down = high.diff(), -low.diff()
     tr = pd.concat([high-low, (high-close.shift()).abs(), (low-close.shift()).abs()], axis=1).max(axis=1)
-    def smooth(s):
-        return s.ewm(alpha=1/period, adjust=False, min_periods=period).mean()
+    def smooth(s, length=period):
+        return s.ewm(alpha=1/length, adjust=False, min_periods=length).mean()
     atr = smooth(tr).replace(0, np.nan)
     plus = 100*smooth(pd.Series(np.where((up>down)&(up>0), up, 0.), index=bars.index))/atr
     minus = 100*smooth(pd.Series(np.where((down>up)&(down>0), down, 0.), index=bars.index))/atr
-    adx = smooth(100*(plus-minus).abs()/(plus+minus).replace(0, np.nan))
+    adx = smooth(100*(plus-minus).abs()/(plus+minus).replace(0, np.nan), smoothing)
     return pd.DataFrame({"ADX": adx, "+DI": plus, "-DI": minus, "Close": close,
+                         "EMA 20": close.ewm(span=20, adjust=False, min_periods=20).mean(),
                          "EMA 50": close.ewm(span=50, adjust=False, min_periods=50).mean()})
 
 
-def signals(values, lookback=5, ema=False, sector_zone="", micro_zone="",
+def signals(values, lookback=3, ema=False, sector_zone="", micro_zone="",
             sector_filter=True, micro_filter=True):
-    if lookback not in (3,4,5):
-        raise ValueError("lookback must be 3, 4 or 5")
+    if lookback != 3:
+        raise ValueError("lookback is fixed at 3 preceding candles")
     a, p, m = (values[c] for c in ("ADX","+DI","-DI"))
     valid = np.isfinite(values[["ADX","+DI","-DI","Close"]]).all(axis=1)
     rising = a > a.shift(1)
     def qualified(opposite, dominant, zones, bullish):
         prior = (valid & (a < opposite)).shift(1, fill_value=False)
         prior = prior.rolling(lookback, min_periods=lookback).sum().eq(lookback)
-        result = valid & prior & rising & (a > opposite) & (dominant > a) & (dominant > opposite)
+        result = valid & prior & rising & (a > 20) & (a > opposite) & (dominant > a) & (dominant > opposite)
+        aligned = (values["EMA 20"] > values["EMA 50"] if bullish else values["EMA 20"] < values["EMA 50"])
+        result &= aligned & np.isfinite(values[["EMA 20", "EMA 50"]]).all(axis=1)
         if (sector_filter and sector_zone not in zones) or (micro_filter and micro_zone not in zones):
             result &= False
         if ema:
@@ -86,7 +89,7 @@ def aggregate_bars(raw, timeframe, now):
 def latest_signals(bars, now, lookback, ema, sector, micro,
                    sector_filter=True, micro_filter=True):
     """Latest completed and latest developing bar only, never historical repeats."""
-    if len(bars) < 35:
+    if len(bars) < 50:
         return []
     vals = indicators(bars)
     flags = signals(vals, lookback, ema, sector, micro, sector_filter, micro_filter)
