@@ -193,7 +193,7 @@ def market_closed(now):
     return now.weekday()>=5 or now.hour*60+now.minute>=15*60+30 or now.hour*60+now.minute<9*60+15
 
 
-def run_scan(master,sector_rows,micro_df,raw,app_id,token,tf,n,ema,segment,resume=None,
+def run_scan(master,sector_rows,micro_df,raw,app_id,token,tf,ema,segment,resume=None,
              sector_filter=True,micro_filter=True):
     now=pd.Timestamp.now(tz=IST)
     daily=history_with_retry(app_id,token,"NSE:NIFTY50-INDEX","D")
@@ -227,7 +227,7 @@ def run_scan(master,sector_rows,micro_df,raw,app_id,token,tf,n,ema,segment,resum
     counts=Counter(item[1] for item in eligible)
     # Resume only a closed-market scan of the exact same universe and benchmark.
     # Developing bars can change; do not combine old developing signals with new ones.
-    checkpoint_key=(str(required_date),bench.index[-1].isoformat(),tuple(eligible),tf,n,ema,segment,sector_filter,micro_filter)
+    checkpoint_key=(str(required_date),bench.index[-1].isoformat(),tuple(eligible),tf,ema,segment,sector_filter,micro_filter)
     rows,failed=[],[]
     processed,valid=0,0
     if (resume and market_closed(now) and resume.get("key")==checkpoint_key
@@ -253,7 +253,7 @@ def run_scan(master,sector_rows,micro_df,raw,app_id,token,tf,n,ema,segment,resum
             if bars.empty or bars.index[-1]!=bench.index[-1] or len(bars)<50:
                 raise ValueError("Insufficient or misaligned history")
             valid+=1
-            for item in latest_signals(bars,now,n,ema,sz,mz,sector_filter,micro_filter):
+            for item in latest_signals(bars,now,ema,sz,mz,sector_filter,micro_filter):
                 rows.append({"Stock":ticker,"Provider symbol":resolved,"Segment":member,
                              "Sector":sector,"Sector Zone":sz,"Microsector":micro,
                              "Microsector Zone":mz,**item})
@@ -281,22 +281,20 @@ def run_scan(master,sector_rows,micro_df,raw,app_id,token,tf,n,ema,segment,resum
 
 def render_adx_dmi_scanner(master,sector_rows,micro_df,raw,app_id,token):
     st.header("ADX–DMI Scanner")
-    st.caption("FYERS historical candle snapshots · DI length 21 · ADX smoothing 14 · ADX > 20 on crossover candle · mandatory EMA 20/50 alignment · optional independent rotation filters.")
-    a,b,c=st.columns(3)
+    st.caption("FYERS historical candle snapshots · DI length 21 · ADX smoothing 14 · ADX crosses above 20 (previous ADX ≤ 20, current ADX > 20) · mandatory EMA 20/50 alignment · optional independent rotation filters.")
+    a,c=st.columns(2)
     tf=a.selectbox("Timeframe",list(FRAMES),index=2,key="fyers_dmi_tf")
-    n=3
-    b.metric("Consecutive prior candles", n)
     segment=c.selectbox("Stock universe",["All stocks","F&O","Non-F&O"],key="fyers_dmi_segment")
     ema=st.checkbox("Enable price vs EMA 50 filter",value=False,key="fyers_dmi_ema")
     zone_a,zone_b=st.columns(2)
     sector_filter=zone_a.checkbox("Enable sector zone filter",value=False,key="fyers_dmi_sector_filter")
     micro_filter=zone_b.checkbox("Enable microsector zone filter",value=False,key="fyers_dmi_micro_filter")
     st.caption("Enabled filters require Leading/Improving for bullish and Weakening/Lagging for bearish. Disabled filters do not exclude stocks; available zones remain visible.")
-    st.caption("Rising ADX compares the previous candle. Confirmed and developing signals are separate. Developing values may change before close.")
+    st.caption("Only a fresh ADX crossover above 20 qualifies; no DI crossover or consecutive-candle filter. Confirmed and developing signals are separate. Developing values may change before close.")
     if not app_id or not token:
         st.warning("Connect FYERS before running the scanner.")
         return
-    signature=("di21-adx14-ema20-50-v1",tf,n,ema,segment,sector_filter,micro_filter)
+    signature=("di21-adx14-cross20-v2",tf,ema,segment,sector_filter,micro_filter)
     previous=st.session_state.get("fyers_dmi_result")
     prior_meta=previous[1][2] if previous and previous[0]==signature else {}
     can_resume=bool(prior_meta.get("Pending") and prior_meta.get("Checkpoint",{}).get("closed"))
@@ -305,7 +303,7 @@ def render_adx_dmi_scanner(master,sector_rows,micro_df,raw,app_id,token):
     if scan or resume:
         st.session_state.pop("fyers_dmi_result",None)
         try:
-            st.session_state["fyers_dmi_result"]=(signature,run_scan(master,sector_rows,micro_df,raw,app_id,token,tf,n,ema,segment,prior_meta.get("Checkpoint") if resume else None,sector_filter,micro_filter))
+            st.session_state["fyers_dmi_result"]=(signature,run_scan(master,sector_rows,micro_df,raw,app_id,token,tf,ema,segment,prior_meta.get("Checkpoint") if resume else None,sector_filter,micro_filter))
         except Exception as exc:
             if resume:
                 st.session_state["fyers_dmi_result"]=previous

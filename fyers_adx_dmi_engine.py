@@ -25,17 +25,15 @@ def indicators(bars, period=21, smoothing=14):
                          "EMA 50": close.ewm(span=50, adjust=False, min_periods=50).mean()})
 
 
-def signals(values, lookback=3, ema=False, sector_zone="", micro_zone="",
+def signals(values, ema=False, sector_zone="", micro_zone="",
             sector_filter=True, micro_filter=True):
-    if lookback != 3:
-        raise ValueError("lookback is fixed at 3 preceding candles")
     a, p, m = (values[c] for c in ("ADX","+DI","-DI"))
     valid = np.isfinite(values[["ADX","+DI","-DI","Close"]]).all(axis=1)
-    rising = a > a.shift(1)
+    previous_adx = a.shift(1)
+    # Fresh crossover of the horizontal ADX level; no opposite-DI crossover or streak.
+    cross = np.isfinite(previous_adx) & (previous_adx <= 20) & (a > 20)
     def qualified(opposite, dominant, zones, bullish):
-        prior = (valid & (a < opposite)).shift(1, fill_value=False)
-        prior = prior.rolling(lookback, min_periods=lookback).sum().eq(lookback)
-        result = valid & prior & rising & (a > 20) & (a > opposite) & (dominant > a) & (dominant > opposite)
+        result = valid & cross & (dominant > a) & (dominant > opposite)
         aligned = (values["EMA 20"] > values["EMA 50"] if bullish else values["EMA 20"] < values["EMA 50"])
         result &= aligned & np.isfinite(values[["EMA 20", "EMA 50"]]).all(axis=1)
         if (sector_filter and sector_zone not in zones) or (micro_filter and micro_zone not in zones):
@@ -86,13 +84,13 @@ def aggregate_bars(raw, timeframe, now):
     return out
 
 
-def latest_signals(bars, now, lookback, ema, sector, micro,
+def latest_signals(bars, now, ema, sector, micro,
                    sector_filter=True, micro_filter=True):
     """Latest completed and latest developing bar only, never historical repeats."""
     if len(bars) < 50:
         return []
     vals = indicators(bars)
-    flags = signals(vals, lookback, ema, sector, micro, sector_filter, micro_filter)
+    flags = signals(vals, ema, sector, micro, sector_filter, micro_filter)
     closed = bars["End"] <= now
     indexes = []
     if closed.any():
