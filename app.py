@@ -2747,7 +2747,16 @@ if active_page == "FYERS Universe – Relative Strength":
 
     render_fyers_rs_screener()
 
-if active_page in ("Sector Rotation", "Microsector Rotation", "RSI + ADX Scanner", "ADX–DMI Scanner") or (active_page == "Main Dashboard" and load_rotation_analytics):
+if active_page == "ADX–DMI Scanner":
+    from fyers_adx_dmi_scanner import render_adx_dmi_controls
+
+    _dmi_settings = render_adx_dmi_controls()
+
+if (active_page in ("Sector Rotation", "Microsector Rotation", "RSI + ADX Scanner")
+        or (active_page == "ADX–DMI Scanner" and (
+            st.session_state.get("fyers_dmi_sector_filter", False)
+            or st.session_state.get("fyers_dmi_micro_filter", False)))
+        or (active_page == "Main Dashboard" and load_rotation_analytics)):
     if active_page != "Main Dashboard":
         _rotation_base, _rotation_error = get_main_index_history(INDEXES["NIFTY 50"], period, "1d", "NSE:NIFTY50-INDEX")
         market_data = {"NIFTY 50": _rotation_base}
@@ -3158,7 +3167,8 @@ if active_page in ("Sector Rotation", "Microsector Rotation", "RSI + ADX Scanner
             else:
                 st.warning("No sector index series were returned by the public source. No values have been substituted.")
 
-    if active_page != "Sector Rotation":
+    if (active_page != "Sector Rotation" and (active_page != "ADX–DMI Scanner"
+            or st.session_state.get("fyers_dmi_micro_filter", False))):
         with (st.container() if _show_rotation_details else nullcontext()):
             if _show_rotation_details:
                 st.markdown("""<div style="font-size:clamp(24px,3vw,34px);font-weight:850;background:linear-gradient(90deg,#a78bfa,#ec4899);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Micro Sector Rotation</div>""", unsafe_allow_html=True)
@@ -4575,6 +4585,7 @@ if active_page == "ADX–DMI Scanner":
         locals().get("micro_raw", pd.DataFrame()),
         fyers_config[0] if fyers_config else "",
         st.session_state.get("fyers_access_token", ""),
+        settings=_dmi_settings,
     )
 
 if active_page == "1-Hour Strength Screener":

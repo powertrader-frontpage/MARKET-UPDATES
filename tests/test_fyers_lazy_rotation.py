@@ -136,3 +136,35 @@ def test_fyers_screener_and_snapshot_imports_are_not_global():
         alias.name for n in TREE.body if isinstance(n, ast.Import) for alias in n.names
     }
     assert not {"fyers_relative_strength_weinstein", "ranking_snapshot"} & root_imports
+
+
+def test_dmi_disabled_zones_skip_rotation_downloads():
+    env = _market_fixture("ADX–DMI Scanner")
+    env["st"].session_state.update(fyers_dmi_sector_filter=False,
+                                   fyers_dmi_micro_filter=False)
+    exec(HANDLER, env)
+    env["get_main_index_history"].assert_not_called()
+    env["get_history"].assert_not_called()
+    env["_shared_adjusted_daily_download"].assert_not_called()
+    env["_weekly_200_download"].assert_not_called()
+
+
+def test_dmi_sector_only_skips_micro_download():
+    env = _market_fixture("ADX–DMI Scanner")
+    env["st"].session_state.update(fyers_dmi_sector_filter=True,
+                                   fyers_dmi_micro_filter=False)
+    exec(HANDLER, env)
+    env["get_main_index_history"].assert_called_once()
+    assert env["get_history"].call_count == 2
+    env["_shared_adjusted_daily_download"].assert_not_called()
+    env["_weekly_200_download"].assert_not_called()
+
+
+def test_dmi_controls_render_before_rotation():
+    control_index, = [i for i, node in enumerate(TREE.body)
+                      if isinstance(node, ast.If)
+                      and ast.unparse(node.test) == "active_page == 'ADX–DMI Scanner'"
+                      and any(isinstance(n, ast.ImportFrom) and
+                              any(a.name == "render_adx_dmi_controls" for a in n.names)
+                              for n in node.body)]
+    assert control_index < TREE.body.index(ROTATION)

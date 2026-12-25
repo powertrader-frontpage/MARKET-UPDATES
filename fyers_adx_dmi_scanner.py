@@ -204,7 +204,7 @@ def run_scan(master,sector_rows,micro_df,raw,app_id,token,tf,ema,segment,resume=
     required_date=completed.index[-1].date()
     if now.weekday()<5 and now.hour*60+now.minute>=15*60+45 and required_date!=now.date():
         raise ValueError("Current completed benchmark session unavailable (or exchange holiday)")
-    sectors,micros=fresh_zones(master,sector_rows,micro_df,raw,required_date)
+    sectors,micros=fresh_zones(master,sector_rows,micro_df,raw,required_date) if (sector_filter or micro_filter) else ({},{})
     if (sector_filter and not sectors) or (micro_filter and not micros):
         raise ValueError("Fresh context for an enabled rotation filter is unavailable")
     fo=None
@@ -275,11 +275,11 @@ def run_scan(master,sector_rows,micro_df,raw,app_id,token,tf,ema,segment,resume=
     return pd.DataFrame(rows),failed,{**universe,"Eligible":len(eligible),"Attempted":attempted,
                                     "Processed":processed,"Valid":valid,"Pending":len(eligible)-processed,
                                     "Rate limited":limited,"Scan time":finished.isoformat(),
-                                    "Zone minimum session":str(required_date),
+                                    "Zone minimum session":str(required_date) if (sector_filter or micro_filter) else "Not requested",
                                     "Benchmark candle":bench.index[-1].isoformat(),"Checkpoint":checkpoint}
 
 
-def render_adx_dmi_scanner(master,sector_rows,micro_df,raw,app_id,token):
+def render_adx_dmi_controls():
     st.header("ADX–DMI Scanner")
     st.caption("FYERS historical candle snapshots · Wilder RMA (SMA-seeded) · DI length 21 · ADX smoothing 14 · R2 fresh ADX colour transition · dominant DI > ADX · default EMA 20/50 alignment · optional independent rotation filters.")
     a,c=st.columns(2)
@@ -289,9 +289,14 @@ def render_adx_dmi_scanner(master,sector_rows,micro_df,raw,app_id,token):
     zone_a,zone_b=st.columns(2)
     sector_filter=zone_a.checkbox("Enable sector zone filter",value=False,key="fyers_dmi_sector_filter")
     micro_filter=zone_b.checkbox("Enable microsector zone filter",value=False,key="fyers_dmi_micro_filter")
-    st.caption("Enabled filters require Leading/Improving for bullish and Weakening/Lagging for bearish. Disabled filters do not exclude stocks; available zones remain visible.")
+    st.caption("Enabled filters require Leading/Improving for bullish and Weakening/Lagging for bearish. Disabled filters do not exclude stocks. Rotation data is loaded only when required; unloaded zones are shown as unavailable.")
     st.caption("Bullish: light green/orange → dark green, +DI > -DI and ADX. Bearish: light red/orange → dark red, -DI > +DI and ADX. Both require ADX > 20 and rising. Only confirmed candles qualify.")
     st.caption("Intraday strategy: next-week ATM PE/CE; exit on first confirmed colour change or 15:25 IST, whichever is earlier. No overnight holding. Entry screener only: no position tracking, orders or automatic exits.")
+    return tf, ema, segment, sector_filter, micro_filter
+
+
+def render_adx_dmi_scanner(master,sector_rows,micro_df,raw,app_id,token,settings=None):
+    tf, ema, segment, sector_filter, micro_filter = settings if settings is not None else render_adx_dmi_controls()
     if not app_id or not token:
         st.warning("Connect FYERS before running the scanner.")
         return
