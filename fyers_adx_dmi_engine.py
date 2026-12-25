@@ -53,24 +53,43 @@ def indicators(bars, period=21, smoothing=14):
                          "EMA 20": close.ewm(span=20, adjust=False, min_periods=20).mean(),
                          "EMA 50": close.ewm(span=50, adjust=False, min_periods=50).mean()})
 
-def signals(values, ema=False, sector_zone="", micro_zone="",
+def adx_colours(values):
+    """ADX colour states; unknown warm-up states never trigger."""
+    a, p, m = (values[c] for c in ("ADX", "+DI", "-DI"))
+    valid = np.isfinite(values[["ADX", "+DI", "-DI"]]).all(axis=1)
+    rising = a > a.shift(1)
+    colour = pd.Series("Unknown", index=values.index, dtype=object)
+    colour.loc[valid & (a <= 20)] = "Orange"
+    trend = valid & np.isfinite(a.shift(1)) & (a > 20)
+    colour.loc[trend & (p >= m) & rising] = "Dark green"
+    colour.loc[trend & (p >= m) & ~rising] = "Light green"
+    colour.loc[trend & (m > p) & rising] = "Dark red"
+    colour.loc[trend & (m > p) & ~rising] = "Light red"
+    return colour
+
+
+def signals(values, ema=True, sector_zone="", micro_zone="",
             sector_filter=True, micro_filter=True):
-    a, p, m = (values[c] for c in ("ADX","+DI","-DI"))
-    valid = np.isfinite(values[["ADX","+DI","-DI","Close"]]).all(axis=1)
-    previous_adx = a.shift(1)
-    # Fresh crossover of the horizontal ADX level; no opposite-DI crossover or streak.
-    cross = np.isfinite(previous_adx) & (previous_adx <= 20) & (a > 20)
+    """R2 colour transition, dominant DI > ADX, default EMA 20/50 alignment."""
+    a, p, m = (values[c] for c in ("ADX", "+DI", "-DI"))
+    valid = np.isfinite(values[["ADX", "+DI", "-DI", "Close"]]).all(axis=1)
+    colour = adx_colours(values)
+    previous = colour.shift(1)
+
     def qualified(opposite, dominant, zones, bullish):
-        result = valid & cross & (dominant > a) & (dominant > opposite)
-        aligned = (values["EMA 20"] > values["EMA 50"] if bullish else values["EMA 20"] < values["EMA 50"])
-        result &= aligned & np.isfinite(values[["EMA 20", "EMA 50"]]).all(axis=1)
+        dark = "Dark green" if bullish else "Dark red"
+        light = "Light green" if bullish else "Light red"
+        result = valid & (colour == dark) & previous.isin([light, "Orange"])
+        result &= (a > 20) & (a > a.shift(1)) & (dominant > a) & (dominant > opposite)
+        if ema:
+            aligned = (values["EMA 20"] > values["EMA 50"] if bullish else values["EMA 20"] < values["EMA 50"])
+            result &= aligned & np.isfinite(values[["EMA 20", "EMA 50"]]).all(axis=1)
         if (sector_filter and sector_zone not in zones) or (micro_filter and micro_zone not in zones):
             result &= False
-        if ema:
-            result &= (values["Close"] > values["EMA 50"] if bullish else values["Close"] < values["EMA 50"])
         return result.fillna(False)
-    return pd.DataFrame({"Bullish": qualified(m,p,BULL_ZONES,True),
-                         "Bearish": qualified(p,m,BEAR_ZONES,False)})
+
+    return pd.DataFrame({"Bullish": qualified(m, p, BULL_ZONES, True),
+                         "Bearish": qualified(p, m, BEAR_ZONES, False)})
 
 
 def aggregate_bars(raw, timeframe, now):
@@ -114,7 +133,7 @@ def aggregate_bars(raw, timeframe, now):
 
 def latest_signals(bars, now, ema, sector, micro,
                    sector_filter=True, micro_filter=True):
-    """Latest completed and latest developing bar only, never historical repeats."""
+    """Latest completed candle only; no developing signals."""
     if len(bars) < 50:
         return []
     vals = indicators(bars)
@@ -123,15 +142,19 @@ def latest_signals(bars, now, ema, sector, micro,
     indexes = []
     if closed.any():
         indexes.append((bars.index[closed][-1], "Confirmed"))
-    if not closed.iloc[-1]:
-        indexes.append((bars.index[-1], "Developing"))
+    colours = adx_colours(vals)
     result = []
     for stamp, state in indexes:
+        end = bars.loc[stamp, "End"]
+        if (stamp.hour or stamp.minute) and end.hour * 60 + end.minute >= 15 * 60 + 25:
+            continue
         for direction in ("Bullish","Bearish"):
             if flags.loc[stamp,direction]:
                 item = vals.loc[stamp].to_dict()
                 previous = vals.shift(1).loc[stamp]
-                item.update({"Previous ADX": previous["ADX"], "Previous +DI": previous["+DI"],
+                item.update({"ADX Colour": colours.loc[stamp],
+                             "Previous ADX Colour": colours.shift(1).loc[stamp],
+                             "Previous ADX": previous["ADX"], "Previous +DI": previous["+DI"],
                              "Previous -DI": previous["-DI"],
                              "Candle Open": bars.loc[stamp,"Open"],
                              "Candle High": bars.loc[stamp,"High"],

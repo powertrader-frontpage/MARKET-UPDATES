@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
 import pytest
-from fyers_adx_dmi_engine import signals, aggregate_bars, indicators, wilder_rma, latest_signals
+from fyers_adx_dmi_engine import signals, aggregate_bars, indicators, wilder_rma, latest_signals, adx_colours
 
 
 def fixture(adx=(19.,22.), bull=True, opposite=25.):
@@ -13,16 +13,16 @@ def fixture(adx=(19.,22.), bull=True, opposite=25.):
 
 @pytest.mark.parametrize("bull",[True,False])
 @pytest.mark.parametrize("opposite",[15.,25.])
-def test_fresh_level_cross_without_di_cross_or_streak(bull,opposite):
-    f=fixture(bull=bull,opposite=opposite)
+def test_fresh_orange_and_light_to_dark(bull,opposite):
     direction="Bullish" if bull else "Bearish"
     zones=("Leading","Improving") if bull else ("Lagging","Weakening")
+    for adx in ((19.,22.),(27.,24.,26.),(25.,25.,26.)):
+        f=fixture(adx,bull,opposite)
+        assert signals(f,True,*zones)[direction].iloc[-1]
+        assert not signals(f,True,zones[0],"Unknown")[direction].iloc[-1]
+    f=fixture(bull=bull,opposite=opposite)
+    f.loc[1,"Close"]=f.loc[1,"EMA 50"]
     assert signals(f,True,*zones)[direction].iloc[-1]
-    assert not signals(f.iloc[1:],False,*zones)[direction].iloc[-1]
-    assert not signals(f,False,zones[0],"Unknown")[direction].iloc[-1]
-    f.loc[1,"EMA 50"]=100
-    assert not signals(f,True,*zones)[direction].iloc[-1]
-    assert signals(f,False,*zones)[direction].iloc[-1]
 
 
 @pytest.mark.parametrize("bull",[True,False])
@@ -30,18 +30,20 @@ def test_fresh_level_cross_without_di_cross_or_streak(bull,opposite):
     ((19.,20.),False),((20.,21.),True),((19.,21.),True),
     ((21.,22.),False),((22.,19.),False),((19.,19.9),False),
     ((np.nan,22.),False),((19.,np.inf),False),
+    ((21.,22.,23.),False),((25.,23.,24.),True),
+    ((25.,25.,26.),True),((25.,23.,23.),False),
 ])
-def test_level_boundary_and_no_repeated_qualification(bull,adx,expected):
+def test_colour_boundary_and_no_repeated_qualification(bull,adx,expected):
     direction="Bullish" if bull else "Bearish"
     assert bool(signals(fixture(adx,bull),sector_filter=False,micro_filter=False)[direction].iloc[-1])==expected
 
 
 @pytest.mark.parametrize("bull",[True,False])
-def test_dominance_and_ema_still_mandatory(bull):
+def test_dominance_and_default_ema(bull):
     direction="Bullish" if bull else "Bearish"
     dominant="+DI" if bull else "-DI"
-    def qualifies(f):
-        return bool(signals(f,sector_filter=False,micro_filter=False)[direction].iloc[-1])
+    def qualifies(f,ema=True):
+        return bool(signals(f,ema,sector_filter=False,micro_filter=False)[direction].iloc[-1])
     assert qualifies(fixture(bull=bull))
     for di in (22.,25.,21.):
         f=fixture(bull=bull)
@@ -51,11 +53,19 @@ def test_dominance_and_ema_still_mandatory(bull):
         f=fixture(bull=bull)
         f.loc[1,"EMA 20"]=bad
         assert not qualifies(f)
+        assert qualifies(f,False)
 
 
-def test_recross_needs_only_previous_adx_at_or_below_20():
-    f=fixture((19.,22.,23.,19.,22.))
-    assert signals(f,False,"Leading","Improving").Bullish.tolist()==[False,True,False,False,True]
+def test_dark_repeats_and_genuine_light_reset():
+    f=fixture((19.,22.,23.,22.,24.,25.,19.,22.))
+    assert signals(f,True,"Leading","Improving").Bullish.tolist()==[False,True,False,False,True,False,False,True]
+
+
+def test_opposite_colour_is_not_a_qualifying_transition():
+    f=fixture((28.,25.,26.),True,15.)
+    f.loc[:1,["+DI","-DI"]]=[15.,35.]
+    assert adx_colours(f).tolist()==["Unknown","Light red","Dark green"]
+    assert not signals(f,True,"Leading","Improving").Bullish.iloc[-1]
 
 
 def test_session_aligned_two_hour_bars():
@@ -138,3 +148,6 @@ def test_qualified_result_contains_previous_values_and_exact_candle(monkeypatch)
     assert item["Candle"]==idx[-1].isoformat()
     assert item["Candle end"]==bars.End.iloc[-1].isoformat()
     assert item["History bars"]==50
+    assert item["Previous ADX Colour"]=="Orange"
+    assert item["ADX Colour"]=="Dark green"
+    assert latest_signals(bars,bars.End.iloc[-1]-pd.Timedelta(minutes=1),True,None,None,False,False)==[]

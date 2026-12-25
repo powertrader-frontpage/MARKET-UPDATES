@@ -227,7 +227,7 @@ def run_scan(master,sector_rows,micro_df,raw,app_id,token,tf,ema,segment,resume=
     counts=Counter(item[1] for item in eligible)
     # Resume only a closed-market scan of the exact same universe and benchmark.
     # Developing bars can change; do not combine old developing signals with new ones.
-    checkpoint_key=("wilder-rma-v3",str(required_date),bench.index[-1].isoformat(),tuple(eligible),tf,ema,segment,sector_filter,micro_filter)
+    checkpoint_key=("r2-colour-transition-v1",str(required_date),bench.index[-1].isoformat(),tuple(eligible),tf,ema,segment,sector_filter,micro_filter)
     rows,failed=[],[]
     processed,valid=0,0
     if (resume and market_closed(now) and resume.get("key")==checkpoint_key
@@ -281,20 +281,21 @@ def run_scan(master,sector_rows,micro_df,raw,app_id,token,tf,ema,segment,resume=
 
 def render_adx_dmi_scanner(master,sector_rows,micro_df,raw,app_id,token):
     st.header("ADX–DMI Scanner")
-    st.caption("FYERS historical candle snapshots · Wilder RMA (SMA-seeded) · DI length 21 · ADX smoothing 14 · ADX crosses above 20 (previous ADX ≤ 20, current ADX > 20) · mandatory EMA 20/50 alignment · optional independent rotation filters.")
+    st.caption("FYERS historical candle snapshots · Wilder RMA (SMA-seeded) · DI length 21 · ADX smoothing 14 · R2 fresh ADX colour transition · dominant DI > ADX · default EMA 20/50 alignment · optional independent rotation filters.")
     a,c=st.columns(2)
-    tf=a.selectbox("Timeframe",list(FRAMES),index=2,key="fyers_dmi_tf")
+    tf=a.selectbox("Timeframe",list(FRAMES),index=1,key="fyers_dmi_r2_tf")
     segment=c.selectbox("Stock universe",["All stocks","F&O","Non-F&O"],key="fyers_dmi_segment")
-    ema=st.checkbox("Enable price vs EMA 50 filter",value=False,key="fyers_dmi_ema")
+    ema=st.checkbox("Require EMA 20/50 alignment",value=True,key="fyers_dmi_r2_ema")
     zone_a,zone_b=st.columns(2)
     sector_filter=zone_a.checkbox("Enable sector zone filter",value=False,key="fyers_dmi_sector_filter")
     micro_filter=zone_b.checkbox("Enable microsector zone filter",value=False,key="fyers_dmi_micro_filter")
     st.caption("Enabled filters require Leading/Improving for bullish and Weakening/Lagging for bearish. Disabled filters do not exclude stocks; available zones remain visible.")
-    st.caption("Only a fresh ADX crossover above 20 qualifies; no DI crossover or consecutive-candle filter. Confirmed and developing signals are separate. Developing values may change before close.")
+    st.caption("Bullish: light green/orange → dark green, +DI > -DI and ADX. Bearish: light red/orange → dark red, -DI > +DI and ADX. Both require ADX > 20 and rising. Only confirmed candles qualify.")
+    st.caption("Intraday strategy: next-week ATM PE/CE; exit on first confirmed colour change or 15:25 IST, whichever is earlier. No overnight holding. Entry screener only: no position tracking, orders or automatic exits.")
     if not app_id or not token:
         st.warning("Connect FYERS before running the scanner.")
         return
-    signature=("di21-adx14-cross20-wilder-v3",tf,ema,segment,sector_filter,micro_filter)
+    signature=("di21-adx14-r2-colour-v1",tf,ema,segment,sector_filter,micro_filter)
     previous=st.session_state.get("fyers_dmi_result")
     prior_meta=previous[1][2] if previous and previous[0]==signature else {}
     can_resume=bool(prior_meta.get("Pending") and prior_meta.get("Checkpoint",{}).get("closed"))
@@ -340,17 +341,23 @@ def render_adx_dmi_scanner(master,sector_rows,micro_df,raw,app_id,token):
             css=data[name+" Zone"].map(lambda z: "background-color:"+palette[z]+";color:white" if z in palette else "")
             colors[name]=css
             colors[name+" Zone"]=css
+        adx_palette={"Dark green":"#166534","Light green":"#86efac","Dark red":"#8b0000","Light red":"#fca5a5","Orange":"#f59e0b"}
+        for name in ("ADX Colour","Previous ADX Colour"):
+            colors[name]=data[name].map(lambda z: "background-color:"+adx_palette[z]+";color:"+("white" if z.startswith("Dark") else "#111827") if z in adx_palette else "")
         return data.style.apply(lambda _: colors,axis=None).format({col:"{:.2f}" for col in ("ADX","+DI","-DI","Close","EMA 20","EMA 50","Previous ADX","Previous +DI","Previous -DI","Candle Open","Candle High","Candle Low")},na_rep="—")
-    for state in ("Confirmed","Developing"):
+    for state in ("Confirmed",):
         st.subheader(state)
         for direction in ("Bullish","Bearish"):
             subset=frame.loc[(frame.Status==state)&(frame.Signal==direction)].sort_values(["ADX","Stock"],ascending=[False,True]) if not frame.empty else frame
             st.write(f"{direction}: {len(subset)}"+(" (partial coverage)" if partial else ""))
             if not subset.empty:
-                # Keep crossover evidence next to current ADX; raw precision remains in CSV.
+                # Keep colour-transition evidence next to current ADX; raw precision remains in CSV.
                 cols=list(subset.columns)
                 cols.remove("Previous ADX")
                 cols.insert(cols.index("ADX")+1,"Previous ADX")
+                for name in ("Previous ADX Colour","ADX Colour"):
+                    cols.remove(name)
+                    cols.insert(cols.index("Previous ADX")+1,name)
                 subset=subset.loc[:,cols]
                 st.dataframe(style(subset),use_container_width=True,hide_index=True)
                 st.download_button("Download "+state+" "+direction+" CSV",subset.to_csv(index=False).encode("utf-8-sig"),
