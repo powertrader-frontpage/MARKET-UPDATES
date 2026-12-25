@@ -227,7 +227,7 @@ def run_scan(master,sector_rows,micro_df,raw,app_id,token,tf,ema,segment,resume=
     counts=Counter(item[1] for item in eligible)
     # Resume only a closed-market scan of the exact same universe and benchmark.
     # Developing bars can change; do not combine old developing signals with new ones.
-    checkpoint_key=(str(required_date),bench.index[-1].isoformat(),tuple(eligible),tf,ema,segment,sector_filter,micro_filter)
+    checkpoint_key=("wilder-rma-v3",str(required_date),bench.index[-1].isoformat(),tuple(eligible),tf,ema,segment,sector_filter,micro_filter)
     rows,failed=[],[]
     processed,valid=0,0
     if (resume and market_closed(now) and resume.get("key")==checkpoint_key
@@ -254,7 +254,7 @@ def run_scan(master,sector_rows,micro_df,raw,app_id,token,tf,ema,segment,resume=
                 raise ValueError("Insufficient or misaligned history")
             valid+=1
             for item in latest_signals(bars,now,ema,sz,mz,sector_filter,micro_filter):
-                rows.append({"Stock":ticker,"Provider symbol":resolved,"Segment":member,
+                rows.append({"Stock":ticker,"Provider symbol":resolved,"Segment":member,"Timeframe":tf,
                              "Sector":sector,"Sector Zone":sz,"Microsector":micro,
                              "Microsector Zone":mz,**item})
         except RateLimited as exc:
@@ -281,7 +281,7 @@ def run_scan(master,sector_rows,micro_df,raw,app_id,token,tf,ema,segment,resume=
 
 def render_adx_dmi_scanner(master,sector_rows,micro_df,raw,app_id,token):
     st.header("ADX–DMI Scanner")
-    st.caption("FYERS historical candle snapshots · DI length 21 · ADX smoothing 14 · ADX crosses above 20 (previous ADX ≤ 20, current ADX > 20) · mandatory EMA 20/50 alignment · optional independent rotation filters.")
+    st.caption("FYERS historical candle snapshots · Wilder RMA (SMA-seeded) · DI length 21 · ADX smoothing 14 · ADX crosses above 20 (previous ADX ≤ 20, current ADX > 20) · mandatory EMA 20/50 alignment · optional independent rotation filters.")
     a,c=st.columns(2)
     tf=a.selectbox("Timeframe",list(FRAMES),index=2,key="fyers_dmi_tf")
     segment=c.selectbox("Stock universe",["All stocks","F&O","Non-F&O"],key="fyers_dmi_segment")
@@ -294,7 +294,7 @@ def render_adx_dmi_scanner(master,sector_rows,micro_df,raw,app_id,token):
     if not app_id or not token:
         st.warning("Connect FYERS before running the scanner.")
         return
-    signature=("di21-adx14-cross20-v2",tf,ema,segment,sector_filter,micro_filter)
+    signature=("di21-adx14-cross20-wilder-v3",tf,ema,segment,sector_filter,micro_filter)
     previous=st.session_state.get("fyers_dmi_result")
     prior_meta=previous[1][2] if previous and previous[0]==signature else {}
     can_resume=bool(prior_meta.get("Pending") and prior_meta.get("Checkpoint",{}).get("closed"))
@@ -340,13 +340,18 @@ def render_adx_dmi_scanner(master,sector_rows,micro_df,raw,app_id,token):
             css=data[name+" Zone"].map(lambda z: "background-color:"+palette[z]+";color:white" if z in palette else "")
             colors[name]=css
             colors[name+" Zone"]=css
-        return data.style.apply(lambda _: colors,axis=None).format({col:"{:.2f}" for col in ("ADX","+DI","-DI","Close","EMA 20","EMA 50")},na_rep="—")
+        return data.style.apply(lambda _: colors,axis=None).format({col:"{:.2f}" for col in ("ADX","+DI","-DI","Close","EMA 20","EMA 50","Previous ADX","Previous +DI","Previous -DI","Candle Open","Candle High","Candle Low")},na_rep="—")
     for state in ("Confirmed","Developing"):
         st.subheader(state)
         for direction in ("Bullish","Bearish"):
             subset=frame.loc[(frame.Status==state)&(frame.Signal==direction)].sort_values(["ADX","Stock"],ascending=[False,True]) if not frame.empty else frame
             st.write(f"{direction}: {len(subset)}"+(" (partial coverage)" if partial else ""))
             if not subset.empty:
+                # Keep crossover evidence next to current ADX; raw precision remains in CSV.
+                cols=list(subset.columns)
+                cols.remove("Previous ADX")
+                cols.insert(cols.index("ADX")+1,"Previous ADX")
+                subset=subset.loc[:,cols]
                 st.dataframe(style(subset),use_container_width=True,hide_index=True)
                 st.download_button("Download "+state+" "+direction+" CSV",subset.to_csv(index=False).encode("utf-8-sig"),
                                    f"fyers_dmi_{state.lower()}_{direction.lower()}.csv","text/csv",key="dmi_"+state+direction)

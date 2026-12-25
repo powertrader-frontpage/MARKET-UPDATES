@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
 import pytest
-from fyers_adx_dmi_engine import signals, aggregate_bars, indicators
+from fyers_adx_dmi_engine import signals, aggregate_bars, indicators, wilder_rma, latest_signals
 
 
 def fixture(adx=(19.,22.), bull=True, opposite=25.):
@@ -83,8 +83,58 @@ def test_independent_di_and_adx_lengths():
     close=pd.Series(100+np.arange(100)*.1+np.sin(np.arange(100)/2),index=idx)
     f=pd.DataFrame({"High":close+1,"Low":close-1,"Close":close})
     v=indicators(f)
-    assert v["+DI"].iloc[:20].isna().all()
-    assert v["ADX"].iloc[:33].isna().all()
-    dx=100*(v["+DI"]-v["-DI"]).abs()/(v["+DI"]+v["-DI"]).replace(0,np.nan)
-    pd.testing.assert_series_equal(v["ADX"],dx.ewm(alpha=1/14,adjust=False,min_periods=14).mean(),check_names=False)
+    assert v["+DI"].iloc[:21].isna().all()
+    assert np.isfinite(v["+DI"].iloc[21])
+    assert v["ADX"].iloc[:34].isna().all()
+    assert np.isfinite(v["ADX"].iloc[34])
+    dx=100*(v["+DI"]-v["-DI"]).abs()/(v["+DI"]+v["-DI"]).mask((v["+DI"]+v["-DI"])==0,1.)
+    assert v["ADX"].iloc[34] == pytest.approx(dx.iloc[21:35].mean())
+    assert v["ADX"].iloc[35] == pytest.approx((13*v["ADX"].iloc[34]+dx.iloc[35])/14)
     pd.testing.assert_series_equal(v["EMA 20"],close.ewm(span=20,adjust=False,min_periods=20).mean(),check_names=False)
+
+
+
+def test_wilder_seed_and_recursion_known_numbers():
+    f=pd.Series([np.nan,2.,4.,8.,2.])
+    actual=wilder_rma(f,2)
+    np.testing.assert_allclose(actual,[np.nan,np.nan,3.,5.5,3.75],equal_nan=True)
+
+
+def test_directional_movement_manual_ohlc_reference():
+    f=pd.DataFrame({"High":[10.,12.,11.,13.,12.],
+                    "Low":[8.,9.,7.,8.,6.],
+                    "Close":[9.,11.,8.,12.,7.]})
+    v=indicators(f,period=2,smoothing=2)
+    assert v["+DI"].iloc[:2].isna().all()
+    assert v["ADX"].iloc[:3].isna().all()
+    np.testing.assert_allclose(v["+DI"].iloc[2:],[100/3.5,150/4.25,75/5.125])
+    np.testing.assert_allclose(v["-DI"].iloc[2:],[100/3.5,50/4.25,125/5.125])
+    np.testing.assert_allclose(v["ADX"].iloc[3:],[25.,25.])
+
+
+def test_zero_directional_movement_with_positive_true_range():
+    f=pd.DataFrame({"High":[101.]*6,"Low":[99.]*6,"Close":[100.]*6})
+    v=indicators(f,period=2,smoothing=2)
+    assert (v["+DI"].iloc[2:]==0).all()
+    assert (v["-DI"].iloc[2:]==0).all()
+    assert (v["ADX"].iloc[3:]==0).all()
+
+
+def test_qualified_result_contains_previous_values_and_exact_candle(monkeypatch):
+    idx=pd.date_range("2026-12-01",periods=50,tz="Asia/Kolkata")
+    bars=pd.DataFrame({"Open":100.,"High":102.,"Low":99.,"Close":101.,
+                       "Volume":1.,"End":idx+pd.Timedelta(hours=15,minutes=30)},index=idx)
+    values=fixture(tuple([19.]*49+[22.]))
+    values.index=idx
+    monkeypatch.setattr("fyers_adx_dmi_engine.indicators",lambda b:values)
+    result=latest_signals(bars,bars.End.iloc[-1],False,None,None,False,False)
+    assert len(result)==1
+    item=result[0]
+    assert item["Previous ADX"]==19.
+    assert item["Previous +DI"]==35.
+    assert item["Previous -DI"]==25.
+    assert item["ADX"]==22.
+    assert item["Status"]=="Confirmed"
+    assert item["Candle"]==idx[-1].isoformat()
+    assert item["Candle end"]==bars.End.iloc[-1].isoformat()
+    assert item["History bars"]==50
