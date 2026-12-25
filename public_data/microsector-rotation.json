@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
   "dataset": "microsector-rotation",
-  "generated_at": "2026-12-24T22:55:50.224957+05:30",
+  "generated_at": "2026-12-25T22:49:57.884994+05:30",
   "timezone": "Asia/Kolkata",
   "source": "Canonical Market Intelligence Terminal",
   "record_count": 54,
-  "content_sha256": "4d74ae9468f442a716b483e7a5c54a760f624274532d040adcd89c09926accf6",
+  "content_sha256": "d9e16b896dc1954f497ca4d74a5d15facf6aa41d82a1ff73ba25db5aa0c5db61",
   "metadata": {
     "universe": "221 canonical F&O stocks",
     "stocks": 221,
@@ -199,7 +199,7 @@
       "Microsector": "Insurance",
       "Sector": "Financial Services",
       "Zone": "Lagging",
-      "Weekly relative strength (pp)": -0.8402487316
+      "Weekly relative strength (pp)": -0.387457369
     },
     {
       "Microsector": "Investment & Holding Companies",
