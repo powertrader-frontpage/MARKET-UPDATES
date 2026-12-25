@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
   "dataset": "sector-rotation",
-  "generated_at": "2026-12-24T22:55:47.836524+05:30",
+  "generated_at": "2026-12-25T22:49:55.262068+05:30",
   "timezone": "Asia/Kolkata",
   "source": "Canonical Market Intelligence Terminal",
   "record_count": 11,
-  "content_sha256": "78cbc3bd61e9a92d639f3895242a48f517cab4a324eefa2d4f1795bf67f201a9",
+  "content_sha256": "c923a92d9ed2321fefdef706bf08c433c782fbb92c472c68bc4e94f5c0ba1260",
   "metadata": {
     "universe": "221 canonical F&O stocks",
     "stocks": 221,
@@ -18,7 +18,7 @@
     {
       "Sector": "Auto",
       "Zone": "Leading",
-      "Weekly relative strength (pp)": 0.3233971503
+      "Weekly relative strength (pp)": 0.3233971531
     },
     {
       "Sector": "Consumption",
@@ -28,27 +28,27 @@
     {
       "Sector": "Energy",
       "Zone": "Lagging",
-      "Weekly relative strength (pp)": 0.5029804163
+      "Weekly relative strength (pp)": 0.5029804255
     },
     {
       "Sector": "FMCG",
       "Zone": "Lagging",
-      "Weekly relative strength (pp)": -1.7092720481
+      "Weekly relative strength (pp)": -1.7092720405
     },
     {
       "Sector": "Financial Services",
       "Zone": "Leading",
-      "Weekly relative strength (pp)": 0.6920862455
+      "Weekly relative strength (pp)": 0.4181845208
     },
     {
       "Sector": "IT",
       "Zone": "Lagging",
-      "Weekly relative strength (pp)": -1.2490174319
+      "Weekly relative strength (pp)": -1.2490174318
     },
     {
       "Sector": "Infrastructure",
       "Zone": "Lagging",
-      "Weekly relative strength (pp)": -1.108817595
+      "Weekly relative strength (pp)": -1.1088175982
     },
     {
       "Sector": "Metal",
@@ -63,7 +63,7 @@
     {
       "Sector": "Pharma",
       "Zone": "Leading",
-      "Weekly relative strength (pp)": 1.9582919984
+      "Weekly relative strength (pp)": 1.9582919712
     },
     {
       "Sector": "Realty",
