@@ -12,6 +12,9 @@ from rsi_adx_strength_scanner import _ohlcv_for_symbol
 
 HISTORY_URL = "https://api-t1.fyers.in/data/history"
 FNO_URL = "https://nsearchives.nseindia.com/content/fo/fo_mktlots.csv"
+# Max 100 history request starts/minute, leaving headroom under the
+# published Standard Data API limit of 200/minute for other requests.
+HISTORY_REQUEST_INTERVAL = 0.6
 
 
 class RateLimited(Exception):
@@ -27,6 +30,22 @@ def retry_delay(response):
         return 60
 
 
+def reusable_daily_history(saved, now, resolution):
+    """Reuse only complete, authenticated-session daily snapshots outside trading.
+    A new session or a missing final candle always forces a provider request.
+    """
+    if resolution != "D" or not saved or saved[1].empty or not market_closed(now):
+        return False
+    if regular_session_day(now) and now.hour * 60 + now.minute >= 15 * 60 + 30:
+        target = now.date()
+    else:
+        target = previous_regular_session(now)
+    settled = pd.Timestamp(target, tz=IST) + pd.Timedelta(hours=15, minutes=45)
+    return (saved[1].index[-1].date() == target
+            and settled <= saved[0] <= now
+            and now - saved[0] <= pd.Timedelta(days=7))
+
+
 def history(app_id, token, symbol, resolution):
     """Session-local incremental cache; never use expired data on a failed request."""
     now = pd.Timestamp.now(tz=IST)
@@ -40,8 +59,11 @@ def history(app_id, token, symbol, resolution):
     cache = st.session_state["dmi_history_cache"]
     key = (symbol,resolution)
     saved = cache.get(key)
-    if saved and now-saved[0] < pd.Timedelta(seconds=90):
-        return saved[1].copy()
+    if saved and (now-saved[0] < pd.Timedelta(seconds=90)
+                  or reusable_daily_history(saved, now, resolution)):
+        # Preserve the same rolling history window as a fresh provider request.
+        cutoff = (now-pd.Timedelta(days=days)).date()
+        return saved[1].loc[saved[1].index.date >= cutoff].copy()
     start = (now-pd.Timedelta(days=days)).date()
     if saved and not saved[1].empty:
         last = saved[1].index[-1]
@@ -53,8 +75,8 @@ def history(app_id, token, symbol, resolution):
         saved = None
     # Enforce conservative pacing on actual HTTP calls, not cache hits.
     elapsed = time.monotonic()-st.session_state.get("dmi_last_request",0.)
-    if elapsed < 1.5:
-        time.sleep(1.5-elapsed)
+    if elapsed < HISTORY_REQUEST_INTERVAL:
+        time.sleep(HISTORY_REQUEST_INTERVAL-elapsed)
     st.session_state["dmi_last_request"] = time.monotonic()
     response = requests.get(HISTORY_URL, params={
         "symbol":symbol,"resolution":resolution,"date_format":"1",
@@ -317,6 +339,7 @@ def render_adx_dmi_controls():
     sector_filter=zone_a.checkbox("Enable sector zone filter",value=False,key="fyers_dmi_sector_filter")
     micro_filter=zone_b.checkbox("Enable microsector zone filter",value=False,key="fyers_dmi_micro_filter")
     st.caption("Enabled filters require Leading/Improving for bullish and Weakening/Lagging for bearish. Disabled filters do not exclude stocks. Rotation data is loaded only when required; unloaded zones are shown as unavailable.")
+    st.caption("Daily history is reused within the authenticated session when the market is closed and the latest settled candle is verified. Initial scans still fetch each stock from FYERS.")
     st.caption("Bullish: light green/orange → dark green, +DI > -DI and ADX. Bearish: light red/orange → dark red, -DI > +DI and ADX. Both require ADX > 20 and rising. Only confirmed candles qualify.")
     st.caption("Intraday strategy: next-week ATM PE/CE; exit on first confirmed colour change or 15:25 IST, whichever is earlier. No overnight holding. Entry screener only: no position tracking, orders or automatic exits.")
     return tf, ema, segment, sector_filter, micro_filter

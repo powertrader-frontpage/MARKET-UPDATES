@@ -51,3 +51,25 @@ def test_christmas_previous_regular_session():
     monday=pd.Timestamp("2026-12-28 13:50",tz="Asia/Kolkata")
     assert regular_session_day(monday)
     assert expected_intraday(monday)==pd.Timestamp("2026-12-28 13:45",tz="Asia/Kolkata")
+
+
+@pytest.mark.parametrize("now,stamp,last,resolution,expected",[
+    ("2026-12-25 14:00","2026-12-24 16:00","2026-12-24","D",True),
+    ("2026-12-25 14:00","2026-12-25 13:00","2026-12-24","D",True),
+    ("2026-12-28 08:00","2026-12-25 13:00","2026-12-24","D",True),
+    ("2026-12-28 10:00","2026-12-25 13:00","2026-12-24","D",False),
+    ("2026-12-28 16:00","2026-12-25 13:00","2026-12-24","D",False),
+    ("2026-12-25 14:00","2026-12-24 15:35","2026-12-24","D",False),
+    ("2026-12-25 14:00","2026-12-25 13:00","2026-12-23","D",False),
+    ("2026-12-25 14:00","2026-12-25 13:00","2026-12-24","30",False),
+])
+def test_reuse_only_settled_daily_history(now,stamp,last,resolution,expected):
+    from fyers_adx_dmi_scanner import reusable_daily_history
+    ts=lambda value: pd.Timestamp(value,tz="Asia/Kolkata")
+    frame=pd.DataFrame({"Close":[100.]},index=[ts(last)])
+    assert bool(reusable_daily_history((ts(stamp),frame),ts(now),resolution))==expected
+
+
+def test_history_request_pacing_leaves_standard_limit_headroom():
+    from fyers_adx_dmi_scanner import HISTORY_REQUEST_INTERVAL
+    assert 0.6 <= HISTORY_REQUEST_INTERVAL <= 1.0
