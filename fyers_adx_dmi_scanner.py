@@ -151,10 +151,33 @@ def fresh_zones(master, sector_rows, micro_df, raw, required_date):
     return sectors,micros
 
 
+# Regular-session holidays from NSE CMTR/71775, CMTR/72260 and CMTR/78111.
+# Review annually and on supplementary circulars. Special sessions are not
+# covered by the normal 09:15-15:30 intraday scanner.
+NSE_REGULAR_HOLIDAYS = frozenset("""
+2026-01-15 2026-01-26 2026-03-03 2026-03-26 2026-03-31
+2026-04-03 2026-04-14 2026-05-01 2026-05-28 2026-06-26
+2026-09-14 2026-10-02 2026-10-20 2026-11-10 2026-11-24 2026-12-25
+2027-01-26 2027-03-10 2027-03-22 2027-03-26 2027-04-14
+2027-04-15 2027-04-19 2027-05-17 2027-06-16 2027-10-29
+""".split())
+
+
+def regular_session_day(now):
+    return now.weekday() < 5 and str(now.date()) not in NSE_REGULAR_HOLIDAYS
+
+
+def previous_regular_session(now):
+    day = now.normalize() - pd.Timedelta(days=1)
+    while not regular_session_day(day):
+        day -= pd.Timedelta(days=1)
+    return day.date()
+
+
 def expected_intraday(now):
     start=now.normalize()+pd.Timedelta(hours=9,minutes=15)
     end=now.normalize()+pd.Timedelta(hours=15,minutes=30)
-    if now.weekday()>=5 or now<start:
+    if not regular_session_day(now) or now<start:
         return None
     minutes=min((now-start).total_seconds()/60,374)
     return start+pd.Timedelta(minutes=int(minutes//30)*30)
@@ -190,19 +213,23 @@ def classify_universe(master,sectors,micros,fo,segment,sector_filter=True,micro_
 
 
 def market_closed(now):
-    return now.weekday()>=5 or now.hour*60+now.minute>=15*60+30 or now.hour*60+now.minute<9*60+15
+    return not regular_session_day(now) or now.hour*60+now.minute>=15*60+30 or now.hour*60+now.minute<9*60+15
 
 
 def run_scan(master,sector_rows,micro_df,raw,app_id,token,tf,ema,segment,resume=None,
              sector_filter=True,micro_filter=True):
     now=pd.Timestamp.now(tz=IST)
+    if not regular_session_day(now) and tf not in ("Daily", "Weekly"):
+        raise ValueError("NSE regular market closed today. Select Daily or Weekly for historical screening.")
     daily=history_with_retry(app_id,token,"NSE:NIFTY50-INDEX","D")
     completed=aggregate_bars(daily,"Daily",now)
     completed=completed.loc[completed.End<=now]
     if completed.empty:
         raise ValueError("No completed benchmark session")
     required_date=completed.index[-1].date()
-    if now.weekday()<5 and now.hour*60+now.minute>=15*60+45 and required_date!=now.date():
+    if not regular_session_day(now) and required_date < previous_regular_session(now):
+        raise ValueError("Latest completed regular NSE session unavailable")
+    if regular_session_day(now) and now.hour*60+now.minute>=15*60+45 and required_date!=now.date():
         raise ValueError("Current completed benchmark session unavailable (or exchange holiday)")
     sectors,micros=fresh_zones(master,sector_rows,micro_df,raw,required_date) if (sector_filter or micro_filter) else ({},{})
     if (sector_filter and not sectors) or (micro_filter and not micros):
@@ -300,6 +327,8 @@ def render_adx_dmi_scanner(master,sector_rows,micro_df,raw,app_id,token,settings
     if not app_id or not token:
         st.warning("Connect FYERS before running the scanner.")
         return
+    if not regular_session_day(pd.Timestamp.now(tz=IST)):
+        st.info("NSE regular market closed today. Daily/Weekly scans use historical completed candles; intraday entries are unavailable.")
     signature=("di21-adx14-r2-colour-v1",tf,ema,segment,sector_filter,micro_filter)
     previous=st.session_state.get("fyers_dmi_result")
     prior_meta=previous[1][2] if previous and previous[0]==signature else {}
@@ -327,7 +356,7 @@ def render_adx_dmi_scanner(master,sector_rows,micro_df,raw,app_id,token,settings
     if age>pd.Timedelta(minutes=5) and not (meta["Checkpoint"].get("closed") and market_closed(now) and pd.Timestamp(meta["Scan time"]).date()==now.date()):
         st.warning("Snapshot expired. Refresh before using signals.")
         return
-    st.caption("FYERS snapshot, not continuous streaming · "+meta["Scan time"]+" · zone session: "+meta["Zone minimum session"])
+    st.caption("FYERS snapshot, not continuous streaming · "+meta["Scan time"]+" · benchmark candle: "+meta["Benchmark candle"]+" · zone session: "+meta["Zone minimum session"])
     st.caption(f"FYERS master: {meta['Master']} · F&O: {meta['Master F&O']} · Non-F&O: {meta['Master Non-F&O']} · membership unknown: {meta['Membership unknown']}")
     st.write(f"Selected universe {meta['Segment total']} · zone mismatch {meta['Zone excluded']} · zone unavailable {meta['Zone unavailable']} · eligible {meta['Eligible']}")
     st.write(f"Attempted {meta['Attempted']} · successfully scanned {meta['Valid']} · failed {len(failed)} · pending {meta['Pending']}")

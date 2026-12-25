@@ -33,3 +33,21 @@ def test_rate_limit_bounded():
             history_with_retry("x")
         assert fetch.call_count==3
         assert sleep.call_count==2
+
+
+@pytest.mark.parametrize("date",["2026-12-25","2026-12-26","2027-01-26"])
+def test_regular_market_closed_on_holiday_or_weekend(date):
+    from fyers_adx_dmi_scanner import regular_session_day, expected_intraday, market_closed
+    now=pd.Timestamp(date+" 13:50",tz="Asia/Kolkata")
+    assert not regular_session_day(now)
+    assert market_closed(now)
+    assert expected_intraday(now) is None
+
+
+def test_christmas_previous_regular_session():
+    from fyers_adx_dmi_scanner import previous_regular_session, regular_session_day, expected_intraday
+    now=pd.Timestamp("2026-12-25 13:50",tz="Asia/Kolkata")
+    assert str(previous_regular_session(now))=="2026-12-24"
+    monday=pd.Timestamp("2026-12-28 13:50",tz="Asia/Kolkata")
+    assert regular_session_day(monday)
+    assert expected_intraday(monday)==pd.Timestamp("2026-12-28 13:45",tz="Asia/Kolkata")
