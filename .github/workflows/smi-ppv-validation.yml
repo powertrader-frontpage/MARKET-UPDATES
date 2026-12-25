@@ -3,11 +3,14 @@ on:
   push:
     branches:
       - phase1-fyers-main-dashboard-data
+      - phase1-fyers-performance-optimized
     paths:
       - 'smi_ppv_engine.py'
       - 'smi_ppv_screener.py'
       - 'pages/SMI_PPV_Screener.py'
       - 'tests/test_smi_ppv_screener.py'
+      - '.github/workflows/smi-ppv-validation.yml'
+      - '.github/workflows/publish-smi-ppv-results.yml'
 jobs:
   validate:
     runs-on: ubuntu-latest
@@ -18,4 +21,4 @@ jobs:
           python-version: '3.11'
       - run: python -m pip install numpy pandas streamlit yfinance pytest
       - run: python -m py_compile smi_ppv_engine.py smi_ppv_screener.py pages/SMI_PPV_Screener.py
-      - run: pytest -q tests/test_smi_ppv_screener.py
+      - run: python -m pytest -q tests/test_smi_ppv_screener.py
