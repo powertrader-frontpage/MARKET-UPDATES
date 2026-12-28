@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
   "dataset": "fresh-breakdown",
-  "generated_at": "2026-12-25T22:51:14.551913+05:30",
+  "generated_at": "2026-12-29T02:31:51.763398+05:30",
   "timezone": "Asia/Kolkata",
   "source": "Canonical Market Intelligence Terminal",
   "record_count": 4,
-  "content_sha256": "f08dc493e5ab1e54e39fed1f84ea01ae4c5b9c23254666f1a1ee0cf992f2d2fe",
+  "content_sha256": "25fe323521365fc0c3646c53ad9e14e891b90ab8f956694f8d68c34780f402c3",
   "metadata": {
     "universe": "221 canonical F&O stocks",
     "qualifying_stocks": 4,
@@ -60,7 +60,7 @@
       "Microsector": "Cables, Pipes & Steel Products",
       "Microsector zone": "Lagging",
       "Price": 1132.0,
-      "EMA 20": 1218.9337744602,
+      "EMA 20": 1218.9337744571,
       "Volume ratio": 2.888043733,
       "Relative strength vs NIFTY 500 (pp)": -7.6598229884,
       "Prior 20D low": 1151.0999755859,
