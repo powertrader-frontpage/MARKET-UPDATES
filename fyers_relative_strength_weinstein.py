@@ -12,6 +12,7 @@ import streamlit as st
 import yfinance as yf
 
 from fyers_master import load_fyers_master
+from fyers_rs_provider_symbols import provider_symbol, provider_tickers
 
 
 STAGE_1 = "Stage 1 · Base"
@@ -61,10 +62,11 @@ def _daily_ohlc(tickers, fyers_app_id="", fyers_access_token=""):
     close_parts, high_parts, low_parts, volume_parts = [], [], [], []
     adjustment_factors = {}
     yahoo_adjusted_close = {}
+    provider_for = provider_tickers(tickers)
     for start in range(0, len(tickers), 80):
         batch = list(tickers[start:start + 80])
         raw = yf.download(
-            tickers=batch, period="2y", interval="1d", auto_adjust=False,
+            tickers=[provider_for[ticker] for ticker in batch], period="2y", interval="1d", auto_adjust=False,
             group_by="ticker", threads=False, progress=False, timeout=25,
         )
         if raw is None or raw.empty:
@@ -72,12 +74,13 @@ def _daily_ohlc(tickers, fyers_app_id="", fyers_access_token=""):
         level0 = set(map(str, raw.columns.get_level_values(0))) if isinstance(raw.columns, pd.MultiIndex) else set()
         level1 = set(map(str, raw.columns.get_level_values(1))) if isinstance(raw.columns, pd.MultiIndex) else set()
         for ticker in batch:
+            feed_ticker = provider_for[ticker]
             try:
                 if isinstance(raw.columns, pd.MultiIndex):
-                    if ticker in level0:
-                        part = raw[ticker]
-                    elif ticker in level1:
-                        part = raw.xs(ticker, axis=1, level=1)
+                    if feed_ticker in level0:
+                        part = raw[feed_ticker]
+                    elif feed_ticker in level1:
+                        part = raw.xs(feed_ticker, axis=1, level=1)
                     else:
                         continue
                 elif len(batch) == 1:
@@ -131,7 +134,7 @@ def _daily_ohlc(tickers, fyers_app_id="", fyers_access_token=""):
                   (today - timedelta(days=365), today)]
         for ticker in selected:
             attempted += 1
-            symbol = "NSE:" + str(ticker).removesuffix(".NS") + "-EQ"
+            symbol = "NSE:" + provider_for[ticker].removesuffix(".NS") + "-EQ"
             try:
                 chunks = []
                 for range_from, range_to in ranges:
@@ -183,7 +186,7 @@ def _daily_ohlc(tickers, fyers_app_id="", fyers_access_token=""):
                 adjusted = adjusted.apply(pd.to_numeric, errors="coerce").dropna(subset=["Close", "High", "Low", "Volume"])
                 if len(adjusted) < 180:
                     raise ValueError("FYERS returned insufficient daily history")
-                state["frames"][ticker] = adjusted
+                state["frames"][provider_for[ticker]] = adjusted
                 refreshed += 1
             except Exception as exc:
                 detail = str(exc).replace(chr(10), " ")[:180]
@@ -201,8 +204,9 @@ def _daily_ohlc(tickers, fyers_app_id="", fyers_access_token=""):
         state["last_success"] = int(state.get("last_success", 0)) + refreshed
 
     # Overlay only fully fetched and price-validated FYERS histories; otherwise Yahoo remains intact.
-    for ticker, frame in list(state.get("frames", {}).items()):
-        if ticker not in tickers or frame is None or frame.empty:
+    for ticker, feed_ticker in provider_for.items():
+        frame = state.get("frames", {}).get(feed_ticker)
+        if frame is None or frame.empty:
             continue
         # Overlay validated FYERS candles on their own dates, even when Yahoo has
         # a newer session. Yahoo-only dates remain untouched, so a newer fallback
@@ -536,7 +540,8 @@ def _calculate(fyers_app_id="", fyers_access_token=""):
         )
         day_change = (price / previous_daily_price - 1) * 100 if pd.notna(previous_daily_price) and previous_daily_price else np.nan
         records.append({
-            "Symbol": item["Symbol"], "Company": item["Company"], "Sector": item["Sector"],
+            "Symbol": item["Symbol"], "NSE Symbol": provider_symbol(item["Symbol"]),
+            "Company": item["Company"], "Sector": item["Sector"],
             "Microsector": item.get("Microsector", item["Sector"]),
             "Price": price, "Price Date": pd.Timestamp(ticker_price_date).strftime("%d %b %Y"),
             "RS Rank": int(rank), "Stage": stage, "Previous Stage": previous_stage,
@@ -693,7 +698,7 @@ def render_fyers_rs_screener():
     except Exception:
         fyers_app_id = ""
     fyers_access_token = str(st.session_state.get("fyers_access_token", "") or "")
-    with st.expander("FYERS Universe · Relative Strength & Weinstein Stage Screener", expanded=False):
+    with st.container():
         st.markdown("""<div style="font-size:clamp(24px,3vw,34px);font-weight:850;background:linear-gradient(90deg,#f97316,#facc15,#22c55e);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">FYERS Universe · Relative Strength & Weinstein Stage Screener</div>""", unsafe_allow_html=True)
         st.markdown("**Find market leaders, fresh Stage 2 breakouts and sector/microsector participation across the 450 stocks in the official FYERS master.**")
         _fyers_state = _fyers_history_state()
@@ -734,6 +739,7 @@ def render_fyers_rs_screener():
             not isinstance(cached_session_results, pd.DataFrame)
             or "RS vs Sector 12W (pp)" not in cached_session_results.columns
             or "Microsector" not in cached_session_results.columns
+            or "NSE Symbol" not in cached_session_results.columns
             or "fyers_rs_stage_microsectors" not in st.session_state
             or session_data_expired
         )
@@ -782,342 +788,18 @@ def render_fyers_rs_screener():
             if st.session_state.get("fyers_rs_stage_last_error"):
                 st.warning("The latest refresh failed. The table below is the last successful scan, not confirmed current data: " + st.session_state["fyers_rs_stage_last_error"])
 
-            daily_breakouts = results[(results["Stage"] == STAGE_2) & results["Daily Breakout"]].copy()
-            daily_breakouts = daily_breakouts.sort_values(["Daily Breakout Volume / 20D", "RS Rank"], ascending=[False, False], na_position="last")
-            st.markdown("#### Daily Stage 2 Breakout Watch · confirmed closes")
-            st.caption("Only existing Weinstein Stage 2 stocks. A signal requires the latest completed daily close to finish above the highest high of the prior 20 trading sessions. Sector Strength is context based on sector median 4W/12W returns versus the FYERS universe median: Leading (both positive), Improving (4W positive only), Weakening (12W positive only), or Lagging (both non-positive). It never removes a breakout candidate. Yahoo Finance daily data may be delayed.")
-            if daily_breakouts.empty:
-                st.info("No confirmed daily 20-session resistance breakouts among current Stage 2 stocks.")
-            else:
-                strength_order = ["Leading", "Improving", "Neutral", "Weakening", "Lagging"]
-                strength_counts = daily_breakouts["Sector Strength"].value_counts()
-                summary_cols = st.columns(4)
-                for col, label in zip(summary_cols, ["Leading", "Improving", "Weakening", "Lagging"]):
-                    col.metric(label, int(strength_counts.get(label, 0)))
-                daily_breakout_cols = ["Symbol", "Company", "Sector", "Sector Strength", "Sector 4W RS vs FYERS universe (pp)", "Sector 12W RS vs FYERS universe (pp)", "Price", "Daily Breakout Date", "Daily Breakout Close", "Daily Breakout Resistance", "Daily Breakout Volume / 20D", "RS Rank", "Base Setup"]
-                def _highlight_sector_strength(value):
-                    if value == "Leading":
-                        return "background-color: #D9F2E3; color: #14532D; font-weight: 700;"
-                    if value == "Improving":
-                        return "background-color: #DCEBFF; color: #1E40AF; font-weight: 700;"
-                    return ""
-
-                styled_daily_breakouts = daily_breakouts[daily_breakout_cols].style.applymap(
-                    _highlight_sector_strength, subset=["Sector Strength"]
-                )
-                st.dataframe(styled_daily_breakouts, use_container_width=True, hide_index=True, height=min(420, 45 + 38 * len(daily_breakouts)))
-                st.download_button("Download Daily Stage 2 Breakout Watch (CSV)", daily_breakouts[daily_breakout_cols].to_csv(index=False).encode("utf-8"), "fyers450_daily_stage2_breakout_watch.csv", "text/csv", key="download_fyers450_daily_stage2_breakouts")
-
-            fresh = results[results["New Stage 2"]].copy().sort_values(["RS Rank", "Gap vs 30W %"], ascending=[False, False])
-            current_stage2 = results[results["Stage"] == STAGE_2].copy().sort_values(["RS Rank", "Gap vs 30W %"], ascending=[False, False])
-            strict_stage2 = results[results["Strict Quality"]].copy().sort_values(["Breakout Quality", "RS Rank"], ascending=[False, False]).head(20)
-            ranked_stage2 = current_stage2.sort_values(["Breakout Quality", "RS Rank"], ascending=[False, False])
-
-            st.markdown("""<div style="font-size:23px;font-weight:850;background:linear-gradient(90deg,#22c55e,#38bdf8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Stage 2 · Breakout Quality Radar</div>""", unsafe_allow_html=True)
-            st.caption("A ranking aid, not a prediction. Strict mode applies hard confirmation filters and shows up to 20 strongest candidates; Broad mode ranks every current Stage 2 stock.")
-            quality_mode = st.radio("Stage 2 view", ["Strict · Top 20", "Broad · All Stage 2"], horizontal=True, key="fyers450_quality_mode")
-            quality_frame = strict_stage2 if quality_mode == "Strict · Top 20" else ranked_stage2
-            quality_cols = ["Symbol", "Company", "Sector", "Price", "RS Rank", "Breakout Quality", "Base Setup", "Fresh B2", "Volume vs 10W Avg", "Sector Median RS", "30W Slope %", "Gap vs 30W %", "Base Count"]
-            if quality_frame.empty:
-                st.info("No stocks currently meet all strict breakout-quality filters. Switch to Broad mode to inspect all Stage 2 stocks.")
-            else:
-                st.dataframe(quality_frame[quality_cols], use_container_width=True, hide_index=True, height=min(520, 45 + 38 * len(quality_frame)))
-                st.download_button("Download Stage 2 quality list (CSV)", quality_frame[quality_cols].to_csv(index=False).encode("utf-8"), "fyers450_stage2_breakout_quality.csv", "text/csv", key="download_fyers450_quality")
-
-            st.markdown("#### v8 · Current Stage 2 Winner-Profile Watchlist")
-            st.caption("All current Stage 2 stocks ranked by historical winner-profile resemblance. Uses 12W momentum, 13W excess vs NIFTY 500, 30W position/slope, prior 52W high and a current Stage 2 duration proxy (not historical B1 base duration). Research ranking only; not a probability or buy signal. Missing benchmark data earns no relative-strength points.")
-            v8_frame = current_stage2.sort_values(["v8 Setup Score", "RS Rank"], ascending=[False, False])
-            v8_cols = ["Symbol", "Company", "Sector", "Price", "v8 Setup Score", "Prior 12W %", "13W Excess vs NIFTY500 (pp)", "RS Rank", "30W Slope %", "Gap vs 30W %", "Base Setup", "Fresh B2", "Base Count", "New Stage 2"]
-            st.dataframe(v8_frame[v8_cols], use_container_width=True, hide_index=True, height=400)
-            st.download_button("Download v8 Stage 2 watchlist (CSV)", v8_frame[v8_cols].to_csv(index=False).encode("utf-8"), "fyers450_v8_current_stage2.csv", "text/csv", key="download_fyers450_v8_stage2")
-
-            # Visual market overview: compact cards first, detailed tables remain below.
-            counts = results["Stage"].value_counts()
-            stage_colors = [(STAGE_1, "#d6a84f"), (STAGE_2, "#3ba77a"), (STAGE_3, "#d98a45"), (STAGE_4, "#c85b62")]
-            metric_cols = st.columns(4)
-            for metric_col, (stage_name, stage_color) in zip(metric_cols, stage_colors):
-                metric_col.markdown(
-                    f'<div style="background:#171d1b;border:1px solid #35433c;border-top:3px solid {stage_color};border-radius:12px;padding:12px 14px;">'
-                    f'<div style="font-size:11px;color:#a8b5ad;">{stage_name}</div>'
-                    f'<div style="font-size:27px;font-weight:800;color:{stage_color};">{int(counts.get(stage_name, 0))}</div></div>',
-                    unsafe_allow_html=True,
-                )
-
-            leaders = results.sort_values(["RS Rank", "Gap vs 30W %"], ascending=[False, False]).head(6)
-            daily_climbers = results.sort_values("Daily Change %", ascending=False).head(6)
-            daily_fallers = results.sort_values("Daily Change %", ascending=True).head(6)
-            board_left, board_right = st.columns(2, gap="medium")
-            with board_left:
-                st.markdown("**RS LEADERS · FYERS universe**")
-                for pos, (_, stock) in enumerate(leaders.iterrows(), 1):
-                    st.markdown(
-                        f'<div style="display:flex;justify-content:space-between;gap:10px;padding:9px 11px;border-bottom:1px solid #34413a;background:rgba(255,255,255,.025);">'
-                        f'<span><b>#{pos} {stock["Symbol"]}</b><small style="display:block;color:#aab6ae;">{stock["Sector"]} · {stock["Stage"]}</small></span>'
-                        f'<span style="text-align:right;color:#e5c46d;font-weight:800;">RS {int(stock["RS Rank"])}<small style="display:block;color:#aab6ae;">{float(stock["Gap vs 30W %"]):+.1f}% vs 30W</small></span></div>',
-                        unsafe_allow_html=True,
-                    )
-            with board_right:
-                st.markdown("**TODAY’S BIGGEST MOVERS**")
-                mover_mode = st.segmented_control("Show movers", ["Climbers", "Fallers"], default="Climbers", key="fyers450_mover_mode", label_visibility="collapsed")
-                mover_frame = daily_climbers if mover_mode == "Climbers" else daily_fallers
-                for pos, (_, stock) in enumerate(mover_frame.iterrows(), 1):
-                    move = float(stock["Daily Change %"]) if pd.notna(stock["Daily Change %"]) else 0.0
-                    move_color = "#3ba77a" if move >= 0 else "#d46b72"
-                    st.markdown(
-                        f'<div style="display:flex;justify-content:space-between;gap:10px;padding:9px 11px;border-bottom:1px solid #34413a;background:rgba(255,255,255,.025);">'
-                        f'<span><b>#{pos} {stock["Symbol"]}</b><small style="display:block;color:#aab6ae;">{stock["Sector"]} · RS {int(stock["RS Rank"])}</small></span>'
-                        f'<span style="color:{move_color};font-weight:800;">{move:+.2f}%</span></div>',
-                        unsafe_allow_html=True,
-                    )
-            st.markdown(
-                f'<div style="margin:12px 0 18px;padding:11px 14px;border:1px solid #6a5934;border-radius:10px;background:rgba(190,150,70,.08);">'
-                f'<b style="color:#e5c46d;">FRESH STAGE 2 ENTRIES</b> · {len(fresh)} confirmed Stage 1 → Stage 2 transitions this completed week · '
-                f'<b style="color:#e5c46d;">{len(current_stage2)}</b> stocks currently in Stage 2</div>',
-                unsafe_allow_html=True,
-            )
-
-            # Strong-momentum subset of the exact same Pine-confirmed fresh Stage 2 transitions.
-            # Thresholds are intentionally explicit; missing values do not qualify.
-            fresh_momentum = fresh[
-                (fresh["RS Rank"] >= 70)
-                & (fresh["12W Return %"] >= 15)
-                & (fresh["4W Return %"] > 0)
-                & (fresh["30W Slope %"] > 0)
-                & (fresh["Gap vs 30W %"].between(0, 15))
-                & (fresh["Volume vs 10W Avg"] >= 1.2)
-            ].copy().sort_values(
-                ["RS Rank", "12W Return %", "Volume vs 10W Avg"],
-                ascending=[False, False, False]
-            )
-
-            st.markdown("#### 🚀 Fresh Stage 2 · Strong Momentum")
-            st.caption(
-                "Subset of confirmed Stage 1 → Stage 2 transitions, requiring RS ≥70, "
-                "12W return ≥15%, positive 4W return, rising 30W SMA, price 0–15% above "
-                "the 30W SMA and latest completed-week volume ≥1.2× the prior 10-week average. "
-                "Strict research filter; no matches means no stock currently meets every condition."
-            )
-            if fresh_momentum.empty:
-                st.info("No fresh Stage 2 entry currently meets all strong-momentum filters.")
-            else:
-                momentum_cols = [
-                    "Symbol", "Company", "Sector", "Price", "RS Rank",
-                    "4W Return %", "12W Return %", "30W Slope %",
-                    "Gap vs 30W %", "Volume vs 10W Avg", "52W High Gap %"
-                ]
-                st.dataframe(
-                    fresh_momentum[momentum_cols],
-                    use_container_width=True, hide_index=True,
-                    height=min(360, 42 + 38 * len(fresh_momentum))
-                )
-                st.download_button(
-                    "Download Fresh Stage 2 strong-momentum list (CSV)",
-                    fresh_momentum[momentum_cols].to_csv(index=False).encode("utf-8"),
-                    "fyers450_fresh_stage2_strong_momentum.csv", "text/csv",
-                    key="download_fyers450_fresh_stage2_momentum",
-                )
-
-            # Ranked early-accumulation watchlist. Only broad trend/RS gates are hard filters;
-            # 4W momentum, proximity, volume and contraction contribute to the score.
-            early_momentum = results[
-                (results["Stage"] == STAGE_1)
-                & (results["RS Rank"] >= 70)
-                & (results["12W Return %"] > 0)
-                & (results["30W Slope %"] > 0)
-                & (results["Gap vs 30W %"].between(-5, 15))
-            ].copy()
-
-            # 100-point exploratory score: RS 25, 12W momentum 20, 30W slope 20,
-            # price position 15, volume contraction 10, price contraction 10.
-            early_momentum["Early RS Points"] = (early_momentum["RS Rank"].clip(0, 99) / 99 * 25)
-            early_momentum["Early 12W Momentum Points"] = (
-                early_momentum["12W Return %"].clip(lower=0, upper=30) / 30 * 20
-            )
-            early_momentum["Early 30W Slope Points"] = (
-                early_momentum["30W Slope %"].clip(lower=0, upper=3) / 3 * 20
-            )
-            gap_abs = early_momentum["Gap vs 30W %"].abs()
-            early_momentum["Early Price Position Points"] = np.select(
-                [gap_abs <= 5, gap_abs <= 10, gap_abs <= 15],
-                [15, 10, 5], default=0
-            )
-            vol_ratio = pd.to_numeric(early_momentum["5W / Prior 10W Volume"], errors="coerce")
-            early_momentum["Early Volume Contraction Points"] = np.select(
-                [vol_ratio <= 0.70, vol_ratio <= 0.85, vol_ratio <= 1.0],
-                [10, 7, 4], default=0
-            )
-            range_pct = pd.to_numeric(early_momentum["4W Range %"], errors="coerce")
-            early_momentum["Early Price Contraction Points"] = np.select(
-                [range_pct <= 5, range_pct <= 10, range_pct <= 15],
-                [10, 7, 4], default=0
-            )
-            early_momentum["Early Accumulation Score"] = (
-                early_momentum["Early RS Points"]
-                + early_momentum["Early 12W Momentum Points"]
-                + early_momentum["Early 30W Slope Points"]
-                + early_momentum["Early Price Position Points"]
-                + early_momentum["Early Volume Contraction Points"]
-                + early_momentum["Early Price Contraction Points"]
-            ).round(1)
-            early_momentum["4W Momentum"] = np.where(
-                pd.to_numeric(early_momentum["4W Return %"], errors="coerce") > 0,
-                "Positive", "Not positive"
-            )
-            early_momentum["Setup Grade"] = np.select(
-                [early_momentum["Early Accumulation Score"] >= 80,
-                 early_momentum["Early Accumulation Score"] >= 65],
-                ["Strong · 80+", "Developing · 65–79"], default="Watch · below 65"
-            )
-            early_momentum = early_momentum.sort_values(
-                ["Early Accumulation Score", "RS Rank", "12W Return %"],
-                ascending=[False, False, False]
-            )
-
-            st.markdown("#### 🟡 Early Momentum · Stage 1 to Stage 2 Candidates")
-            st.caption(
-                "Ranked Stage 1 watchlist. Hard gates: RS ≥70, positive 12W return, rising 30W SMA, "
-                "and price from 5% below to 15% above the 30W SMA. A 100-point exploratory score "
-                "ranks RS (25), 12W momentum (20), 30W slope (20), price position (15), "
-                "volume contraction (10) and price contraction (10). Positive 4W momentum is preferred, "
-                "not mandatory. Score bands: 80+ Strong, 65–79 Developing, below 65 Watch. "
-                "Not a probability or confirmed Stage 2 signal."
-            )
-            if early_momentum.empty:
-                st.info("No Stage 1 stocks currently pass the broad RS, momentum and trend gates.")
-            else:
-                early_cols = [
-                    "Symbol", "Company", "Sector", "Price", "RS Rank",
-                    "Early Accumulation Score", "Setup Grade", "4W Return %",
-                    "12W Return %", "30W Slope %", "Gap vs 30W %",
-                    "5W / Prior 10W Volume", "4W Range %", "52W High Gap %"
-                ]
-                st.dataframe(
-                    early_momentum[early_cols].head(30),
-                    use_container_width=True, hide_index=True,
-                    height=min(520, 42 + 38 * min(30, len(early_momentum)))
-                )
-                st.download_button(
-                    "Download Early Momentum Stage 1 candidates (CSV)",
-                    early_momentum[early_cols].to_csv(index=False).encode("utf-8"),
-                    "fyers450_early_momentum_stage1_candidates.csv", "text/csv",
-                    key="download_fyers450_early_momentum_stage1",
-                )
-
-            st.markdown("#### 🟢 Fresh Stage 2 entries · Stage 1 → Stage 2")
-            st.caption("Only stocks whose completed weekly classification changed from Stage 1 last week to Stage 2 this week appear here.")
-            if fresh.empty:
-                st.info("No confirmed Stage 1 → Stage 2 transitions were detected in the latest completed week.")
-            else:
-                fresh_cols = ["Symbol", "Company", "Sector", "Price", "RS Rank", "Gap vs 30W %", "Extension", "Daily Change %"]
-                st.dataframe(fresh[fresh_cols], use_container_width=True, hide_index=True, height=min(360, 42 + 38 * len(fresh)))
-                st.download_button(
-                    "Download fresh Stage 2 entries (CSV)",
-                    fresh[fresh_cols].to_csv(index=False).encode("utf-8"),
-                    "fyers450_fresh_stage2_entries.csv", "text/csv",
-                    key="download_fyers450_fresh_stage2",
-                )
-
-            reclaimed = results[results["Reclaimed 10W"]].copy().sort_values(["RS Rank", "Gap vs 10W %"], ascending=[False, False])
-            st.markdown("""<div style="font-size:22px;font-weight:800;background:linear-gradient(90deg,#2dd4bf,#60a5fa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Reclaimed 10-week · Early recovery watchlist</div>""", unsafe_allow_html=True)
-            st.caption("Stocks that closed at or below their 10-week SMA in the previous completed week and closed above it in the latest completed week. This is an early recovery signal, not a Weinstein Stage 2 confirmation.")
-            if reclaimed.empty:
-                st.info("No confirmed 10-week reclaim signals in the latest completed week.")
-            else:
-                reclaimed_cols = ["Symbol", "Company", "Sector", "Price", "RS Rank", "30W Avg", "Gap vs 10W %", "Stage", "Daily Change %"]
-                st.dataframe(reclaimed[reclaimed_cols], use_container_width=True, hide_index=True, height=min(360, 42 + 38 * len(reclaimed)))
-                st.download_button(
-                    "Download reclaimed 10-week stocks (CSV)",
-                    reclaimed[reclaimed_cols].to_csv(index=False).encode("utf-8"),
-                    "fyers450_reclaimed_10_week.csv", "text/csv",
-                    key="download_fyers450_reclaimed_10w",
-                )
-
-            st.markdown("#### Current Stage 2 watchlist · all confirmed uptrends")
-            st.caption(f"{len(current_stage2)} FYERS master stocks currently meet the Stage 2 rules; fresh entries are flagged separately above.")
-            stage2_cols = ["Symbol", "Company", "Sector", "Price", "RS Rank", "Base Setup", "Fresh B2", "Gap vs 30W %", "Extension", "New Stage 2"]
-            st.dataframe(current_stage2[stage2_cols], use_container_width=True, hide_index=True, height=360)
-            st.download_button(
-                "Download all Stage 2 stocks (CSV)",
-                current_stage2[stage2_cols].to_csv(index=False).encode("utf-8"),
-                "fyers450_current_stage2_watchlist.csv", "text/csv",
-                key="download_fyers450_all_stage2",
-            )
-
-            st.markdown("""<div style="font-size:22px;font-weight:800;background:linear-gradient(90deg,#34d399,#60a5fa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Sector strength · median RS and advancing participation</div>""", unsafe_allow_html=True)
-            st.caption("Stock RS versus sector is measured as the stock's 4W/12W return minus its group's median return.")
-            sector_rs_cols = ["Symbol", "Company", "Sector", "Price", "RS Rank", "4W Return %", "12W Return %", "RS vs Sector 4W (pp)", "RS vs Sector 12W (pp)", "Stage"]
-            sector_rs_view = results.sort_values(["RS vs Sector 12W (pp)", "RS vs Sector 4W (pp)"], ascending=False, na_position="last")
-            with st.expander("Stock RS versus its sector · find leaders within each group", expanded=False):
-                selected_rs_sector = st.selectbox("Choose sector group", ["All sector groups"] + sorted(results["Sector"].dropna().astype(str).unique()), key="fyers450_rs_sector_group")
-                sector_stock_view = sector_rs_view if selected_rs_sector == "All sector groups" else sector_rs_view[sector_rs_view["Sector"].astype(str) == selected_rs_sector]
-                st.dataframe(sector_stock_view[sector_rs_cols], use_container_width=True, hide_index=True, height=440)
-                st.download_button("Download stock RS versus sector (CSV)", sector_stock_view[sector_rs_cols].to_csv(index=False).encode("utf-8"), "fyers450_stock_rs_vs_sector.csv", "text/csv", key="download_fyers450_rs_vs_sector")
-            st.dataframe(sectors, use_container_width=True, hide_index=True, height=230)
-
-            st.markdown("""<div style="font-size:22px;font-weight:800;background:linear-gradient(90deg,#a78bfa,#38bdf8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Microsector-level rotation · leaders and laggards</div>""", unsafe_allow_html=True)
-            st.caption("Microsectors ranked by median 4W/12W performance relative to the FYERS 450-stock universe, with Stage 2 participation and advancing-stock breadth. Uses completed weekly bars.")
-            if isinstance(microsectors, pd.DataFrame) and not microsectors.empty:
-                industry_period = st.segmented_control("Microsector rotation ranking", ["4W", "12W"], default="12W", key="fyers450_industry_rotation_period")
-                industry_metric = "4W RS vs FYERS universe (pp)" if industry_period == "4W" else "12W RS vs FYERS universe (pp)"
-                industry_view = microsectors.sort_values([industry_metric, "Median RS Rank"], ascending=False, na_position="last")
-                top_microsectors = industry_view.head(6)
-                bottom_microsectors = industry_view.tail(6).sort_values(industry_metric)
-                ic1, ic2 = st.columns(2)
-                with ic1:
-                    st.markdown("**LEADING MICROSECTORS**")
-                    st.dataframe(top_microsectors, use_container_width=True, hide_index=True, height=300)
-                with ic2:
-                    st.markdown("**LAGGING MICROSECTORS**")
-                    st.dataframe(bottom_microsectors, use_container_width=True, hide_index=True, height=300)
-                st.download_button("Download microsector rotation (CSV)", industry_view.to_csv(index=False).encode("utf-8"), "fyers_microsector_rotation.csv", "text/csv", key="download_fyers450_industry_rotation")
-            else:
-                st.info("Microsector rotation data is unavailable for this scan.")
-
-            # Sector-wise Stage 2 participation: fresh Stage 2 entries and B2 base stocks.
-            fresh_sector_stocks = results[
-                (results["Stage"] == STAGE_2) & results["New Stage 2"]
-            ].copy()
-            b2_sector_stocks = results[
-                (results["Stage"] == STAGE_2) & (results["Base Count"] == 2)
-            ].copy()
-
-            def _stage2_sector_summary(frame):
-                if frame.empty:
-                    return pd.DataFrame(columns=["Sector", "Stocks", "Symbols"])
-                summary = frame.groupby("Sector", dropna=False).agg(
-                    Stocks=("Symbol", "count"),
-                    Symbols=("Symbol", lambda values: ", ".join(sorted(map(str, values)))),
-                ).reset_index()
-                return summary.sort_values(["Stocks", "Sector"], ascending=[False, True])
-
-            fresh_sector_summary = _stage2_sector_summary(fresh_sector_stocks)
-            b2_sector_summary = _stage2_sector_summary(b2_sector_stocks)
-            st.markdown("""<div style="font-size:22px;font-weight:800;background:linear-gradient(90deg,#22c55e,#38bdf8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Stage 2 sectors · Fresh entries (B1)</div>""", unsafe_allow_html=True)
-            st.caption("Sectors ranked by the number of stocks that moved from Stage 1 to Stage 2 in the latest completed week.")
-            if fresh_sector_summary.empty:
-                st.info("No fresh Stage 2 entries are currently confirmed.")
-            else:
-                st.dataframe(fresh_sector_summary, use_container_width=True, hide_index=True, height=min(320, 45 + 38 * len(fresh_sector_summary)))
-
-            st.markdown("""<div style="font-size:22px;font-weight:800;background:linear-gradient(90deg,#f59e0b,#f472b6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Stage 2 sectors · B2 stocks</div>""", unsafe_allow_html=True)
-            st.caption("Sectors ranked by the number of current Stage 2 stocks that have completed their second confirmed base.")
-            if b2_sector_summary.empty:
-                st.info("No current Stage 2 B2 stocks are detected.")
-            else:
-                st.dataframe(b2_sector_summary, use_container_width=True, hide_index=True, height=min(320, 45 + 38 * len(b2_sector_summary)))
-
             st.markdown('<div id="full-nse-500-stock-screener"></div>', unsafe_allow_html=True)
             st.markdown("""<div style="font-size:22px;font-weight:800;background:linear-gradient(90deg,#fbbf24,#fb7185);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Full FYERS master stock screener</div>""", unsafe_allow_html=True)
             stage_selection = st.selectbox(
                 "Select Stage",
-                ["All Stage 2", "Fresh Stage 2 (B1)", "Stage 2 – B2 Stocks (Fresh)", "Stage 2 – B2 Stocks"],
+                ["All stocks", "All Stage 2", "Fresh Stage 2 (B1)", "Stage 2 – B2 Stocks (Fresh)", "Stage 2 – B2 Stocks"],
                 key="fyers450_base_stage_filter",
             )
             c1, c2, c3 = st.columns([1.2, 1, 1])
             with c1:
                 query = st.text_input("Search symbol / company", key="fyers450_search")
             with c2:
-                stage_filter = st.multiselect("Weinstein stage", STAGES, default=[STAGE_2], key="fyers450_stage_filter")
+                stage_filter = st.multiselect("Weinstein stage", STAGES, default=[], key="fyers450_stage_filter")
             with c3:
                 sector_filter = st.selectbox("Sector", ["All sectors"] + sorted(results["Sector"].dropna().astype(str).unique()), key="fyers450_sector_filter")
             filtered = results.copy()
@@ -1139,8 +821,12 @@ def render_fyers_rs_screener():
                 filtered = filtered[(filtered["Stage"] == STAGE_2) & (filtered["Base Count"] == 2)]
             if sector_filter != "All sectors":
                 filtered = filtered[filtered["Sector"].astype(str) == sector_filter]
-            columns = ["Symbol", "Company", "Sector", "Price", "RS Rank", "Stage", "Previous Stage", "New Stage 2", "Reclaimed 10W", "Gap vs 10W %", "Base Count", "Fresh B2", "Breakout Quality", "Volume vs 10W Avg", "Gap vs 30W %", "Extension", "Daily Change %"]
-            st.dataframe(filtered[columns], use_container_width=True, hide_index=True, height=520)
+            columns = ["Symbol", "NSE Symbol", "Company", "Sector", "Price", "RS Rank", "Stage", "Previous Stage", "New Stage 2", "Reclaimed 10W", "Gap vs 10W %", "Base Count", "Fresh B2", "Breakout Quality", "Volume vs 10W Avg", "Gap vs 30W %", "Extension", "Daily Change %"]
+            _compact = ["NSE Symbol", "Sector", "Price", "RS Rank", "Stage", "Previous Stage", "Daily Change %", "Volume vs 10W Avg"]
+            _all_columns = st.checkbox("Show detailed columns", key="fyers450_full_columns")
+            st.caption(f"{len(filtered)} of {len(results)} stocks · ranked by relative strength")
+            st.caption("NSE Symbol is used for current price requests. Symbol in the CSV remains the original master key.")
+            st.dataframe(filtered.sort_values("RS Rank", ascending=False)[columns if _all_columns else _compact], use_container_width=True, hide_index=True, height=420)
             st.download_button(
                 "Download filtered FYERS screener (CSV)",
                 filtered[columns].to_csv(index=False).encode("utf-8"),
@@ -1153,6 +839,332 @@ def render_fyers_rs_screener():
                 "Extended is a price-distance label and can coexist with Stage 2. Daily price/scan cache: 15 minutes; "
                 "Weinstein stages remain based on completed weekly candles."
             )
+
+            with st.expander("Detailed breakout, momentum, recovery and sector analytics", expanded=False):
+                daily_breakouts = results[(results["Stage"] == STAGE_2) & results["Daily Breakout"]].copy()
+                daily_breakouts = daily_breakouts.sort_values(["Daily Breakout Volume / 20D", "RS Rank"], ascending=[False, False], na_position="last")
+                st.markdown("#### Daily Stage 2 Breakout Watch · confirmed closes")
+                st.caption("Only existing Weinstein Stage 2 stocks. A signal requires the latest completed daily close to finish above the highest high of the prior 20 trading sessions. Sector Strength is context based on sector median 4W/12W returns versus the FYERS universe median: Leading (both positive), Improving (4W positive only), Weakening (12W positive only), or Lagging (both non-positive). It never removes a breakout candidate. Yahoo Finance daily data may be delayed.")
+                if daily_breakouts.empty:
+                    st.info("No confirmed daily 20-session resistance breakouts among current Stage 2 stocks.")
+                else:
+                    strength_order = ["Leading", "Improving", "Neutral", "Weakening", "Lagging"]
+                    strength_counts = daily_breakouts["Sector Strength"].value_counts()
+                    summary_cols = st.columns(4)
+                    for col, label in zip(summary_cols, ["Leading", "Improving", "Weakening", "Lagging"]):
+                        col.metric(label, int(strength_counts.get(label, 0)))
+                    daily_breakout_cols = ["Symbol", "Company", "Sector", "Sector Strength", "Sector 4W RS vs FYERS universe (pp)", "Sector 12W RS vs FYERS universe (pp)", "Price", "Daily Breakout Date", "Daily Breakout Close", "Daily Breakout Resistance", "Daily Breakout Volume / 20D", "RS Rank", "Base Setup"]
+                    def _highlight_sector_strength(value):
+                        if value == "Leading":
+                            return "background-color: #D9F2E3; color: #14532D; font-weight: 700;"
+                        if value == "Improving":
+                            return "background-color: #DCEBFF; color: #1E40AF; font-weight: 700;"
+                        return ""
+
+                    styled_daily_breakouts = daily_breakouts[daily_breakout_cols].style.applymap(
+                        _highlight_sector_strength, subset=["Sector Strength"]
+                    )
+                    st.dataframe(styled_daily_breakouts, use_container_width=True, hide_index=True, height=min(420, 45 + 38 * len(daily_breakouts)))
+                    st.download_button("Download Daily Stage 2 Breakout Watch (CSV)", daily_breakouts[daily_breakout_cols].to_csv(index=False).encode("utf-8"), "fyers450_daily_stage2_breakout_watch.csv", "text/csv", key="download_fyers450_daily_stage2_breakouts")
+
+                fresh = results[results["New Stage 2"]].copy().sort_values(["RS Rank", "Gap vs 30W %"], ascending=[False, False])
+                current_stage2 = results[results["Stage"] == STAGE_2].copy().sort_values(["RS Rank", "Gap vs 30W %"], ascending=[False, False])
+                strict_stage2 = results[results["Strict Quality"]].copy().sort_values(["Breakout Quality", "RS Rank"], ascending=[False, False]).head(20)
+                ranked_stage2 = current_stage2.sort_values(["Breakout Quality", "RS Rank"], ascending=[False, False])
+
+                st.markdown("""<div style="font-size:23px;font-weight:850;background:linear-gradient(90deg,#22c55e,#38bdf8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Stage 2 · Breakout Quality Radar</div>""", unsafe_allow_html=True)
+                st.caption("A ranking aid, not a prediction. Strict mode applies hard confirmation filters and shows up to 20 strongest candidates; Broad mode ranks every current Stage 2 stock.")
+                quality_mode = st.radio("Stage 2 view", ["Strict · Top 20", "Broad · All Stage 2"], horizontal=True, key="fyers450_quality_mode")
+                quality_frame = strict_stage2 if quality_mode == "Strict · Top 20" else ranked_stage2
+                quality_cols = ["Symbol", "Company", "Sector", "Price", "RS Rank", "Breakout Quality", "Base Setup", "Fresh B2", "Volume vs 10W Avg", "Sector Median RS", "30W Slope %", "Gap vs 30W %", "Base Count"]
+                if quality_frame.empty:
+                    st.info("No stocks currently meet all strict breakout-quality filters. Switch to Broad mode to inspect all Stage 2 stocks.")
+                else:
+                    st.dataframe(quality_frame[quality_cols], use_container_width=True, hide_index=True, height=min(520, 45 + 38 * len(quality_frame)))
+                    st.download_button("Download Stage 2 quality list (CSV)", quality_frame[quality_cols].to_csv(index=False).encode("utf-8"), "fyers450_stage2_breakout_quality.csv", "text/csv", key="download_fyers450_quality")
+
+                st.markdown("#### v8 · Current Stage 2 Winner-Profile Watchlist")
+                st.caption("All current Stage 2 stocks ranked by historical winner-profile resemblance. Uses 12W momentum, 13W excess vs NIFTY 500, 30W position/slope, prior 52W high and a current Stage 2 duration proxy (not historical B1 base duration). Research ranking only; not a probability or buy signal. Missing benchmark data earns no relative-strength points.")
+                v8_frame = current_stage2.sort_values(["v8 Setup Score", "RS Rank"], ascending=[False, False])
+                v8_cols = ["Symbol", "Company", "Sector", "Price", "v8 Setup Score", "Prior 12W %", "13W Excess vs NIFTY500 (pp)", "RS Rank", "30W Slope %", "Gap vs 30W %", "Base Setup", "Fresh B2", "Base Count", "New Stage 2"]
+                st.dataframe(v8_frame[v8_cols], use_container_width=True, hide_index=True, height=400)
+                st.download_button("Download v8 Stage 2 watchlist (CSV)", v8_frame[v8_cols].to_csv(index=False).encode("utf-8"), "fyers450_v8_current_stage2.csv", "text/csv", key="download_fyers450_v8_stage2")
+
+                # Visual market overview: compact cards first, detailed tables remain below.
+                counts = results["Stage"].value_counts()
+                stage_colors = [(STAGE_1, "#d6a84f"), (STAGE_2, "#3ba77a"), (STAGE_3, "#d98a45"), (STAGE_4, "#c85b62")]
+                metric_cols = st.columns(4)
+                for metric_col, (stage_name, stage_color) in zip(metric_cols, stage_colors):
+                    metric_col.markdown(
+                        f'<div style="background:#171d1b;border:1px solid #35433c;border-top:3px solid {stage_color};border-radius:12px;padding:12px 14px;">'
+                        f'<div style="font-size:11px;color:#a8b5ad;">{stage_name}</div>'
+                        f'<div style="font-size:27px;font-weight:800;color:{stage_color};">{int(counts.get(stage_name, 0))}</div></div>',
+                        unsafe_allow_html=True,
+                    )
+
+                leaders = results.sort_values(["RS Rank", "Gap vs 30W %"], ascending=[False, False]).head(6)
+                daily_climbers = results.sort_values("Daily Change %", ascending=False).head(6)
+                daily_fallers = results.sort_values("Daily Change %", ascending=True).head(6)
+                board_left, board_right = st.columns(2, gap="medium")
+                with board_left:
+                    st.markdown("**RS LEADERS · FYERS universe**")
+                    for pos, (_, stock) in enumerate(leaders.iterrows(), 1):
+                        st.markdown(
+                            f'<div style="display:flex;justify-content:space-between;gap:10px;padding:9px 11px;border-bottom:1px solid #34413a;background:rgba(255,255,255,.025);">'
+                            f'<span><b>#{pos} {stock["Symbol"]}</b><small style="display:block;color:#aab6ae;">{stock["Sector"]} · {stock["Stage"]}</small></span>'
+                            f'<span style="text-align:right;color:#e5c46d;font-weight:800;">RS {int(stock["RS Rank"])}<small style="display:block;color:#aab6ae;">{float(stock["Gap vs 30W %"]):+.1f}% vs 30W</small></span></div>',
+                            unsafe_allow_html=True,
+                        )
+                with board_right:
+                    st.markdown("**TODAY’S BIGGEST MOVERS**")
+                    mover_mode = st.segmented_control("Show movers", ["Climbers", "Fallers"], default="Climbers", key="fyers450_mover_mode", label_visibility="collapsed")
+                    mover_frame = daily_climbers if mover_mode == "Climbers" else daily_fallers
+                    for pos, (_, stock) in enumerate(mover_frame.iterrows(), 1):
+                        move = float(stock["Daily Change %"]) if pd.notna(stock["Daily Change %"]) else 0.0
+                        move_color = "#3ba77a" if move >= 0 else "#d46b72"
+                        st.markdown(
+                            f'<div style="display:flex;justify-content:space-between;gap:10px;padding:9px 11px;border-bottom:1px solid #34413a;background:rgba(255,255,255,.025);">'
+                            f'<span><b>#{pos} {stock["Symbol"]}</b><small style="display:block;color:#aab6ae;">{stock["Sector"]} · RS {int(stock["RS Rank"])}</small></span>'
+                            f'<span style="color:{move_color};font-weight:800;">{move:+.2f}%</span></div>',
+                            unsafe_allow_html=True,
+                        )
+                st.markdown(
+                    f'<div style="margin:12px 0 18px;padding:11px 14px;border:1px solid #6a5934;border-radius:10px;background:rgba(190,150,70,.08);">'
+                    f'<b style="color:#e5c46d;">FRESH STAGE 2 ENTRIES</b> · {len(fresh)} confirmed Stage 1 → Stage 2 transitions this completed week · '
+                    f'<b style="color:#e5c46d;">{len(current_stage2)}</b> stocks currently in Stage 2</div>',
+                    unsafe_allow_html=True,
+                )
+
+                # Strong-momentum subset of the exact same Pine-confirmed fresh Stage 2 transitions.
+                # Thresholds are intentionally explicit; missing values do not qualify.
+                fresh_momentum = fresh[
+                    (fresh["RS Rank"] >= 70)
+                    & (fresh["12W Return %"] >= 15)
+                    & (fresh["4W Return %"] > 0)
+                    & (fresh["30W Slope %"] > 0)
+                    & (fresh["Gap vs 30W %"].between(0, 15))
+                    & (fresh["Volume vs 10W Avg"] >= 1.2)
+                ].copy().sort_values(
+                    ["RS Rank", "12W Return %", "Volume vs 10W Avg"],
+                    ascending=[False, False, False]
+                )
+
+                st.markdown("#### 🚀 Fresh Stage 2 · Strong Momentum")
+                st.caption(
+                    "Subset of confirmed Stage 1 → Stage 2 transitions, requiring RS ≥70, "
+                    "12W return ≥15%, positive 4W return, rising 30W SMA, price 0–15% above "
+                    "the 30W SMA and latest completed-week volume ≥1.2× the prior 10-week average. "
+                    "Strict research filter; no matches means no stock currently meets every condition."
+                )
+                if fresh_momentum.empty:
+                    st.info("No fresh Stage 2 entry currently meets all strong-momentum filters.")
+                else:
+                    momentum_cols = [
+                        "Symbol", "Company", "Sector", "Price", "RS Rank",
+                        "4W Return %", "12W Return %", "30W Slope %",
+                        "Gap vs 30W %", "Volume vs 10W Avg", "52W High Gap %"
+                    ]
+                    st.dataframe(
+                        fresh_momentum[momentum_cols],
+                        use_container_width=True, hide_index=True,
+                        height=min(360, 42 + 38 * len(fresh_momentum))
+                    )
+                    st.download_button(
+                        "Download Fresh Stage 2 strong-momentum list (CSV)",
+                        fresh_momentum[momentum_cols].to_csv(index=False).encode("utf-8"),
+                        "fyers450_fresh_stage2_strong_momentum.csv", "text/csv",
+                        key="download_fyers450_fresh_stage2_momentum",
+                    )
+
+                # Ranked early-accumulation watchlist. Only broad trend/RS gates are hard filters;
+                # 4W momentum, proximity, volume and contraction contribute to the score.
+                early_momentum = results[
+                    (results["Stage"] == STAGE_1)
+                    & (results["RS Rank"] >= 70)
+                    & (results["12W Return %"] > 0)
+                    & (results["30W Slope %"] > 0)
+                    & (results["Gap vs 30W %"].between(-5, 15))
+                ].copy()
+
+                # 100-point exploratory score: RS 25, 12W momentum 20, 30W slope 20,
+                # price position 15, volume contraction 10, price contraction 10.
+                early_momentum["Early RS Points"] = (early_momentum["RS Rank"].clip(0, 99) / 99 * 25)
+                early_momentum["Early 12W Momentum Points"] = (
+                    early_momentum["12W Return %"].clip(lower=0, upper=30) / 30 * 20
+                )
+                early_momentum["Early 30W Slope Points"] = (
+                    early_momentum["30W Slope %"].clip(lower=0, upper=3) / 3 * 20
+                )
+                gap_abs = early_momentum["Gap vs 30W %"].abs()
+                early_momentum["Early Price Position Points"] = np.select(
+                    [gap_abs <= 5, gap_abs <= 10, gap_abs <= 15],
+                    [15, 10, 5], default=0
+                )
+                vol_ratio = pd.to_numeric(early_momentum["5W / Prior 10W Volume"], errors="coerce")
+                early_momentum["Early Volume Contraction Points"] = np.select(
+                    [vol_ratio <= 0.70, vol_ratio <= 0.85, vol_ratio <= 1.0],
+                    [10, 7, 4], default=0
+                )
+                range_pct = pd.to_numeric(early_momentum["4W Range %"], errors="coerce")
+                early_momentum["Early Price Contraction Points"] = np.select(
+                    [range_pct <= 5, range_pct <= 10, range_pct <= 15],
+                    [10, 7, 4], default=0
+                )
+                early_momentum["Early Accumulation Score"] = (
+                    early_momentum["Early RS Points"]
+                    + early_momentum["Early 12W Momentum Points"]
+                    + early_momentum["Early 30W Slope Points"]
+                    + early_momentum["Early Price Position Points"]
+                    + early_momentum["Early Volume Contraction Points"]
+                    + early_momentum["Early Price Contraction Points"]
+                ).round(1)
+                early_momentum["4W Momentum"] = np.where(
+                    pd.to_numeric(early_momentum["4W Return %"], errors="coerce") > 0,
+                    "Positive", "Not positive"
+                )
+                early_momentum["Setup Grade"] = np.select(
+                    [early_momentum["Early Accumulation Score"] >= 80,
+                     early_momentum["Early Accumulation Score"] >= 65],
+                    ["Strong · 80+", "Developing · 65–79"], default="Watch · below 65"
+                )
+                early_momentum = early_momentum.sort_values(
+                    ["Early Accumulation Score", "RS Rank", "12W Return %"],
+                    ascending=[False, False, False]
+                )
+
+                st.markdown("#### 🟡 Early Momentum · Stage 1 to Stage 2 Candidates")
+                st.caption(
+                    "Ranked Stage 1 watchlist. Hard gates: RS ≥70, positive 12W return, rising 30W SMA, "
+                    "and price from 5% below to 15% above the 30W SMA. A 100-point exploratory score "
+                    "ranks RS (25), 12W momentum (20), 30W slope (20), price position (15), "
+                    "volume contraction (10) and price contraction (10). Positive 4W momentum is preferred, "
+                    "not mandatory. Score bands: 80+ Strong, 65–79 Developing, below 65 Watch. "
+                    "Not a probability or confirmed Stage 2 signal."
+                )
+                if early_momentum.empty:
+                    st.info("No Stage 1 stocks currently pass the broad RS, momentum and trend gates.")
+                else:
+                    early_cols = [
+                        "Symbol", "Company", "Sector", "Price", "RS Rank",
+                        "Early Accumulation Score", "Setup Grade", "4W Return %",
+                        "12W Return %", "30W Slope %", "Gap vs 30W %",
+                        "5W / Prior 10W Volume", "4W Range %", "52W High Gap %"
+                    ]
+                    st.dataframe(
+                        early_momentum[early_cols].head(30),
+                        use_container_width=True, hide_index=True,
+                        height=min(520, 42 + 38 * min(30, len(early_momentum)))
+                    )
+                    st.download_button(
+                        "Download Early Momentum Stage 1 candidates (CSV)",
+                        early_momentum[early_cols].to_csv(index=False).encode("utf-8"),
+                        "fyers450_early_momentum_stage1_candidates.csv", "text/csv",
+                        key="download_fyers450_early_momentum_stage1",
+                    )
+
+                st.markdown("#### 🟢 Fresh Stage 2 entries · Stage 1 → Stage 2")
+                st.caption("Only stocks whose completed weekly classification changed from Stage 1 last week to Stage 2 this week appear here.")
+                if fresh.empty:
+                    st.info("No confirmed Stage 1 → Stage 2 transitions were detected in the latest completed week.")
+                else:
+                    fresh_cols = ["Symbol", "Company", "Sector", "Price", "RS Rank", "Gap vs 30W %", "Extension", "Daily Change %"]
+                    st.dataframe(fresh[fresh_cols], use_container_width=True, hide_index=True, height=min(360, 42 + 38 * len(fresh)))
+                    st.download_button(
+                        "Download fresh Stage 2 entries (CSV)",
+                        fresh[fresh_cols].to_csv(index=False).encode("utf-8"),
+                        "fyers450_fresh_stage2_entries.csv", "text/csv",
+                        key="download_fyers450_fresh_stage2",
+                    )
+
+                reclaimed = results[results["Reclaimed 10W"]].copy().sort_values(["RS Rank", "Gap vs 10W %"], ascending=[False, False])
+                st.markdown("""<div style="font-size:22px;font-weight:800;background:linear-gradient(90deg,#2dd4bf,#60a5fa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Reclaimed 10-week · Early recovery watchlist</div>""", unsafe_allow_html=True)
+                st.caption("Stocks that closed at or below their 10-week SMA in the previous completed week and closed above it in the latest completed week. This is an early recovery signal, not a Weinstein Stage 2 confirmation.")
+                if reclaimed.empty:
+                    st.info("No confirmed 10-week reclaim signals in the latest completed week.")
+                else:
+                    reclaimed_cols = ["Symbol", "Company", "Sector", "Price", "RS Rank", "30W Avg", "Gap vs 10W %", "Stage", "Daily Change %"]
+                    st.dataframe(reclaimed[reclaimed_cols], use_container_width=True, hide_index=True, height=min(360, 42 + 38 * len(reclaimed)))
+                    st.download_button(
+                        "Download reclaimed 10-week stocks (CSV)",
+                        reclaimed[reclaimed_cols].to_csv(index=False).encode("utf-8"),
+                        "fyers450_reclaimed_10_week.csv", "text/csv",
+                        key="download_fyers450_reclaimed_10w",
+                    )
+
+                st.markdown("#### Current Stage 2 watchlist · all confirmed uptrends")
+                st.caption(f"{len(current_stage2)} FYERS master stocks currently meet the Stage 2 rules; fresh entries are flagged separately above.")
+                stage2_cols = ["Symbol", "Company", "Sector", "Price", "RS Rank", "Base Setup", "Fresh B2", "Gap vs 30W %", "Extension", "New Stage 2"]
+                st.dataframe(current_stage2[stage2_cols], use_container_width=True, hide_index=True, height=360)
+                st.download_button(
+                    "Download all Stage 2 stocks (CSV)",
+                    current_stage2[stage2_cols].to_csv(index=False).encode("utf-8"),
+                    "fyers450_current_stage2_watchlist.csv", "text/csv",
+                    key="download_fyers450_all_stage2",
+                )
+
+                st.markdown("""<div style="font-size:22px;font-weight:800;background:linear-gradient(90deg,#34d399,#60a5fa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Sector strength · median RS and advancing participation</div>""", unsafe_allow_html=True)
+                st.caption("Stock RS versus sector is measured as the stock's 4W/12W return minus its group's median return.")
+                sector_rs_cols = ["Symbol", "Company", "Sector", "Price", "RS Rank", "4W Return %", "12W Return %", "RS vs Sector 4W (pp)", "RS vs Sector 12W (pp)", "Stage"]
+                sector_rs_view = results.sort_values(["RS vs Sector 12W (pp)", "RS vs Sector 4W (pp)"], ascending=False, na_position="last")
+                with st.expander("Stock RS versus its sector · find leaders within each group", expanded=False):
+                    selected_rs_sector = st.selectbox("Choose sector group", ["All sector groups"] + sorted(results["Sector"].dropna().astype(str).unique()), key="fyers450_rs_sector_group")
+                    sector_stock_view = sector_rs_view if selected_rs_sector == "All sector groups" else sector_rs_view[sector_rs_view["Sector"].astype(str) == selected_rs_sector]
+                    st.dataframe(sector_stock_view[sector_rs_cols], use_container_width=True, hide_index=True, height=440)
+                    st.download_button("Download stock RS versus sector (CSV)", sector_stock_view[sector_rs_cols].to_csv(index=False).encode("utf-8"), "fyers450_stock_rs_vs_sector.csv", "text/csv", key="download_fyers450_rs_vs_sector")
+                st.dataframe(sectors, use_container_width=True, hide_index=True, height=230)
+
+                st.markdown("""<div style="font-size:22px;font-weight:800;background:linear-gradient(90deg,#a78bfa,#38bdf8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Microsector-level rotation · leaders and laggards</div>""", unsafe_allow_html=True)
+                st.caption("Microsectors ranked by median 4W/12W performance relative to the FYERS 450-stock universe, with Stage 2 participation and advancing-stock breadth. Uses completed weekly bars.")
+                if isinstance(microsectors, pd.DataFrame) and not microsectors.empty:
+                    industry_period = st.segmented_control("Microsector rotation ranking", ["4W", "12W"], default="12W", key="fyers450_industry_rotation_period")
+                    industry_metric = "4W RS vs FYERS universe (pp)" if industry_period == "4W" else "12W RS vs FYERS universe (pp)"
+                    industry_view = microsectors.sort_values([industry_metric, "Median RS Rank"], ascending=False, na_position="last")
+                    top_microsectors = industry_view.head(6)
+                    bottom_microsectors = industry_view.tail(6).sort_values(industry_metric)
+                    ic1, ic2 = st.columns(2)
+                    with ic1:
+                        st.markdown("**LEADING MICROSECTORS**")
+                        st.dataframe(top_microsectors, use_container_width=True, hide_index=True, height=300)
+                    with ic2:
+                        st.markdown("**LAGGING MICROSECTORS**")
+                        st.dataframe(bottom_microsectors, use_container_width=True, hide_index=True, height=300)
+                    st.download_button("Download microsector rotation (CSV)", industry_view.to_csv(index=False).encode("utf-8"), "fyers_microsector_rotation.csv", "text/csv", key="download_fyers450_industry_rotation")
+                else:
+                    st.info("Microsector rotation data is unavailable for this scan.")
+
+                # Sector-wise Stage 2 participation: fresh Stage 2 entries and B2 base stocks.
+                fresh_sector_stocks = results[
+                    (results["Stage"] == STAGE_2) & results["New Stage 2"]
+                ].copy()
+                b2_sector_stocks = results[
+                    (results["Stage"] == STAGE_2) & (results["Base Count"] == 2)
+                ].copy()
+
+                def _stage2_sector_summary(frame):
+                    if frame.empty:
+                        return pd.DataFrame(columns=["Sector", "Stocks", "Symbols"])
+                    summary = frame.groupby("Sector", dropna=False).agg(
+                        Stocks=("Symbol", "count"),
+                        Symbols=("Symbol", lambda values: ", ".join(sorted(map(str, values)))),
+                    ).reset_index()
+                    return summary.sort_values(["Stocks", "Sector"], ascending=[False, True])
+
+                fresh_sector_summary = _stage2_sector_summary(fresh_sector_stocks)
+                b2_sector_summary = _stage2_sector_summary(b2_sector_stocks)
+                st.markdown("""<div style="font-size:22px;font-weight:800;background:linear-gradient(90deg,#22c55e,#38bdf8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Stage 2 sectors · Fresh entries (B1)</div>""", unsafe_allow_html=True)
+                st.caption("Sectors ranked by the number of stocks that moved from Stage 1 to Stage 2 in the latest completed week.")
+                if fresh_sector_summary.empty:
+                    st.info("No fresh Stage 2 entries are currently confirmed.")
+                else:
+                    st.dataframe(fresh_sector_summary, use_container_width=True, hide_index=True, height=min(320, 45 + 38 * len(fresh_sector_summary)))
+
+                st.markdown("""<div style="font-size:22px;font-weight:800;background:linear-gradient(90deg,#f59e0b,#f472b6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Stage 2 sectors · B2 stocks</div>""", unsafe_allow_html=True)
+                st.caption("Sectors ranked by the number of current Stage 2 stocks that have completed their second confirmed base.")
+                if b2_sector_summary.empty:
+                    st.info("No current Stage 2 B2 stocks are detected.")
+                else:
+                    st.dataframe(b2_sector_summary, use_container_width=True, hide_index=True, height=min(320, 45 + 38 * len(b2_sector_summary)))
+
         else:
             st.info("Run the scan to calculate the FYERS 450-stock universe. The first run may take several minutes; no illustrative stock scores are substituted.")
         st.markdown(

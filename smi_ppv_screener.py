@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 import time
-from datetime import time as clock_time
+from datetime import date, time as clock_time, timedelta
 from zoneinfo import ZoneInfo
 
 import numpy as np
@@ -20,8 +20,16 @@ SECTOR_INDEX = {
     "Media": "^CNXMEDIA", "Infrastructure": "^CNXINFRA", "Consumption": "^CNXCONSUM",
 }
 VALID_ZONES = {"Leading", "Improving", "Weakening", "Lagging"}
+# Only known Friday closures affect the last regular session of a week.
+# NSE Capital Market Segment circular CMTR71775:
+# https://archives.nseindia.com/content/circulars/CMTR71775.pdf
+NSE_CASH_FRIDAY_HOLIDAYS = frozenset({
+    date(2026, 4, 3), date(2026, 5, 1), date(2026, 6, 26),
+    date(2026, 10, 2), date(2026, 12, 25),
+})
+
 REPO = "powertrader-frontpage/MARKET-UPDATES"
-BRANCH = "phase1-fyers-main-dashboard-data"
+BRANCH = "phase1-fyers-performance-optimized"
 RAW_BASE = f"https://raw.githubusercontent.com/{REPO}/{BRANCH}/data/published_smi_ppv"
 WORKFLOW_DISPATCH_URL = f"https://api.github.com/repos/{REPO}/actions/workflows/publish-smi-ppv-results.yml/dispatches"
 
@@ -92,22 +100,28 @@ def completed_daily_through(now=None):
     return local.date() if local.time() >= clock_time(15, 35) else (local - pd.Timedelta(days=1)).date()
 
 
-def completed_weekly(frame):
-    """Aggregate daily OHLCV into Friday weeks and omit the still-open week."""
+def completed_weekly(frame, now=None):
+    """Aggregate Friday-labelled weeks and hold the current one until its final bar."""
+    fields = ["Open", "High", "Low", "Close", "Volume"]
     if frame is None or frame.empty:
-        return pd.DataFrame(columns=["Open", "High", "Low", "Close", "Volume"])
+        return pd.DataFrame(columns=fields)
+    local = pd.Timestamp.now(tz="Asia/Kolkata") if now is None else pd.Timestamp(now)
+    local = local.tz_localize("Asia/Kolkata") if local.tzinfo is None else local.tz_convert("Asia/Kolkata")
+
     data = frame.copy()
     data.index = pd.to_datetime(data.index).tz_localize(None)
+    data = data[data.index.date <= completed_daily_through(local)].sort_index()
+    if data.empty:
+        return pd.DataFrame(columns=fields)
     weekly = data.resample("W-FRI").agg(
         {"Open": "first", "High": "max", "Low": "min", "Close": "last", "Volume": "sum"}
     ).dropna(subset=["Open", "High", "Low", "Close"])
-    today = pd.Timestamp.now(tz="Asia/Kolkata").date()
-    if pd.Timestamp.now(tz="Asia/Kolkata").weekday() < 4 or (
-        pd.Timestamp.now(tz="Asia/Kolkata").weekday() == 4
-        and pd.Timestamp.now(tz="Asia/Kolkata").time() < clock_time(15, 35)
-    ):
-        weekly = weekly[weekly.index.date < today]
-    return weekly
+
+    friday = local.date() + timedelta(days=4 - local.weekday())
+    final_session = friday - timedelta(days=1) if friday in NSE_CASH_FRIDAY_HOLIDAYS else friday
+    complete_dates = set(data.dropna(subset=["Open", "High", "Low", "Close"]).index.date)
+    final_closed = completed_daily_through(local) >= final_session and final_session in complete_dates
+    return weekly[weekly.index.date <= friday] if final_closed else weekly[weekly.index.date < friday]
 
 
 def _zone(relative):
@@ -183,7 +197,7 @@ def build_rotation_zones(raw, master, timeframe="Daily"):
 
 @st.cache_data(ttl=60, show_spinner=False)
 def load_published_smi_ppv(timeframe):
-    """Read the latest published full-universe results from the FYERS source branch."""
+    """Read the latest published full-universe results from the isolated optimized branch."""
     payload = _read_published_file(f"{timeframe.lower()}.json")
     if payload.get("timeframe") != timeframe or int(payload.get("universe_count", 0)) != 450:
         return None
