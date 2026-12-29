@@ -25,8 +25,8 @@ Eternal,ETERNAL,Consumption,E-Commerce & Digital Platforms,Leading,Improving
 FSN E-Commerce Ventures (Nykaa),NYKAA,Consumption,E-Commerce & Digital Platforms,Leading,Improving
 Info Edge (India),NAUKRI,Consumption,E-Commerce & Digital Platforms,Leading,Improving
 Swiggy,SWIGGY,Consumption,E-Commerce & Digital Platforms,Leading,Improving
-Indian Hotels,INDHOTEL,Consumption,"Hotels, Restaurants & Travel",Leading,Lagging
-Jubilant Foodworks,JUBLFOOD,Consumption,"Hotels, Restaurants & Travel",Leading,Lagging
+Indian Hotels,INDHOTEL,Consumption,"Hotels, Restaurants & Travel",Leading,Improving
+Jubilant Foodworks,JUBLFOOD,Consumption,"Hotels, Restaurants & Travel",Leading,Improving
 Kalyan Jewellers,KALYANKJIL,Consumption,Jewellery & Lifestyle,Leading,Leading
 Titan Company,TITAN,Consumption,Jewellery & Lifestyle,Leading,Leading
 Page Industries,PAGEIND,Consumption,Textiles & Apparels,Leading,Lagging
@@ -125,10 +125,10 @@ Persistent Systems,PERSISTENT,IT,IT Software & Consulting,Lagging,Weakening
 Tata Consultancy Services,TCS,IT,IT Software & Consulting,Lagging,Weakening
 Tech Mahindra,TECHM,IT,IT Software & Consulting,Lagging,Weakening
 Wipro,WIPRO,IT,IT Software & Consulting,Lagging,Weakening
-Bharat Dynamics,BDL,Infrastructure,Aerospace & Defense,Lagging,Leading
-Bharat Electronics,BEL,Infrastructure,Aerospace & Defense,Lagging,Leading
-Data Patterns,DATAPATTNS,Infrastructure,Aerospace & Defense,Lagging,Leading
-Hindustan Aeronautics,HAL,Infrastructure,Aerospace & Defense,Lagging,Leading
+Bharat Dynamics,BDL,Infrastructure,Aerospace & Defense,Lagging,Improving
+Bharat Electronics,BEL,Infrastructure,Aerospace & Defense,Lagging,Improving
+Data Patterns,DATAPATTNS,Infrastructure,Aerospace & Defense,Lagging,Improving
+Hindustan Aeronautics,HAL,Infrastructure,Aerospace & Defense,Lagging,Improving
 Amber Enterprises India,AMBER,Infrastructure,Appliances & Consumer Electronics,Lagging,Lagging
 Blue Star,BLUESTARCO,Infrastructure,Appliances & Consumer Electronics,Lagging,Lagging
 Crompton Greaves Consumer Electricals,CROMPTON,Infrastructure,Appliances & Consumer Electronics,Lagging,Lagging
@@ -141,9 +141,9 @@ Astral,ASTRAL,Infrastructure,"Cables, Pipes & Steel Products",Lagging,Lagging
 KEI Industries,KEI,Infrastructure,"Cables, Pipes & Steel Products",Lagging,Lagging
 Polycab India,POLYCAB,Infrastructure,"Cables, Pipes & Steel Products",Lagging,Lagging
 Supreme Industries,SUPREMEIND,Infrastructure,"Cables, Pipes & Steel Products",Lagging,Lagging
-Larsen & Toubro,LT,Infrastructure,Civil & Infra Construction,Lagging,Improving
-NBCC (India),NBCC,Infrastructure,Civil & Infra Construction,Lagging,Improving
-Rail Vikas Nigam,RVNL,Infrastructure,Civil & Infra Construction,Lagging,Improving
+Larsen & Toubro,LT,Infrastructure,Civil & Infra Construction,Lagging,Lagging
+NBCC (India),NBCC,Infrastructure,Civil & Infra Construction,Lagging,Lagging
+Rail Vikas Nigam,RVNL,Infrastructure,Civil & Infra Construction,Lagging,Lagging
 Kaynes Technology,KAYNES,Infrastructure,EMS & Industrial Electronics,Lagging,Improving
 Syrma SGS Technology,SYRMA,Infrastructure,EMS & Industrial Electronics,Lagging,Improving
 Cummins India,CUMMINSIND,Infrastructure,Industrial Machinery & Consumables,Lagging,Improving
@@ -151,9 +151,9 @@ Adani Ports and SEZ,ADANIPORTS,Infrastructure,"Ports, Airports & Logistics",Lagg
 Container Corporation of India,CONCOR,Infrastructure,"Ports, Airports & Logistics",Lagging,Lagging
 Delhivery,DELHIVERY,Infrastructure,"Ports, Airports & Logistics",Lagging,Lagging
 GMR Airports,GMRAIRPORT,Infrastructure,"Ports, Airports & Logistics",Lagging,Lagging
-Cochin Shipyard,COCHINSHIP,Infrastructure,Shipbuilding & Railways,Lagging,Improving
-Mazagon Dock Shipbuilders,MAZDOCK,Infrastructure,Shipbuilding & Railways,Lagging,Improving
-Titagarh Rail Systems,TITAGARH,Infrastructure,Shipbuilding & Railways,Lagging,Improving
+Cochin Shipyard,COCHINSHIP,Infrastructure,Shipbuilding & Railways,Lagging,Lagging
+Mazagon Dock Shipbuilders,MAZDOCK,Infrastructure,Shipbuilding & Railways,Lagging,Lagging
+Titagarh Rail Systems,TITAGARH,Infrastructure,Shipbuilding & Railways,Lagging,Lagging
 Inox Wind,INOXWIND,Infrastructure,Solar & Wind Equipment,Lagging,Lagging
 Premier Energies,PREMIERENE,Infrastructure,Solar & Wind Equipment,Lagging,Lagging
 Suzlon Energy,SUZLON,Infrastructure,Solar & Wind Equipment,Lagging,Lagging
@@ -169,17 +169,17 @@ Siemens Energy India,ENRIN,Infrastructure,T&D & Heavy Electricals,Lagging,Improv
 Bharti Airtel,BHARTIARTL,Infrastructure,Telecom Services & Infra,Lagging,Lagging
 Indus Towers,INDUSTOWER,Infrastructure,Telecom Services & Infra,Lagging,Lagging
 Vodafone Idea,IDEA,Infrastructure,Telecom Services & Infra,Lagging,Lagging
-Coal India,COALINDIA,Metal,Coal,Lagging,Improving
-JSW Steel,JSWSTEEL,Metal,Ferrous Metals (Steel),Lagging,Improving
-Jindal Steel,JINDALSTEL,Metal,Ferrous Metals (Steel),Lagging,Improving
-Steel Authority of India,SAIL,Metal,Ferrous Metals (Steel),Lagging,Improving
-Tata Steel,TATASTEEL,Metal,Ferrous Metals (Steel),Lagging,Improving
+Coal India,COALINDIA,Metal,Coal,Lagging,Lagging
+JSW Steel,JSWSTEEL,Metal,Ferrous Metals (Steel),Lagging,Lagging
+Jindal Steel,JINDALSTEL,Metal,Ferrous Metals (Steel),Lagging,Lagging
+Steel Authority of India,SAIL,Metal,Ferrous Metals (Steel),Lagging,Lagging
+Tata Steel,TATASTEEL,Metal,Ferrous Metals (Steel),Lagging,Lagging
 Adani Enterprises,ADANIENT,Metal,Mining & Diversified Metals,Lagging,Lagging
 NMDC,NMDC,Metal,Mining & Diversified Metals,Lagging,Lagging
 Vedanta,VEDL,Metal,Mining & Diversified Metals,Lagging,Lagging
-Hindalco Industries,HINDALCO,Metal,Non-Ferrous Metals,Lagging,Improving
-Hindustan Zinc,HINDZINC,Metal,Non-Ferrous Metals,Lagging,Improving
-National Aluminium,NATIONALUM,Metal,Non-Ferrous Metals,Lagging,Improving
+Hindalco Industries,HINDALCO,Metal,Non-Ferrous Metals,Lagging,Lagging
+Hindustan Zinc,HINDZINC,Metal,Non-Ferrous Metals,Lagging,Lagging
+National Aluminium,NATIONALUM,Metal,Non-Ferrous Metals,Lagging,Lagging
 Bank of Baroda,BANKBARODA,PSU Bank,PSU Banks,Lagging,Weakening
 Bank of India,BANKINDIA,PSU Bank,PSU Banks,Lagging,Weakening
 Bank of Maharashtra,MAHABANK,PSU Bank,PSU Banks,Lagging,Weakening
