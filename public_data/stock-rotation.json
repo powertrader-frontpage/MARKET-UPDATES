@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
   "dataset": "stock-rotation",
-  "generated_at": "2026-12-24T22:55:52.477455+05:30",
+  "generated_at": "2026-12-29T23:44:57.942796+05:30",
   "timezone": "Asia/Kolkata",
   "source": "Canonical Market Intelligence Terminal",
   "record_count": 221,
-  "content_sha256": "6bf876edcf8a626c4cce86c27e4ad6cea676f08748949dd4178401ddf35b90e0",
+  "content_sha256": "226063843a7152e658ca3c659d54769e54622a0e54546f715e4a27011674a8ec",
   "metadata": {
     "universe": "221 canonical F&O stocks",
     "stocks": 221,
@@ -229,7 +229,7 @@
       "Sector": "Consumption",
       "Microsector": "Hotels, Restaurants & Travel",
       "Sector zone": "Leading",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Jubilant Foodworks",
@@ -237,7 +237,7 @@
       "Sector": "Consumption",
       "Microsector": "Hotels, Restaurants & Travel",
       "Sector zone": "Leading",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Kalyan Jewellers",
@@ -1029,7 +1029,7 @@
       "Sector": "Infrastructure",
       "Microsector": "Aerospace & Defense",
       "Sector zone": "Lagging",
-      "Microsector zone": "Leading"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Bharat Electronics",
@@ -1037,7 +1037,7 @@
       "Sector": "Infrastructure",
       "Microsector": "Aerospace & Defense",
       "Sector zone": "Lagging",
-      "Microsector zone": "Leading"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Data Patterns",
@@ -1045,7 +1045,7 @@
       "Sector": "Infrastructure",
       "Microsector": "Aerospace & Defense",
       "Sector zone": "Lagging",
-      "Microsector zone": "Leading"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Hindustan Aeronautics",
@@ -1053,7 +1053,7 @@
       "Sector": "Infrastructure",
       "Microsector": "Aerospace & Defense",
       "Sector zone": "Lagging",
-      "Microsector zone": "Leading"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Amber Enterprises India",
@@ -1157,7 +1157,7 @@
       "Sector": "Infrastructure",
       "Microsector": "Civil & Infra Construction",
       "Sector zone": "Lagging",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "NBCC (India)",
@@ -1165,7 +1165,7 @@
       "Sector": "Infrastructure",
       "Microsector": "Civil & Infra Construction",
       "Sector zone": "Lagging",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "Rail Vikas Nigam",
@@ -1173,7 +1173,7 @@
       "Sector": "Infrastructure",
       "Microsector": "Civil & Infra Construction",
       "Sector zone": "Lagging",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "Kaynes Technology",
@@ -1237,7 +1237,7 @@
       "Sector": "Infrastructure",
       "Microsector": "Shipbuilding & Railways",
       "Sector zone": "Lagging",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "Mazagon Dock Shipbuilders",
@@ -1245,7 +1245,7 @@
       "Sector": "Infrastructure",
       "Microsector": "Shipbuilding & Railways",
       "Sector zone": "Lagging",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "Titagarh Rail Systems",
@@ -1253,7 +1253,7 @@
       "Sector": "Infrastructure",
       "Microsector": "Shipbuilding & Railways",
       "Sector zone": "Lagging",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "Inox Wind",
@@ -1381,7 +1381,7 @@
       "Sector": "Metal",
       "Microsector": "Coal",
       "Sector zone": "Lagging",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "JSW Steel",
@@ -1389,7 +1389,7 @@
       "Sector": "Metal",
       "Microsector": "Ferrous Metals (Steel)",
       "Sector zone": "Lagging",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "Jindal Steel",
@@ -1397,7 +1397,7 @@
       "Sector": "Metal",
       "Microsector": "Ferrous Metals (Steel)",
       "Sector zone": "Lagging",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "Steel Authority of India",
@@ -1405,7 +1405,7 @@
       "Sector": "Metal",
       "Microsector": "Ferrous Metals (Steel)",
       "Sector zone": "Lagging",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "Tata Steel",
@@ -1413,7 +1413,7 @@
       "Sector": "Metal",
       "Microsector": "Ferrous Metals (Steel)",
       "Sector zone": "Lagging",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "Adani Enterprises",
@@ -1445,7 +1445,7 @@
       "Sector": "Metal",
       "Microsector": "Non-Ferrous Metals",
       "Sector zone": "Lagging",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "Hindustan Zinc",
@@ -1453,7 +1453,7 @@
       "Sector": "Metal",
       "Microsector": "Non-Ferrous Metals",
       "Sector zone": "Lagging",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "National Aluminium",
@@ -1461,7 +1461,7 @@
       "Sector": "Metal",
       "Microsector": "Non-Ferrous Metals",
       "Sector zone": "Lagging",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "Bank of Baroda",
