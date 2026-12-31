@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
   "dataset": "stock-rotation",
-  "generated_at": "2026-12-30T23:25:02.668279+05:30",
+  "generated_at": "2026-12-31T23:32:13.891232+05:30",
   "timezone": "Asia/Kolkata",
   "source": "Canonical Market Intelligence Terminal",
   "record_count": 221,
-  "content_sha256": "463f9ff9d2a48201c9d6966028278072eb54f36510b9bd058f2d9c9a9baf95fb",
+  "content_sha256": "4c7c6662838b6bcd30f04eb371c7174ba7981cdda180ccd68eebac7fdcccef63",
   "metadata": {
     "universe": "221 canonical F&O stocks",
     "stocks": 221,
@@ -165,7 +165,7 @@
       "Sector": "Consumption",
       "Microsector": "Aviation & Shipping",
       "Sector zone": "Leading",
-      "Microsector zone": "Weakening"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "Avenue Supermarts",
@@ -229,7 +229,7 @@
       "Sector": "Consumption",
       "Microsector": "Hotels, Restaurants & Travel",
       "Sector zone": "Leading",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "Jubilant Foodworks",
@@ -237,7 +237,7 @@
       "Sector": "Consumption",
       "Microsector": "Hotels, Restaurants & Travel",
       "Sector zone": "Leading",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "Kalyan Jewellers",
@@ -245,7 +245,7 @@
       "Sector": "Consumption",
       "Microsector": "Jewellery & Lifestyle",
       "Sector zone": "Leading",
-      "Microsector zone": "Leading"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Titan Company",
@@ -253,7 +253,7 @@
       "Sector": "Consumption",
       "Microsector": "Jewellery & Lifestyle",
       "Sector zone": "Leading",
-      "Microsector zone": "Leading"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Page Industries",
@@ -261,7 +261,7 @@
       "Sector": "Consumption",
       "Microsector": "Textiles & Apparels",
       "Sector zone": "Leading",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "GAIL (India)",
@@ -365,7 +365,7 @@
       "Sector": "Energy",
       "Microsector": "Thermal & Diversified Power",
       "Sector zone": "Leading",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "JSW Energy",
@@ -373,7 +373,7 @@
       "Sector": "Energy",
       "Microsector": "Thermal & Diversified Power",
       "Sector zone": "Leading",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "NTPC",
@@ -381,7 +381,7 @@
       "Sector": "Energy",
       "Microsector": "Thermal & Diversified Power",
       "Sector zone": "Leading",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "Tata Power",
@@ -389,7 +389,7 @@
       "Sector": "Energy",
       "Microsector": "Thermal & Diversified Power",
       "Sector zone": "Leading",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "Patanjali Foods",
@@ -725,7 +725,7 @@
       "Sector": "Financial Services",
       "Microsector": "Private Banks",
       "Sector zone": "Leading",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "Axis Bank",
@@ -733,7 +733,7 @@
       "Sector": "Financial Services",
       "Microsector": "Private Banks",
       "Sector zone": "Leading",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "Bandhan Bank",
@@ -741,7 +741,7 @@
       "Sector": "Financial Services",
       "Microsector": "Private Banks",
       "Sector zone": "Leading",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "City Union Bank",
@@ -749,7 +749,7 @@
       "Sector": "Financial Services",
       "Microsector": "Private Banks",
       "Sector zone": "Leading",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "Federal Bank",
@@ -757,7 +757,7 @@
       "Sector": "Financial Services",
       "Microsector": "Private Banks",
       "Sector zone": "Leading",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "HDFC Bank",
@@ -765,7 +765,7 @@
       "Sector": "Financial Services",
       "Microsector": "Private Banks",
       "Sector zone": "Leading",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "ICICI Bank",
@@ -773,7 +773,7 @@
       "Sector": "Financial Services",
       "Microsector": "Private Banks",
       "Sector zone": "Leading",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "IDFC First Bank",
@@ -781,7 +781,7 @@
       "Sector": "Financial Services",
       "Microsector": "Private Banks",
       "Sector zone": "Leading",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "IndusInd Bank",
@@ -789,7 +789,7 @@
       "Sector": "Financial Services",
       "Microsector": "Private Banks",
       "Sector zone": "Leading",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "Karur Vysya Bank",
@@ -797,7 +797,7 @@
       "Sector": "Financial Services",
       "Microsector": "Private Banks",
       "Sector zone": "Leading",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "Kotak Mahindra Bank",
@@ -805,7 +805,7 @@
       "Sector": "Financial Services",
       "Microsector": "Private Banks",
       "Sector zone": "Leading",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "RBL Bank",
@@ -813,7 +813,7 @@
       "Sector": "Financial Services",
       "Microsector": "Private Banks",
       "Sector zone": "Leading",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "Ujjivan Small Finance Bank",
@@ -821,7 +821,7 @@
       "Sector": "Financial Services",
       "Microsector": "Private Banks",
       "Sector zone": "Leading",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "Yes Bank",
@@ -829,7 +829,7 @@
       "Sector": "Financial Services",
       "Microsector": "Private Banks",
       "Sector zone": "Leading",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "Aditya Birla Capital",
@@ -925,7 +925,7 @@
       "Sector": "IT",
       "Microsector": "ER&D & Product Engineering",
       "Sector zone": "Lagging",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "Oracle Financial Services Software",
@@ -933,7 +933,7 @@
       "Sector": "IT",
       "Microsector": "ER&D & Product Engineering",
       "Sector zone": "Lagging",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "Tata Elxsi",
@@ -941,7 +941,7 @@
       "Sector": "IT",
       "Microsector": "ER&D & Product Engineering",
       "Sector zone": "Lagging",
-      "Microsector zone": "Improving"
+      "Microsector zone": "Lagging"
     },
     {
       "Company": "Sagility",
@@ -957,7 +957,7 @@
       "Sector": "IT",
       "Microsector": "IT Software & Consulting",
       "Sector zone": "Lagging",
-      "Microsector zone": "Leading"
+      "Microsector zone": "Weakening"
     },
     {
       "Company": "HCL Technologies",
@@ -965,7 +965,7 @@
       "Sector": "IT",
       "Microsector": "IT Software & Consulting",
       "Sector zone": "Lagging",
-      "Microsector zone": "Leading"
+      "Microsector zone": "Weakening"
     },
     {
       "Company": "Infosys",
@@ -973,7 +973,7 @@
       "Sector": "IT",
       "Microsector": "IT Software & Consulting",
       "Sector zone": "Lagging",
-      "Microsector zone": "Leading"
+      "Microsector zone": "Weakening"
     },
     {
       "Company": "LTM",
@@ -981,7 +981,7 @@
       "Sector": "IT",
       "Microsector": "IT Software & Consulting",
       "Sector zone": "Lagging",
-      "Microsector zone": "Leading"
+      "Microsector zone": "Weakening"
     },
     {
       "Company": "Mphasis",
@@ -989,7 +989,7 @@
       "Sector": "IT",
       "Microsector": "IT Software & Consulting",
       "Sector zone": "Lagging",
-      "Microsector zone": "Leading"
+      "Microsector zone": "Weakening"
     },
     {
       "Company": "Persistent Systems",
@@ -997,7 +997,7 @@
       "Sector": "IT",
       "Microsector": "IT Software & Consulting",
       "Sector zone": "Lagging",
-      "Microsector zone": "Leading"
+      "Microsector zone": "Weakening"
     },
     {
       "Company": "Tata Consultancy Services",
@@ -1005,7 +1005,7 @@
       "Sector": "IT",
       "Microsector": "IT Software & Consulting",
       "Sector zone": "Lagging",
-      "Microsector zone": "Leading"
+      "Microsector zone": "Weakening"
     },
     {
       "Company": "Tech Mahindra",
@@ -1013,7 +1013,7 @@
       "Sector": "IT",
       "Microsector": "IT Software & Consulting",
       "Sector zone": "Lagging",
-      "Microsector zone": "Leading"
+      "Microsector zone": "Weakening"
     },
     {
       "Company": "Wipro",
@@ -1021,7 +1021,7 @@
       "Sector": "IT",
       "Microsector": "IT Software & Consulting",
       "Sector zone": "Lagging",
-      "Microsector zone": "Leading"
+      "Microsector zone": "Weakening"
     },
     {
       "Company": "Bharat Dynamics",
@@ -1197,7 +1197,7 @@
       "Sector": "Infrastructure",
       "Microsector": "Industrial Machinery & Consumables",
       "Sector zone": "Lagging",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Adani Ports and SEZ",
@@ -1669,7 +1669,7 @@
       "Sector": "Pharma",
       "Microsector": "Specialty & Commodity Chemicals",
       "Sector zone": "Leading",
-      "Microsector zone": "Leading"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Pidilite Industries",
@@ -1677,7 +1677,7 @@
       "Sector": "Pharma",
       "Microsector": "Specialty & Commodity Chemicals",
       "Sector zone": "Leading",
-      "Microsector zone": "Leading"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "SRF",
@@ -1685,7 +1685,7 @@
       "Sector": "Pharma",
       "Microsector": "Specialty & Commodity Chemicals",
       "Sector zone": "Leading",
-      "Microsector zone": "Leading"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Solar Industries India",
@@ -1693,7 +1693,7 @@
       "Sector": "Pharma",
       "Microsector": "Specialty & Commodity Chemicals",
       "Sector zone": "Leading",
-      "Microsector zone": "Leading"
+      "Microsector zone": "Improving"
     },
     {
       "Company": "Ambuja Cements",
@@ -1741,7 +1741,7 @@
       "Sector": "Realty",
       "Microsector": "Real Estate Developers",
       "Sector zone": "Lagging",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Weakening"
     },
     {
       "Company": "Godrej Properties",
@@ -1749,7 +1749,7 @@
       "Sector": "Realty",
       "Microsector": "Real Estate Developers",
       "Sector zone": "Lagging",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Weakening"
     },
     {
       "Company": "Lodha Developers",
@@ -1757,7 +1757,7 @@
       "Sector": "Realty",
       "Microsector": "Real Estate Developers",
       "Sector zone": "Lagging",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Weakening"
     },
     {
       "Company": "Oberoi Realty",
@@ -1765,7 +1765,7 @@
       "Sector": "Realty",
       "Microsector": "Real Estate Developers",
       "Sector zone": "Lagging",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Weakening"
     },
     {
       "Company": "Phoenix Mills",
@@ -1773,7 +1773,7 @@
       "Sector": "Realty",
       "Microsector": "Real Estate Developers",
       "Sector zone": "Lagging",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Weakening"
     },
     {
       "Company": "Prestige Estates Projects",
@@ -1781,7 +1781,7 @@
       "Sector": "Realty",
       "Microsector": "Real Estate Developers",
       "Sector zone": "Lagging",
-      "Microsector zone": "Lagging"
+      "Microsector zone": "Weakening"
     }
   ]
 }
