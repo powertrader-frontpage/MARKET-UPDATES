@@ -27,11 +27,11 @@ Info Edge (India),NAUKRI,Consumption,E-Commerce & Digital Platforms,Leading,Impr
 Swiggy,SWIGGY,Consumption,E-Commerce & Digital Platforms,Leading,Improving
 Indian Hotels,INDHOTEL,Consumption,"Hotels, Restaurants & Travel",Leading,Lagging
 Jubilant Foodworks,JUBLFOOD,Consumption,"Hotels, Restaurants & Travel",Leading,Lagging
-Kalyan Jewellers,KALYANKJIL,Consumption,Jewellery & Lifestyle,Leading,Improving
-Titan Company,TITAN,Consumption,Jewellery & Lifestyle,Leading,Improving
+Kalyan Jewellers,KALYANKJIL,Consumption,Jewellery & Lifestyle,Leading,Leading
+Titan Company,TITAN,Consumption,Jewellery & Lifestyle,Leading,Leading
 Page Industries,PAGEIND,Consumption,Textiles & Apparels,Leading,Lagging
-GAIL (India),GAIL,Energy,Gas Transmission & Distribution,Leading,Leading
-Petronet LNG,PETRONET,Energy,Gas Transmission & Distribution,Leading,Leading
+GAIL (India),GAIL,Energy,Gas Transmission & Distribution,Leading,Weakening
+Petronet LNG,PETRONET,Energy,Gas Transmission & Distribution,Leading,Weakening
 Bharat Petroleum,BPCL,Energy,"Oil Exploration, Refining & Marketing",Leading,Improving
 Hindustan Petroleum,HINDPETRO,Energy,"Oil Exploration, Refining & Marketing",Leading,Improving
 Indian Oil Corporation,IOC,Energy,"Oil Exploration, Refining & Marketing",Leading,Improving
@@ -116,15 +116,15 @@ KPIT Technologies,KPITTECH,IT,ER&D & Product Engineering,Lagging,Lagging
 Oracle Financial Services Software,OFSS,IT,ER&D & Product Engineering,Lagging,Lagging
 Tata Elxsi,TATAELXSI,IT,ER&D & Product Engineering,Lagging,Lagging
 Sagility,SAGILITY,IT,"IT Services, Products & Hardware",Lagging,Lagging
-Coforge,COFORGE,IT,IT Software & Consulting,Lagging,Weakening
-HCL Technologies,HCLTECH,IT,IT Software & Consulting,Lagging,Weakening
-Infosys,INFY,IT,IT Software & Consulting,Lagging,Weakening
-LTM,LTM,IT,IT Software & Consulting,Lagging,Weakening
-Mphasis,MPHASIS,IT,IT Software & Consulting,Lagging,Weakening
-Persistent Systems,PERSISTENT,IT,IT Software & Consulting,Lagging,Weakening
-Tata Consultancy Services,TCS,IT,IT Software & Consulting,Lagging,Weakening
-Tech Mahindra,TECHM,IT,IT Software & Consulting,Lagging,Weakening
-Wipro,WIPRO,IT,IT Software & Consulting,Lagging,Weakening
+Coforge,COFORGE,IT,IT Software & Consulting,Lagging,Leading
+HCL Technologies,HCLTECH,IT,IT Software & Consulting,Lagging,Leading
+Infosys,INFY,IT,IT Software & Consulting,Lagging,Leading
+LTM,LTM,IT,IT Software & Consulting,Lagging,Leading
+Mphasis,MPHASIS,IT,IT Software & Consulting,Lagging,Leading
+Persistent Systems,PERSISTENT,IT,IT Software & Consulting,Lagging,Leading
+Tata Consultancy Services,TCS,IT,IT Software & Consulting,Lagging,Leading
+Tech Mahindra,TECHM,IT,IT Software & Consulting,Lagging,Leading
+Wipro,WIPRO,IT,IT Software & Consulting,Lagging,Leading
 Bharat Dynamics,BDL,Infrastructure,Aerospace & Defense,Lagging,Improving
 Bharat Electronics,BEL,Infrastructure,Aerospace & Defense,Lagging,Improving
 Data Patterns,DATAPATTNS,Infrastructure,Aerospace & Defense,Lagging,Improving
@@ -146,7 +146,7 @@ NBCC (India),NBCC,Infrastructure,Civil & Infra Construction,Lagging,Lagging
 Rail Vikas Nigam,RVNL,Infrastructure,Civil & Infra Construction,Lagging,Lagging
 Kaynes Technology,KAYNES,Infrastructure,EMS & Industrial Electronics,Lagging,Lagging
 Syrma SGS Technology,SYRMA,Infrastructure,EMS & Industrial Electronics,Lagging,Lagging
-Cummins India,CUMMINSIND,Infrastructure,Industrial Machinery & Consumables,Lagging,Improving
+Cummins India,CUMMINSIND,Infrastructure,Industrial Machinery & Consumables,Lagging,Lagging
 Adani Ports and SEZ,ADANIPORTS,Infrastructure,"Ports, Airports & Logistics",Lagging,Lagging
 Container Corporation of India,CONCOR,Infrastructure,"Ports, Airports & Logistics",Lagging,Lagging
 Delhivery,DELHIVERY,Infrastructure,"Ports, Airports & Logistics",Lagging,Lagging
@@ -191,24 +191,24 @@ Union Bank of India,UNIONBANK,PSU Bank,PSU Banks,Lagging,Weakening
 Acutaas Chemicals,ACUTAAS,Pharma,API & CDMO,Leading,Leading
 Divi's Laboratories,DIVISLAB,Pharma,API & CDMO,Leading,Leading
 Laurus Labs,LAURUSLABS,Pharma,API & CDMO,Leading,Leading
-Apollo Hospitals Enterprise,APOLLOHOSP,Pharma,Hospitals,Leading,Improving
-Fortis Healthcare,FORTIS,Pharma,Hospitals,Leading,Improving
-Max Healthcare Institute,MAXHEALTH,Pharma,Hospitals,Leading,Improving
-Alkem Laboratories,ALKEM,Pharma,Pharmaceutical Formulations,Leading,Leading
-Aurobindo Pharma,AUROPHARMA,Pharma,Pharmaceutical Formulations,Leading,Leading
-Biocon,BIOCON,Pharma,Pharmaceutical Formulations,Leading,Leading
-Cipla,CIPLA,Pharma,Pharmaceutical Formulations,Leading,Leading
-Dr. Reddy's Laboratories,DRREDDY,Pharma,Pharmaceutical Formulations,Leading,Leading
-Glenmark Pharmaceuticals,GLENMARK,Pharma,Pharmaceutical Formulations,Leading,Leading
-Lupin,LUPIN,Pharma,Pharmaceutical Formulations,Leading,Leading
-Mankind Pharma,MANKIND,Pharma,Pharmaceutical Formulations,Leading,Leading
-Sun Pharmaceutical Industries,SUNPHARMA,Pharma,Pharmaceutical Formulations,Leading,Leading
-Torrent Pharmaceuticals,TORNTPHARM,Pharma,Pharmaceutical Formulations,Leading,Leading
-Zydus Lifesciences,ZYDUSLIFE,Pharma,Pharmaceutical Formulations,Leading,Leading
-Navin Fluorine International,NAVINFLUOR,Pharma,Specialty & Commodity Chemicals,Leading,Improving
-Pidilite Industries,PIDILITIND,Pharma,Specialty & Commodity Chemicals,Leading,Improving
-SRF,SRF,Pharma,Specialty & Commodity Chemicals,Leading,Improving
-Solar Industries India,SOLARINDS,Pharma,Specialty & Commodity Chemicals,Leading,Improving
+Apollo Hospitals Enterprise,APOLLOHOSP,Pharma,Hospitals,Leading,Leading
+Fortis Healthcare,FORTIS,Pharma,Hospitals,Leading,Leading
+Max Healthcare Institute,MAXHEALTH,Pharma,Hospitals,Leading,Leading
+Alkem Laboratories,ALKEM,Pharma,Pharmaceutical Formulations,Leading,Improving
+Aurobindo Pharma,AUROPHARMA,Pharma,Pharmaceutical Formulations,Leading,Improving
+Biocon,BIOCON,Pharma,Pharmaceutical Formulations,Leading,Improving
+Cipla,CIPLA,Pharma,Pharmaceutical Formulations,Leading,Improving
+Dr. Reddy's Laboratories,DRREDDY,Pharma,Pharmaceutical Formulations,Leading,Improving
+Glenmark Pharmaceuticals,GLENMARK,Pharma,Pharmaceutical Formulations,Leading,Improving
+Lupin,LUPIN,Pharma,Pharmaceutical Formulations,Leading,Improving
+Mankind Pharma,MANKIND,Pharma,Pharmaceutical Formulations,Leading,Improving
+Sun Pharmaceutical Industries,SUNPHARMA,Pharma,Pharmaceutical Formulations,Leading,Improving
+Torrent Pharmaceuticals,TORNTPHARM,Pharma,Pharmaceutical Formulations,Leading,Improving
+Zydus Lifesciences,ZYDUSLIFE,Pharma,Pharmaceutical Formulations,Leading,Improving
+Navin Fluorine International,NAVINFLUOR,Pharma,Specialty & Commodity Chemicals,Leading,Leading
+Pidilite Industries,PIDILITIND,Pharma,Specialty & Commodity Chemicals,Leading,Leading
+SRF,SRF,Pharma,Specialty & Commodity Chemicals,Leading,Leading
+Solar Industries India,SOLARINDS,Pharma,Specialty & Commodity Chemicals,Leading,Leading
 Ambuja Cements,AMBUJACEM,Realty,"Cement, Paints & Building Materials",Lagging,Lagging
 Asian Paints,ASIANPAINT,Realty,"Cement, Paints & Building Materials",Lagging,Lagging
 Grasim Industries,GRASIM,Realty,"Cement, Paints & Building Materials",Lagging,Lagging
